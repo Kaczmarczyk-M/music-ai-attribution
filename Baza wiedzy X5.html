@@ -1,0 +1,1181 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Baza wiedzy X5</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: guided reference — sticky chapter index left, reading column right; every chapter = "w skrócie" → explanation → evidence → "dla projektu". Magenta × = predicted artifact peak, the page's motif */
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --sunk:#e9edf3; --ink:#14202d; --muted:#566273; --line:#d5dbe4;
+  --accent:#1d4ed8; --accentB:#0f766e; --peak:#c0168f; --good:#15803d; --warn:#b45309; --bad:#b91c1c;
+  --seq:#1d4ed8; --seq-lo:#c0168f;
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1218; --surface:#141b23; --sunk:#1a232d; --ink:#e5ebf2; --muted:#9aa6b4; --line:#2a3542;
+  --accent:#7ea4ff; --accentB:#4fd1c5; --peak:#ff5cc8; --good:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --seq:#7ea4ff; --seq-lo:#ff5cc8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1218; --surface:#141b23; --sunk:#1a232d; --ink:#e5ebf2; --muted:#9aa6b4; --line:#2a3542;
+  --accent:#7ea4ff; --accentB:#4fd1c5; --peak:#ff5cc8; --good:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --seq:#7ea4ff; --seq-lo:#ff5cc8; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1.04rem;line-height:1.62;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--peak);outline-offset:2px;border-radius:3px}
+h1,h2,h3,h4{font-family:var(--f-display);font-stretch:88%;line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(1.7rem,3.4vw,2.2rem);font-weight:800;letter-spacing:-.01em}
+h3{font-size:1.38rem;font-weight:700}
+h4{font-size:1.08rem;font-weight:700}
+p{margin:0}
+.mono{font-family:var(--f-mono)}
+.eyebrow{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.prose{max-width:70ch}
+.prose>*+*{margin-top:.9rem}
+.prose ul,.prose ol{margin:0;padding-left:1.25rem}
+.prose li+li{margin-top:.35rem}
+.small{font-size:.9rem}
+.term{color:inherit;text-decoration:underline dotted var(--muted);text-underline-offset:3px}
+.term:hover{color:var(--accent)}
+
+.shell{max-width:1260px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;padding-block:28px 80px}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 18px);align-self:start;max-height:calc(100vh - 36px);overflow:auto;padding-right:6px}
+.toc .brand{font-family:var(--f-display);font-weight:800;font-stretch:75%;font-size:1.35rem;display:flex;align-items:center;gap:.45rem;margin-bottom:.8rem}
+.toc .brand b{color:var(--peak);font-family:var(--f-mono);font-weight:500}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc li a{display:flex;gap:.6rem;align-items:baseline;text-decoration:none;color:var(--muted);padding:.28rem .5rem;border-radius:6px;font-family:var(--f-display);font-stretch:92%;font-weight:600;font-size:.92rem}
+.toc li a:hover{background:var(--sunk);color:var(--ink)}
+.toc li a.on{color:var(--ink);background:var(--sunk)}
+.toc li a .k{font-family:var(--f-mono);font-size:.68rem;font-weight:400;min-width:1.8rem;color:var(--muted)}
+.toc .grp{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:.9rem .5rem .25rem}
+.toc .themebtn{margin-top:1rem;font-family:var(--f-mono);font-size:.75rem;background:none;border:1px solid var(--line);color:var(--muted);padding:.35rem .6rem;border-radius:6px;cursor:pointer}
+
+main{min-width:0;display:grid;gap:80px}
+section{display:grid;gap:24px;min-width:0}
+.sec-head{display:grid;gap:.5rem;border-top:2px solid var(--ink);padding-top:14px}
+.sec-head .eyebrow b{color:var(--peak);font-weight:500}
+.part{display:grid;gap:.6rem;padding:28px 0 0}
+.part .big{font-family:var(--f-display);font-weight:800;font-stretch:72%;font-size:clamp(2.2rem,6vw,3.6rem);line-height:1;letter-spacing:-.01em}
+.part .big span{color:var(--peak)}
+
+.tldr{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:0 10px 10px 0;padding:14px 16px;max-width:76ch}
+.tldr .eyebrow{color:var(--accent);margin-bottom:.3rem;display:block}
+.forus{background:color-mix(in oklab,var(--peak) 7%,var(--surface));border:1px solid color-mix(in oklab,var(--peak) 30%,var(--line));border-radius:10px;padding:14px 16px;max-width:76ch}
+.forus .eyebrow{color:var(--peak);display:block;margin-bottom:.35rem}
+.forus ul{margin:0;padding-left:1.2rem}.forus li+li{margin-top:.3rem}
+.callout{border-left:3px solid var(--peak);background:var(--surface);padding:12px 14px;border-radius:0 8px 8px 0;font-size:.97rem;max-width:76ch}
+.callout>*+*{margin-top:.4rem}
+.def{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.def .d{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.def .d>*+*{margin-top:.4rem}
+.def .d h4 em{font-style:normal;font-family:var(--f-mono);font-size:.78rem;font-weight:400;color:var(--muted);margin-left:.3rem}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.src{font-family:var(--f-mono);font-size:.74rem;padding:.05rem .4rem;border-radius:4px;background:var(--sunk);color:var(--ink);text-decoration:none;white-space:nowrap;border:1px solid var(--line)}
+a.src:hover{border-color:var(--accent)}
+.step{font-family:var(--f-mono);font-size:.72rem;padding:.05rem .38rem;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.step.a{color:var(--accent)} .step.b{color:var(--accentB)} .step.m{color:var(--muted)}
+.flag{font-family:var(--f-mono);font-size:.7rem;padding:.05rem .35rem;border-radius:4px;white-space:nowrap}
+.flag.own{background:color-mix(in oklab,var(--peak) 14%,transparent);color:var(--peak)}
+.flag.ver{background:color-mix(in oklab,var(--warn) 16%,transparent);color:var(--warn)}
+.flag.gen{background:color-mix(in oklab,var(--muted) 18%,transparent);color:var(--muted)}
+.flag.ill{background:color-mix(in oklab,var(--accent) 12%,transparent);color:var(--accent)}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.panel>*+*{margin-top:.6rem}
+.panel ul{margin:0;padding-left:1.15rem}.panel li+li{margin-top:.3rem}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.35rem .7rem;align-items:baseline;font-size:.93rem}
+
+.hero{display:grid;gap:20px}
+.hero h1{font-size:clamp(2.3rem,5.4vw,3.8rem);font-weight:800;font-stretch:76%;letter-spacing:-.015em;max-width:18ch}
+.hero h1 em{font-style:normal;color:var(--peak)}
+.hero .lede{font-size:1.18rem;max-width:64ch}
+.specbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 14px 8px}
+.specbox canvas{width:100%;height:180px;display:block}
+.cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem 1rem;font-family:var(--f-mono);font-size:.74rem;color:var(--muted);padding-top:6px}
+.cap i{font-style:normal;color:var(--peak)}
+.path{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.path a{display:grid;gap:.25rem;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.path a:hover{border-color:var(--accent)}
+.path a .eyebrow{color:var(--accent)}
+.path a b{font-family:var(--f-display);font-stretch:90%}
+.path a span.small{color:var(--muted)}
+
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.flow .b{flex:1 1 140px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:.3rem;align-content:start;min-width:0}
+.flow .b .t{font-family:var(--f-display);font-weight:700;font-stretch:90%}
+.flow .b p{font-size:.86rem;color:var(--muted)}
+.flow .b.hot{border-color:var(--peak);box-shadow:0 0 0 1px var(--peak) inset}
+.flow .b.hot .t{color:var(--peak)}
+.flow .ar{align-self:center;font-family:var(--f-mono);color:var(--muted);flex:0 0 auto}
+@media (max-width:700px){.flow{flex-direction:column}.flow .ar{transform:rotate(90deg);align-self:center}}
+
+.meanings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.meanings .m{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--mc);border-radius:10px;padding:14px;display:grid;gap:.45rem;align-content:start}
+.meanings .m .q{font-family:var(--f-display);font-weight:700;font-stretch:90%;font-size:1.05rem}
+.meanings .m .ex{font-size:.88rem;color:var(--muted)}
+
+.rules{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.rules li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:.25rem}
+.rules li b{font-family:var(--f-display);font-stretch:92%}
+.rules li span{font-size:.92rem;color:var(--muted)}
+
+.road{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.lane{display:grid;gap:10px;align-content:start}
+.lane h4{display:flex;gap:.5rem;align-items:baseline;flex-wrap:wrap}
+.node{position:relative;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:12px 14px;display:grid;gap:.4rem}
+.node+.node::before{content:"";position:absolute;left:22px;top:-11px;width:2px;height:10px;background:var(--line)}
+.node .t{font-family:var(--f-display);font-weight:700;font-stretch:90%;display:flex;gap:.5rem;align-items:baseline}
+.node .t .code{font-family:var(--f-mono);font-size:.8rem;color:var(--c)}
+.node p{font-size:.92rem}
+.lane.a{--c:var(--accent)} .lane.b{--c:var(--accentB)}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:.5rem .7rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-family:var(--f-display);font-stretch:90%;font-weight:700;background:var(--sunk);font-size:.86rem}
+tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:10px;min-width:0}
+figure .fig-scroll{overflow-x:auto}
+figcaption{font-size:.88rem;color:var(--muted);display:grid;gap:.3rem}
+figcaption b{color:var(--ink);font-family:var(--f-display);font-stretch:92%}
+svg text{font-family:var(--f-mono);fill:var(--ink)}
+svg .mut{fill:var(--muted)}
+
+.mech{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;counter-reset:m}
+.mech .st{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:.45rem;align-content:start}
+.mech .st svg{width:100%;height:58px}
+.mech .st .h{font-family:var(--f-display);font-weight:700;font-stretch:90%;font-size:.96rem}
+.mech .st .h::before{counter-increment:m;content:counter(m) " · ";font-family:var(--f-mono);color:var(--peak);font-weight:400}
+.mech .st p{font-size:.88rem}
+
+.lab{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.lab .ops{display:grid;gap:6px;align-content:start}
+.lab .ops button{font:inherit;font-family:var(--f-display);font-stretch:92%;font-weight:600;font-size:.92rem;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:.45rem .65rem;cursor:pointer;display:grid;gap:.05rem}
+.lab .ops button span{font-family:var(--f-body);font-weight:400;font-size:.8rem;color:var(--muted)}
+.lab .ops button[aria-pressed="true"]{border-color:var(--peak);box-shadow:0 0 0 1px var(--peak) inset}
+.lab .ops .eyebrow{margin-top:.4rem}
+.lab .view{display:grid;gap:10px;min-width:0;align-content:start}
+.lab canvas{width:100%;height:230px;display:block;background:var(--bg);border-radius:6px}
+.meter{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.7rem;align-items:center;font-family:var(--f-mono);font-size:.8rem}
+.meter .bar{height:12px;background:var(--sunk);border-radius:6px;overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--peak);border-radius:6px;transition:width .3s}
+@media (prefers-reduced-motion:reduce){.meter .bar i{transition:none}}
+.lab .explain{font-size:.94rem;min-height:3.2em}
+.calc{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.calc form{display:grid;gap:.7rem;align-content:start}
+.calc label{display:grid;gap:.25rem;font-family:var(--f-mono);font-size:.76rem;color:var(--muted)}
+.calc input,.calc select{font:inherit;font-family:var(--f-mono);font-size:.92rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.45rem .55rem;width:100%}
+.calc .row2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.calc .out{display:grid;gap:.7rem;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.stat{background:var(--sunk);border-radius:6px;padding:.55rem .7rem;display:grid;gap:.1rem}
+.stat .v{font-family:var(--f-mono);font-size:1.12rem;font-variant-numeric:tabular-nums}
+.stat .l{font-family:var(--f-mono);font-size:.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.calc canvas{width:100%;height:150px;display:block;background:var(--bg);border-radius:6px}
+.calc .list{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);max-height:4.8em;overflow:auto;word-break:break-word}
+
+.algo{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:a}
+.algo li{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.6rem;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.algo li::before{counter-increment:a;content:counter(a);font-family:var(--f-mono);color:var(--accent);font-size:1.05rem}
+.algo li div>*+*{margin-top:.2rem}
+
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.grpcard{border-radius:8px;padding:14px;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--gc)}
+.grpcard>*+*{margin-top:.35rem}
+.grpcard .h{font-family:var(--f-display);font-weight:700;font-stretch:90%}
+.grpcard p{font-size:.9rem}
+
+.exp{display:grid;gap:12px}
+.exp .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.exp .cell{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.exp .cell>*+*{margin-top:.45rem}
+.exp .cell .eyebrow{display:block}
+.exp .cell ul{margin:0;padding-left:1.15rem}.exp .cell li+li{margin-top:.25rem}
+@media (max-width:700px){.exp .row{grid-template-columns:minmax(0,1fr)}}
+
+.tree{display:grid;gap:8px;align-content:start}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.q .qq{font-size:.94rem}
+.q .qq b{font-family:var(--f-mono);color:var(--muted);font-weight:400;margin-right:.4rem}
+.leaf{font-family:var(--f-mono);font-size:.76rem;padding:.2rem .5rem;border-radius:5px;white-space:nowrap}
+.leaf.no{background:var(--sunk);color:var(--muted)}
+.leaf.mem{background:color-mix(in oklab,var(--peak) 16%,transparent);color:var(--peak)}
+.leaf.named{background:color-mix(in oklab,var(--accent) 14%,transparent);color:var(--accent)}
+@media (max-width:560px){.q{grid-template-columns:minmax(0,1fr)}}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:.6rem;align-content:start;min-width:0}
+.card .top{display:flex;justify-content:space-between;gap:.6rem;align-items:baseline;flex-wrap:wrap}
+.card .key{font-family:var(--f-mono);font-size:.82rem;color:var(--peak)}
+.card .venue{font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
+.card h4{font-size:1.02rem}
+.card .tldr2{font-size:.92rem}
+.card .links{display:flex;flex-wrap:wrap;gap:.5rem 1rem;font-family:var(--f-mono);font-size:.78rem}
+details{border-top:1px solid var(--line);padding-top:.5rem}
+summary{cursor:pointer;font-family:var(--f-mono);font-size:.78rem;color:var(--accent);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ "} details[open] summary::before{content:"− "}
+details .inner{padding-top:.6rem;font-size:.9rem}
+details .inner>*+*{margin-top:.5rem}
+details .inner ul{margin:0;padding-left:1.1rem}
+details .inner .lbl{font-family:var(--f-mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+
+.checklist{list-style:none;padding:0;margin:0;columns:2;column-gap:24px}
+.checklist li{break-inside:avoid;display:grid;grid-template-columns:1.2rem 1fr;gap:.4rem;font-size:.93rem;margin-bottom:6px}
+.checklist li::before{content:"□";font-family:var(--f-mono);color:var(--peak)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px}
+.gloss .g{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.gloss .g:target{border-color:var(--peak);box-shadow:0 0 0 1px var(--peak) inset}
+.gloss .g b{font-family:var(--f-display);font-stretch:92%}
+.gloss .g .en{font-family:var(--f-mono);font-size:.74rem;color:var(--muted);margin-left:.35rem}
+.gloss .g p{font-size:.9rem;margin-top:.2rem}
+
+footer{font-family:var(--f-mono);font-size:.76rem;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:0}
+  nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;max-height:none;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+  .toc .brand{margin:0 0 .4rem;font-size:1.1rem}
+  .toc ol{display:flex;overflow-x:auto;gap:4px;scrollbar-width:thin}
+  .toc li a{white-space:nowrap;padding:.3rem .55rem}
+  .toc .grp,.toc .themebtn{display:none}
+  .road{grid-template-columns:minmax(0,1fr)}
+  .lab,.calc{grid-template-columns:minmax(0,1fr)}
+  .checklist{columns:1}
+}
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="Spis treści">
+  <div class="brand">Projekt <b>X5</b></div>
+  <ol>
+    <li class="grp">Wprowadzenie</li>
+    <li><a href="#start"><span class="k">0</span>Start</a></li>
+    <li><a href="#problem"><span class="k">1</span>Problem i stawka</a></li>
+    <li><a href="#podstawy"><span class="k">2</span>Podstawy w 10 minut</a></li>
+    <li><a href="#polecenie"><span class="k">3</span>Polecenie i cel</a></li>
+    <li class="grp">Część A · detektor</li>
+    <li><a href="#a-pytanie"><span class="k">A1</span>Pytanie badawcze</a></li>
+    <li><a href="#teoria"><span class="k">A2</span>Skąd biorą się piki</a></li>
+    <li><a href="#lab"><span class="k">A3</span>Laboratorium widma</a></li>
+    <li><a href="#fakeprint"><span class="k">A4</span>Jak zobaczyć piki</a></li>
+    <li><a href="#detektory"><span class="k">A5</span>Detektory</a></li>
+    <li><a href="#odpornosc"><span class="k">A6</span>Co psuje detektory</a></li>
+    <li><a href="#generator"><span class="k">A7</span>Który generator?</a></li>
+    <li><a href="#plan-a"><span class="k">A8</span>Eksperymenty A</a></li>
+    <li class="grp">Część B · dane treningowe</li>
+    <li><a href="#b-pytanie"><span class="k">B1</span>Pytanie badawcze</a></li>
+    <li><a href="#metody"><span class="k">B2</span>Metody atrybucji</a></li>
+    <li><a href="#kontrfakt"><span class="k">B3</span>Ground truth</a></li>
+    <li><a href="#zapasc"><span class="k">B4</span>Pułapka zapaści</a></li>
+    <li><a href="#memoryzacja"><span class="k">B5</span>Memoryzacja</a></li>
+    <li><a href="#plan-b"><span class="k">B6</span>Eksperymenty B</a></li>
+    <li class="grp">Przekrojowo</li>
+    <li><a href="#metodologia"><span class="k">M</span>Rzetelność</a></li>
+    <li><a href="#ryzyka"><span class="k">R</span>Ryzyka i decyzje</a></li>
+    <li><a href="#slownik"><span class="k">Σ</span>Słowniczek</a></li>
+    <li><a href="#zrodla"><span class="k">S</span>12 źródeł</a></li>
+  </ol>
+  <button class="themebtn" id="themebtn" type="button">Motyw: system</button>
+</nav>
+
+<main>
+<section id="start" class="hero">
+  <div class="eyebrow">SIWY · Explainable AI · temat X5 · przewodnik po projekcie</div>
+  <h1>Who made it, and <em>from what?</em></h1>
+  <p class="lede">Muzykę generuje dziś sztuczna inteligencja na skalę przemysłową. Projekt X5 zadaje dwa pytania: <b>po czym detektor poznaje, że utwór jest z AI</b> i <b>z których utworów treningowych powstał wygenerowany utwór</b>. Ta strona tłumaczy problem od podstaw, streszcza 12 artykułów z karty projektu i rozpisuje eksperymenty krok po kroku.</p>
+  <div class="specbox">
+    <canvas id="heroSpec" aria-label="Schematyczne uśrednione widmo wygenerowanego utworu z regularnymi pikami"></canvas>
+    <div class="cap"><span>Schemat: uśrednione widmo utworu z generatora — gładki spadek + regularne, małe piki</span><span><i>×</i> miejsca, w których teoria przewiduje piki</span></div>
+  </div>
+  <div class="path" aria-label="Ścieżki czytania">
+    <a href="#problem"><span class="eyebrow">nie znam tematu</span><b>Czytaj po kolei od rozdziału 1</b><span class="small">Około 40 minut. Pojęcia są wyjaśnione po drodze</span></a>
+    <a href="#polecenie"><span class="eyebrow">znam podstawy</span><b>Zacznij od polecenia</b><span class="small">Cel, wymagania, wyniki obalające</span></a>
+    <a href="#plan-a"><span class="eyebrow">planuję eksperymenty</span><b>Eksperymenty A i B</b><span class="small">Kroki, kontrole, możliwe wyniki</span></a>
+    <a href="#zrodla"><span class="eyebrow">szukam źródła</span><b>12 artykułów</b><span class="small">Streszczenia, linki do arXiv i kodu</span></a>
+  </div>
+  <div class="panel">
+    <h4>Jak czytać oznaczenia</h4>
+    <div class="kv">
+      <span class="src">[Klucz; §]</span><span>Fakt podany w artykule, z sekcją lub tabelą. Kliknięcie prowadzi do karty źródła</span>
+      <span class="flag own">wniosek własny</span><span>Wniosek z kilku źródeł, którego nie ma wprost w artykułach. Przed użyciem w pracy trzeba go zweryfikować</span>
+      <span class="flag ver">do weryfikacji</span><span>Kod, wagi lub szczegół zbioru, którego tekst nie potwierdza</span>
+      <span class="flag ill">ilustracja</span><span>Schemat poglądowy, a nie dane z artykułu</span>
+      <span class="step a">A0</span><span>Kod kroku projektu (A0–A2, B0–B3, P0 = plan, M = metodologia, W = pisanie)</span>
+    </div>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="sec-head"><div class="eyebrow"><b>1</b> · kontekst</div><h2>Problem i stawka</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Usługi takie jak Suno i Udio tworzą pełne piosenki z jednego zdania opisu. Platformy streamingowe są zalewane takimi utworami, często w celu wyłudzenia tantiem. Potrzebne są detektory, którym da się zaufać, oraz sposób, by ustalić, czyja muzyka posłużyła do wytrenowania generatora.</div>
+  <div class="grid2">
+    <div class="prose">
+      <p><b>Skala.</b> Deezer podał w czerwcu 2025, że 18% dziennie dostarczanych utworów to muzyka w pełni wygenerowana. Niecały rok później było to blisko połowy, a komunikat z kwietnia 2026 mówi o 44% nowych uploadów <a class="src" href="#s-zeroshot">[ZeroShot26; §1]</a>. Deezer demonetyzuje do 85% odtworzeń muzyki AI, bo większość z nich okazała się oszustwem <a class="src" href="#s-dugelay">[Dugelay26; ref. 1]</a>.</p>
+      <p><b>Prawo.</b> Wytwórnie pozwały Suno i Udio <a class="src" href="#s-fourier">[Fourier25; §1]</a>. W lipcu 2026 sąd w Monachium uznał w nieprawomocnym wyroku (GEMA v. Suno), że utwory zapamiętane przez model i odtworzone w jego wynikach naruszają prawo autorskie <a class="src" href="#s-kim">[Kim26; §1]</a>. Europejski AI Act (art. 50) wymaga oznaczania treści syntetycznych <a class="src" href="#s-zeroshot">[ZeroShot26; §2]</a>.</p>
+    </div>
+    <div class="prose">
+      <p><b>Dlaczego to trudne.</b> Proste detektory osiągają na swoich benchmarkach 99–100%. Te same modele potrafią całkowicie zawieść po zmianie tonacji utworu, po przekodowaniu go do MP3 albo na nowej wersji generatora <a class="src" href="#s-afchar24">[Afchar24]</a>. Fałszywy alarm może zaszkodzić prawdziwemu artyście, a detektory są zwykle zamkniętymi „czarnymi skrzynkami” <a class="src" href="#s-afchar24">[Afchar24; §3.3, §5]</a>.</p>
+      <p><b>Gdzie pomaga Explainable AI.</b> Jeśli wiemy, <i>na co</i> patrzy detektor, możemy przewidzieć jego porażki i uzasadnić decyzję. Jeśli umiemy wskazać, <i>z jakich utworów</i> powstał wynik, możemy wynagradzać twórców. Obie rzeczy wymagają wyjaśnień, które da się sprawdzić, a nie tylko ładnych map.</p>
+    </div>
+  </div>
+</section>
+
+<section id="podstawy">
+  <div class="sec-head"><div class="eyebrow"><b>2</b> · elementarz · <span class="flag gen">wiedza podstawowa</span> poza oznaczonymi źródłami</div><h2>Podstawy w 10 minut</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Pięć pojęć wystarczy, żeby zrozumieć projekt: <a class="term" href="#g-probkowanie">dźwięk cyfrowy</a>, <a class="term" href="#g-widmo">widmo i spektrogram</a>, budowa <a class="term" href="#g-dekoder">generatora</a>, <a class="term" href="#g-detektor">detektor</a> oraz trzy różne znaczenia słowa „atrybucja”.</div>
+
+  <h3>2.1 Dźwięk cyfrowy i częstotliwość próbkowania</h3>
+  <div class="prose">
+    <p>Nagranie to ciąg liczb opisujących ciśnienie powietrza, mierzonych wiele razy na sekundę. Ta liczba pomiarów to <b>częstotliwość próbkowania (Fs)</b>: płyta CD ma 44 100 próbek/s (44,1 kHz), a zbiór FakeMusicCaps, z którego korzysta projekt, ma 16 kHz <a class="src" href="#s-fmc">[FMC24; §III.B]</a>. Nagranie zawiera tylko częstotliwości do <b>połowy Fs</b> (granica Nyquista). Przy 16 kHz wszystko powyżej 8 kHz po prostu nie istnieje. To ma znaczenie dla projektu, bo artefakty, których szukamy, leżą często wysoko.</p>
+  </div>
+
+  <h3>2.2 Widmo i spektrogram</h3>
+  <div class="grid2">
+    <div class="prose">
+      <p><b>Widmo</b> mówi, ile energii jest na każdej częstotliwości (transformata Fouriera). Nuta A grana na skrzypcach daje w widmie wyraźne słupki przy 440 Hz, 880 Hz itd.</p>
+      <p><b>Spektrogram</b> to widma liczone w krótkich oknach jedno po drugim, czyli obraz „czas × częstotliwość” (STFT). Szerokość okna, <span class="mono">n_fft</span>, ustala dokładność: jeden „bin” ma szerokość Fs / n_fft. Przy n_fft = 16 384 i 44,1 kHz to około 2,7 Hz, co wystarcza, by zobaczyć bardzo wąskie piki.</p>
+      <p><b>Skala mel</b> naśladuje słuch: nisko pasma są wąskie, a wysoko szerokie. Wiele detektorów działa na spektrogramach mel i przez to gubi drobne szczegóły wysokich częstotliwości.</p>
+      <p><b>Uśrednione widmo.</b> Jeśli uśrednimy widmo po wielu minutach, melodia się „rozmyje”. Zostaje gładki spadek energii od basu do góry pasma i to, co powtarza się w każdym momencie nagrania, np. ślad maszyny, która je wytworzyła <a class="src" href="#s-fourier">[Fourier25; §4.1]</a>.</p>
+    </div>
+    <figure>
+      <svg id="figSpecIntro" viewBox="0 0 420 260" style="width:100%" role="img" aria-label="Schemat spektrogramu: oś czasu poziomo, częstotliwości pionowo"></svg>
+      <figcaption><b>Spektrogram (u góry) i jego uśrednienie w czasie (na dole).</b><span>Nuty zmieniają się w czasie, a artefakt maszyny (magenta) jest stale w tym samym miejscu. Po uśrednieniu melodia znika, a artefakt zostaje. <span class="flag ill">ilustracja</span></span></figcaption>
+    </figure>
+  </div>
+
+  <h3>2.3 Jak powstaje muzyka z AI</h3>
+  <div class="prose"><p>Większość generatorów ma dwa etapy <a class="src" href="#s-afchar24">[Afchar24; §2.1]</a>. Model „kompozytor” (model językowy na tokenach albo dyfuzja) tworzy skompresowany opis muzyki, kilkadziesiąt do kilkuset ramek na sekundę. <b>Dekoder</b> (kodek neuronowy, np. Encodec albo DAC, lub wokoder HiFi-GAN) zamienia ten opis na dziesiątki tysięcy próbek dźwięku na sekundę. Żeby tak „rozciągnąć” sygnał, dekoder używa warstw <a class="term" href="#g-dekonwolucja">dekonwolucji</a> (upsamplingu). Teoria w części A mówi, że właśnie te warstwy zostawiają ślad.</p></div>
+  <div class="flow" aria-label="Schemat generatora">
+    <div class="b"><span class="t">Opis tekstowy</span><p>„spokojny jazz z pianinem”</p></div><span class="ar">→</span>
+    <div class="b"><span class="t">Kompozytor</span><p>model językowy na tokenach (MusicGen) lub dyfuzja (Stable Audio, AudioLDM)</p></div><span class="ar">→</span>
+    <div class="b"><span class="t">Skompresowany opis</span><p>tokeny lub latent, np. 50–150 ramek/s</p></div><span class="ar">→</span>
+    <div class="b hot"><span class="t">Dekoder</span><p>warstwy dekonwolucji ×8, ×5, ×4, ×2 … aż do pełnej Fs. <b>Tu powstają piki</b></p></div><span class="ar">→</span>
+    <div class="b"><span class="t">Dźwięk</span><p>np. 44 100 próbek/s</p></div>
+  </div>
+  <p class="prose small muted">Detektor nie musi więc rozpoznawać „stylu” konkretnego modelu. Wystarczy, że rozpozna ślad dekodera <a class="src" href="#s-afchar24">[Afchar24; §2.1]</a>. Detektor uczony na samym kodeku Encodec wykrył 99,9% fragmentów z pełnego generatora MusicGen, który używa Encodeca <a class="src" href="#s-afchar25">[Afchar25; §II.D]</a>.</p>
+
+  <h3>2.4 Detektor i jak go oceniamy</h3>
+  <div class="prose">
+    <p>Detektor to klasyfikator: dostaje nagranie i zwraca prawdopodobieństwo, że jest „fake”. Uczy się na przykładach obu klas. Typowe miary: <b>accuracy</b> (odsetek trafień), <b>AUC</b> (jak dobrze wynik porządkuje fake przed real, niezależnie od progu), <b>TPR/FPR</b> (odsetek wykrytych fake'ów / fałszywych alarmów na real przy ustalonym progu) i <b>EER</b> (punkt, w którym oba błędy są równe). Ważne rozróżnienie: AUC może być dobre, a przy konkretnym progu detektor i tak prawie niczego nie wykrywa <a class="src" href="#s-park">[Park26; Tab. 4]</a>.</p>
+  </div>
+
+  <h3>2.5 Trzy znaczenia słowa „atrybucja”</h3>
+  <p class="prose">Słowo „atrybucja” pojawia się w projekcie w trzech różnych sensach. Warto je rozdzielić od początku:</p>
+  <div class="meanings">
+    <div class="m" style="--mc:var(--accent)"><span class="step a">A1</span><span class="q">Atrybucja cech wejścia</span><p>Które fragmenty spektrogramu najbardziej wpłynęły na decyzję detektora? Wynikiem jest <a class="term" href="#g-mapa">mapa atrybucji</a> (np. Integrated Gradients, Grad-CAM, occlusion, LRP).</p><p class="ex">„Detektor patrzył na pasmo 8–12 kHz.”</p></div>
+    <div class="m" style="--mc:var(--accent)"><span class="step a">A2</span><span class="q">Atrybucja generatora</span><p>Który model wygenerował ten klip? To klasyfikacja wieloklasowa, także dla modelu niewidzianego w treningu.</p><p class="ex">„Ten klip zrobił MusicGen, nie Stable Audio.”</p></div>
+    <div class="m" style="--mc:var(--accentB)"><span class="step b">B</span><span class="q">Atrybucja do danych treningowych</span><p>Które utwory ze zbioru treningowego najbardziej ukształtowały wygenerowany utwór? Wynikiem jest ranking utworów treningowych (<a class="term" href="#g-tda">TDA</a>).</p><p class="ex">„Ten utwór najbardziej przypomina model uczony na piosenkach X, Y, Z.”</p></div>
+  </div>
+
+  <h3>2.6 Mapa a interwencja</h3>
+  <div class="grid2">
+    <div class="prose">
+      <p>Mapa atrybucji jest <i>korelacyjna</i>. Pokazuje, gdzie gradient lub zasłonięcie zmienia wynik, ale nie dowodzi, że model <i>używa</i> danej cechy. W wizji komputerowej wiele metod nie przeszło prostych testów poprawności, a modele dało się nawet dostroić tak, by mapy ukrywały cechę, której model dalej używa (kontekst z karty projektu i tematów pokrewnych).</p>
+      <p><b>Interwencja</b> to test przyczynowy: zmieniamy w nagraniu <i>jedną</i> rzecz, np. wycinamy piki filtrem, i patrzymy, czy zmienia się wynik detektora. Żeby wiedzieć, czy zmiana jest duża, porównujemy ją z <b>kontrolą</b>: taką samą operacją w miejscu, gdzie pików nie ma, oraz z typową różnicą między dwoma różnymi klipami.</p>
+    </div>
+    <figure>
+      <svg id="figMapInt" viewBox="0 0 420 230" style="width:100%" role="img" aria-label="Porównanie: mapa atrybucji i interwencja"></svg>
+      <figcaption><b>Mapa mówi „gdzie patrzył”, interwencja mówi „czego używał”.</b><span>Część A łączy oba podejścia i sprawdza, czy dają tę samą odpowiedź. <span class="flag ill">ilustracja</span></span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="polecenie">
+  <div class="sec-head"><div class="eyebrow"><b>3</b> · karta projektu X5</div><h2>Polecenie i cel projektu</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Krótki artykuł naukowy (4–8 stron) z repozytorium, które odtwarza każdą liczbę. Część A trzeba wykonać w całości, a część B można ograniczyć do 20 utworów, jeśli zabraknie czasu. Całość mieści się na jednym GPU.</div>
+  <h3>Jak przebiega praca (wspólne dla wszystkich tematów)</h3>
+  <div class="flow">
+    <div class="b"><span class="t">1 · Plan na 1 stronę</span><p>pytanie, pierwszy eksperyment, <b>wynik obalający zapisany z góry</b></p></div><span class="ar">→</span>
+    <div class="b"><span class="t">2 · Pipeline na małym wycinku</span><p>sprawdzić, że wszystko działa</p></div><span class="ar">→</span>
+    <div class="b"><span class="t">3 · Pełny eksperyment</span><p>z kontrolami i przedziałami</p></div><span class="ar">→</span>
+    <div class="b"><span class="t">4 · Artykuł + repo</span><p>4–8 stron w szablonie konferencyjnym</p></div>
+  </div>
+  <ul class="rules">
+    <li><b>Wynik obalający przed eksperymentem</b><span>Zapisz, jaki wynik zakończyłby projekt, zanim uruchomisz cokolwiek na dużą skalę. Chroni to przed dopasowywaniem hipotezy do danych po fakcie.</span></li>
+    <li><b>Repo odtwarza każdą liczbę</b><span>Każda liczba w tekście pochodzi z pliku, który wygenerowało wasze repozytorium.</span></li>
+    <li><b>Agenci kodujący dozwoleni</b><span>Prompty i sesje, z których powstał kod, muszą zostać w repozytorium.</span></li>
+    <li><b>Przeczytaj każdy cytowany artykuł</b><span>Cytowanie bez lektury jest niedozwolone.</span></li>
+    <li><b>Każde twierdzenie ma kontrolę</b><span>Losowa mapa albo losowe zaburzenie tej samej wielkości, do tego przedziały bootstrapowe po klipach. „Różnica” tylko wtedy, gdy potwierdzają ją przedziały.</span></li>
+    <li><b>Odsłuch zespołu</b><span>Częsta kontrola jakości, np. czy filtr nie jest słyszalny. Badanie z udziałem ludzi nie jest potrzebne.</span></li>
+    <li><b>Wspólna siatka czas–częstotliwość</b><span>Mapy z różnych modeli porównujemy na tej samej siatce.</span></li>
+    <li><b>Zgłaszaj problemy wcześnie</b><span>Zwłaszcza błędny ground truth, nie dzień przed terminem.</span></li>
+  </ul>
+  <h3>Pytanie X5</h3>
+  <div class="callout"><p>Czy wyuczone detektory muzyki AI korzystają z artefaktów widmowych przewidzianych przez teorię? Czy ich wyjaśnienia wytrzymują usunięcie artefaktów i zmianę generatora? Która tania metoda atrybucji porządkuje utwory treningowe tak samo jak retrening kontrfaktyczny?</p></div>
+  <div class="road">
+    <div class="lane a">
+      <h4>Część A <span class="eyebrow">własny eksperyment · wykonać w całości</span></h4>
+      <div class="node"><div class="t"><span class="code">A0</span>Pierwsze kroki</div><p>Widmo artefaktów dla 2 generatorów z FakeMusicCaps, odtworzenie kryterium na 200 klipach i porównanie z wyuczonym detektorem. Mapy na 50 klipach: udział „masy” na przewidywanych pikach vs losowa kontrola.</p></div>
+      <div class="node"><div class="t"><span class="code">A1</span>Wyjaśnienie detektorów</div><p>4 metody atrybucji × 2 detektory. Masa na pasmach artefaktów per generator. Interwencje: wycięcie pików, przekodowanie. Kontrola: zmiana między dwoma różnymi klipami.</p></div>
+      <div class="node"><div class="t"><span class="code">A2</span>Atrybucja generatora</div><p>Detektor wieloklasowy, jeden generator pominięty. Czy odcisk artefaktów wyjaśnia pomyłki? Porównanie z kryterium interpretowalnym i klasteryzacją zero-shot pod manipulacjami (kodek, głośność, edytowane prawdziwe nagrania).</p></div>
+    </div>
+    <div class="lane b">
+      <h4>Część B <span class="eyebrow">weryfikacja protokołu · min. 20 utworów</span></h4>
+      <div class="node"><div class="t"><span class="code">B0</span>Setup</div><p>Mały transformer symboliczny (kilka mln parametrów) na korpusie MIDI (Lakh lub czystszy podzbiór), kilka GPU-godzin, 100 wygenerowanych utworów.</p></div>
+      <div class="node"><div class="t"><span class="code">B1</span>Tanie metody</div><p>Dla każdego wygenerowanego utworu wynik dla każdego utworu treningowego: podobieństwo embeddingów, podobieństwo gradientów, dopasowanie n-gramów.</p></div>
+      <div class="node"><div class="t"><span class="code">B2</span>Ground truth</div><p>Dla 30 utworów retrening bez top-20 i bez 20 losowych. Zmiana likelihoodu i ranking metod. Koszt: 60 retreningów, 1–2 GPU-dni.</p></div>
+      <div class="node"><div class="t"><span class="code">B3</span>Audyt memoryzacji</div><p>Czy wygenerowany utwór odtwarza najwyżej oceniane utwory (długie wspólne n-gramy)? Atrybucję i memoryzację raportujemy obok siebie.</p></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h4>Wyniki obalające (z karty)</h4>
+      <ul>
+        <li><b>A:</b> masa atrybucji na przewidywanych pasmach mieści się w losowej kontroli, a usunięcie pików nie zmienia wyniku żadnego detektora.</li>
+        <li><b>B:</b> w 90% wygenerowanych utworów żadna metoda nie zmienia likelihoodu bardziej niż usunięcie 20 losowych utworów.</li>
+      </ul>
+      <p class="small muted">Każdy wynik jest publikowalny. Jeśli detektory ignorują artefakty, to teoria i detektory patrzą na różne rzeczy. Jeśli żadna tania metoda nie zgadza się z retreningiem, wiemy, ile dziś warte są deklaracje o atrybucji.</p></div>
+    <div class="panel"><h4>Zasoby i ograniczenia</h4>
+      <ul>
+        <li>Dane: FakeMusicCaps, SONICS, publiczny korpus MIDI (Lakh)</li>
+        <li>Modele: 1–2 publiczne detektory, kod artefaktów Fouriera, Captum</li>
+        <li>Komercyjne generatory poza zakresem, tylko otwarte z publicznych zbiorów</li>
+        <li>Miejsca publikacji: ISMIR, ICASSP, Datasets &amp; Benchmarks, warsztat AI &amp; music rights</li>
+      </ul></div>
+  </div>
+</section>
+
+<div class="part"><div class="eyebrow">część A</div><div class="big">Co słyszy <span>detektor?</span></div></div>
+
+<section id="a-pytanie">
+  <div class="sec-head"><div class="eyebrow"><b>A1</b> · pytanie</div><h2>Pytanie badawcze części A</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Istnieje udowodniona teoria, co w nagraniu zdradza generator: małe, regularne piki w widmie. Nie wiadomo jednak, czy <i>wyuczone</i> detektory naprawdę z nich korzystają. Część A sprawdza to dwiema drogami, mapami i interwencjami, i porównuje wyniki.</div>
+  <div class="grid2">
+    <div class="prose">
+      <p>Deezer udowodnił matematycznie, że dekodery z dekonwolucjami zostawiają w widmie piki, których położenie zależy <b>tylko od architektury</b> <a class="src" href="#s-fourier">[Fourier25]</a>. Prosta regresja logistyczna na tych pikach wykrywa muzykę AI równie dobrze jak sieć z 20 mln parametrów.</p>
+      <p>Z tego nie wynika, że <i>sieci</i> robią to samo. Mogą patrzeć na piki, na coś innego albo na jedno i drugie naraz. Dotąd nikt tego nie sprawdził: wcześniejsze mapy dla detektorów muzyki były jakościowe, bez kontroli <a class="src" href="#s-morosanu">[Morosanu26]</a> <a class="src" href="#s-afchar24">[Afchar24]</a>.</p>
+    </div>
+    <div class="panel"><h4>Trzy pytania szczegółowe</h4>
+      <ol style="margin:0;padding-left:1.2rem">
+        <li><b>Mapy:</b> czy metody atrybucji kładą „masę” na przewidywanych pikach częściej niż losowo?</li>
+        <li><b>Interwencje:</b> czy wycięcie pików zmienia wynik detektora bardziej niż wycięcie tej samej ilości energii obok?</li>
+        <li><b>Generator:</b> czy odcisk pików wyjaśnia, z którym generatorem detektor myli nowy, niewidziany model?</li>
+      </ol></div>
+  </div>
+</section>
+
+<section id="teoria">
+  <div class="sec-head"><div class="eyebrow"><b>A2</b> · teoria · <a class="src" href="#s-fourier">[Fourier25; §3]</a></div><h2>Skąd biorą się piki</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Dekonwolucja „rozciąga” sygnał, wstawiając zera między próbki. Matematycznie powoduje to powielenie widma, a stały składnik sygnału (pik przy 0 Hz) zamienia się w grzebień pików co stałą odległość. Położenie pików zależy od stride'ów warstw, czyli od architektury, a nie od danych ani wag.</div>
+  <div class="mech">
+    <div class="st"><svg viewBox="0 0 160 58" aria-hidden="true"><g id="m1"></g></svg><div class="h">Wstawienie zer</div><p>Dekonwolucja ze stride <i>k</i> to wstawienie <i>k−1</i> zer między próbki i zwykły splot [§3.1, Rys. 1].</p></div>
+    <div class="st"><svg viewBox="0 0 160 58" aria-hidden="true"><g id="m2"></g></svg><div class="h">Powielenie widma</div><p>Sygnał z zerami ma to samo widmo, ale czytane do <i>k</i> razy wyższej częstotliwości, więc pojawiają się jego kopie [§3.2, Rys. 2].</p></div>
+    <div class="st"><svg viewBox="0 0 160 58" aria-hidden="true"><g id="m3"></g></svg><div class="h">Grzebień pików</div><p>Biasy i ReLU dają stały składnik (pik przy 0 Hz), który kopiuje się co <i>f<sub>s</sub></i>: ⌊k/2⌋+1 pików. Stride 8 daje 5 pików.</p></div>
+    <div class="st"><svg viewBox="0 0 160 58" aria-hidden="true"><g id="m4"></g></svg><div class="h">Splot ich nie usunie</div><p>Jądro ma 3–7 wag, więc w widmie jest gładką krzywą. Przesuwa całość, ale nie wygasza wąskich pików [§3.2].</p></div>
+    <div class="st"><svg viewBox="0 0 160 58" aria-hidden="true"><g id="m5"></g></svg><div class="h">Fraktal po warstwach</div><p>Każda warstwa kopiuje wszystkie wcześniejsze piki: ∏k kopii. Encodec {8,5,4,2} daje <b>161 pików</b> [§3.3].</p></div>
+  </div>
+  <div class="grid2">
+    <div class="callout"><p><b>Dowód, że to odcisk architektury.</b> Autorzy wytrenowali ten sam dekoder DAC cztery razy: dwa razy na FMA z różnym ziarnem, raz na MTAT i raz na MTG-Jamendo. Piki wypadły w tych samych miejscach, zmieniła się tylko ich wysokość <a class="src" href="#s-fourier">[Fourier25; §4.2, Rys. 4]</a>. Wniosek: detektor nauczony na jednym modelu rozpozna inny model z tą samą architekturą dekodera.</p></div>
+    <div class="callout"><p><b>Czego teoria nie obejmuje:</b> nieliniowości, połączeń skip i batchnorm (mogą osłabić pik przy 0 Hz), interpolacji innej niż liniowa, innych rodzajów artefaktów i odporności na manipulacje audio <a class="src" href="#s-fourier">[Fourier25; §3.4, §5]</a>. Generatory bez dekonwolucji mogą nie mieć pików wcale.</p></div>
+  </div>
+
+  <h3 id="kalkulator">Kalkulator: gdzie powinny być piki? <span class="flag own">wniosek własny</span></h3>
+  <p class="prose small muted">Liczbę pików podaje [Fourier25]. Położenie wyprowadziłem z tej samej teorii. Pierwsza warstwa dostaje sygnał z częstotliwością ramek <i>f<sub>lat</sub> = f<sub>out</sub> / ∏k</i>, a suma pików wszystkich warstw to wielokrotności <i>f<sub>lat</sub></i>. Zgadza się to z opisem w [Dugelay26; §3.1]. Wysokości słupków są poglądowe. Stride'y generatorów z FakeMusicCaps trzeba odczytać z ich konfiguracji <span class="flag ver">do weryfikacji</span>.</p>
+  <div class="calc">
+    <form id="calcForm" onsubmit="return false">
+      <label for="preset">Przykład
+        <select id="preset">
+          <option value="enc48">Encodec 48 kHz — strides 8,5,4,2 [Fourier25]</option>
+          <option value="one8">Jedna warstwa, stride 8 [Fourier25]</option>
+          <option value="custom">Własne wartości</option>
+        </select></label>
+      <label for="fout">Częstotliwość wyjściowa dekodera (Hz)<input id="fout" type="number" min="1000" step="100" value="48000"></label>
+      <label for="strides">Stride'y dekonwolucji (od wejścia)<input id="strides" type="text" value="8,5,4,2"></label>
+      <div class="row2">
+        <label for="blo">Pasmo od (Hz)<input id="blo" type="number" min="0" step="100" value="5000"></label>
+        <label for="bhi">Pasmo do (Hz)<input id="bhi" type="number" min="0" step="100" value="16000"></label>
+      </div>
+      <label for="fsdata">Fs zbioru (granica Nyquista)<select id="fsdata"><option value="0">natywna</option><option value="16000">16 kHz (FakeMusicCaps, SONICS)</option><option value="44100">44,1 kHz</option></select></label>
+    </form>
+    <div class="out">
+      <div class="stats">
+        <div class="stat"><span class="v" id="oLat">—</span><span class="l">f_lat (odstęp)</span></div>
+        <div class="stat"><span class="v" id="oTot">—</span><span class="l">pików razem</span></div>
+        <div class="stat"><span class="v" id="oBand">—</span><span class="l">pików w paśmie</span></div>
+        <div class="stat"><span class="v" id="oRes">—</span><span class="l">bin przy n_fft 2¹⁴</span></div>
+      </div>
+      <canvas id="calcCanvas" aria-label="Grzebień przewidywanych pików w wybranym paśmie"></canvas>
+      <div class="list" id="oList"></div>
+    </div>
+  </div>
+  <div class="forus"><span class="eyebrow">dla projektu</span><ul>
+    <li><span class="step a">A0</span> Najpierw wyznacz przewidywane piki z konfiguracji dekodera, a potem sprawdź je na uśrednionym widmie. To pierwszy test, czy teoria w ogóle dotyczy danego generatora.</li>
+    <li><span class="step a">A1</span> Lista przewidywanych częstotliwości to dokładnie te „przewidywane pasma”, na których mierzymy masę mapy i które wycinamy filtrem.</li>
+  </ul></div>
+</section>
+
+<section id="lab">
+  <div class="sec-head"><div class="eyebrow"><b>A3</b> · interaktywnie · <span class="flag ill">ilustracja</span></div><h2>Laboratorium widma: co manipulacje robią z pikami</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Kliknij manipulację i zobacz, co dzieje się z pikami względem przewidywanej siatki (×). Wskaźnik na dole to uproszczony „detektor pików”: mierzy wysokość widma dokładnie na siatce. To schemat do zrozumienia mechanizmu. Rzeczywiste liczby są w rozdziale <a href="#odpornosc">A6</a>.</div>
+  <div class="lab">
+    <div class="ops" role="group" aria-label="Wybór sygnału i manipulacji">
+      <span class="eyebrow">sygnał</span>
+      <button type="button" data-op="real" aria-pressed="false"><b>Prawdziwy utwór</b><span>brak dekodera, brak pików</span></button>
+      <button type="button" data-op="gen" aria-pressed="true"><b>Wygenerowany</b><span>piki na siatce f<sub>lat</sub></span></button>
+      <span class="eyebrow">manipulacja na wygenerowanym</span>
+      <button type="button" data-op="pitch" aria-pressed="false"><b>Pitch shift +2 półtony</b><span>wszystko × 1,12 w częstotliwości</span></button>
+      <button type="button" data-op="noise" aria-pressed="false"><b>Szum biały</b><span>podnosi tło</span></button>
+      <button type="button" data-op="codec" aria-pressed="false"><b>Kodek stratny</b><span>ucina górę, wygładza detale</span></button>
+      <button type="button" data-op="stretch" aria-pressed="false"><b>Time stretch</b><span>tempo się zmienia, wysokość nie</span></button>
+      <button type="button" data-op="eq" aria-pressed="false"><b>EQ</b><span>gładkie podbicie i stłumienie</span></button>
+      <button type="button" data-op="notch" aria-pressed="false"><b>Notch na pikach</b><span>interwencja z projektu</span></button>
+      <button type="button" data-op="notchoff" aria-pressed="false"><b>Notch przesunięty</b><span>kontrola: filtr między pikami</span></button>
+    </div>
+    <div class="view">
+      <canvas id="labCanvas" aria-label="Uśrednione widmo po wybranej manipulacji z przewidywaną siatką pików"></canvas>
+      <div class="meter"><span>wynik „detektora pików”</span><div class="bar"><i id="labBar" style="width:0%"></i></div><span id="labVal">—</span></div>
+      <p class="explain" id="labTxt"></p>
+    </div>
+  </div>
+  <div class="forus"><span class="eyebrow">dla projektu</span><ul>
+    <li>Manipulacje dzielą się na trzy grupy: <b>przesuwające piki</b> (pitch shift, zmiana prędkości), <b>maskujące</b> (szum, kodek) i <b>zachowujące położenie</b> (EQ, pogłos, time stretch). Ten podział to <span class="flag own">wniosek własny</span>, ale bardzo dobrze tłumaczy dane z [Afchar24] (rozdział A6).</li>
+    <li><span class="step a">A1</span> Para „notch na pikach / notch przesunięty” to rdzeń interwencji. Jeśli detektor używa pików, pierwsza operacja zmieni jego wynik, a druga nie.</li>
+  </ul></div>
+</section>
+
+<section id="fakeprint">
+  <div class="sec-head"><div class="eyebrow"><b>A4</b> · metoda · krok <span class="step a">A0</span></div><h2>Jak zobaczyć piki: fakeprint</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span><i>Fakeprint</i> (odcisk artefaktów) to uśrednione widmo nagrania po odjęciu gładkiego tła. Zostają same lokalne „wyskoki”. Na fakeprincie wystarczy zwykła regresja logistyczna, a jej wagi same pokazują, które częstotliwości są podejrzane.</div>
+  <ol class="algo">
+    <li><div><b>Spektrogram z bardzo długim oknem (n_fft = 2¹⁴)</b><p class="small muted">Wysoka rozdzielczość częstotliwości, ~2,7 Hz/bin przy 44,1 kHz. <a class="src" href="#s-zeroshot">[ZeroShot26; §4.2]</a></p></div></li>
+    <li><div><b>Średnia w czasie</b><p class="small muted">Melodia się wygładza, a stałe artefakty zostają. <a class="src" href="#s-fourier">[Fourier25; §4.1]</a></p></div></li>
+    <li><div><b>Odjęcie tła</b><p class="small muted">Lokalne minima w przesuwnym oknie <a class="src" href="#s-fourier">[Fourier25]</a> albo dolna otoczka <a class="src" href="#s-dugelay">[Dugelay26; §4.1]</a>. Szerokość okna trzeba wziąć z kodu <span class="flag ver">do weryfikacji</span></p></div></li>
+    <li><div><b>Wycięcie pasma analizy</b><p class="small muted">Odrzuca niskie częstotliwości z melodią i najwyższe, które ucina MP3. Wartości w tabeli niżej.</p></div></li>
+    <li><div><b>Normalizacja do [0, 1]</b><p class="small muted">Prawdziwe utwory też mają wtedy „piki”, ale za każdym razem w innych miejscach, więc ich średnia jest płaska. Fake'i mają piki zawsze w tych samych miejscach. <a class="src" href="#s-zeroshot">[ZeroShot26; Rys. 1]</a></p></div></li>
+    <li><div><b>Regresja logistyczna (~10 tys. parametrów)</b><p class="small muted">Jej wagi to gotowa mapa wyjaśnienia: wyraźne piki dla DAC, Encodeca i Suno. <a class="src" href="#s-fourier">[Fourier25; Rys. 5]</a></p></div></li>
+  </ol>
+  <div class="tbl"><table>
+    <thead><tr><th>Dane</th><th>Pasmo analizy</th><th>Źródło</th></tr></thead>
+    <tbody>
+      <tr><td>44,1 / 48 kHz (rekonstrukcje FMA)</td><td class="mono">5–16 kHz</td><td><a class="src" href="#s-fourier">[Fourier25; §4.1]</a></td></tr>
+      <tr><td><b>16 kHz (SONICS), dotyczy też FakeMusicCaps</b></td><td class="mono">1–8 kHz</td><td><a class="src" href="#s-fourier">[Fourier25; §4.3]</a></td></tr>
+      <tr><td>Zero-shot, 44,1 kHz</td><td class="mono">3–15 kHz</td><td><a class="src" href="#s-zeroshot">[ZeroShot26; §4.2]</a></td></tr>
+    </tbody></table></div>
+  <figure>
+    <div class="fig-scroll"><svg id="figFake" viewBox="0 0 760 214" style="min-width:560px;width:100%"></svg></div>
+    <figcaption><b>Kryterium logistyczne na fakeprincie vs transformer SpecTTTra-α (zbiór SONICS, % poprawnych).</b><span>† = wersja niewidziana w treningu. Prosty model dorównuje dużemu, ale zawodzi na Udio 32 (39,83%). Autorzy podejrzewają inną architekturę tej wersji. <a class="src" href="#s-fourier">[Fourier25; Tab. 2]</a></span></figcaption>
+  </figure>
+  <div class="forus"><span class="eyebrow">dla projektu</span><ul>
+    <li><span class="step a">A0</span> Karta każe odtworzyć to kryterium na 200 klipach i porównać z wyuczonym detektorem. FakeMusicCaps ma 16 kHz, więc pasmo musi być 1–8 kHz, a część pików jest niewidoczna.</li>
+    <li>Wagi regresji to wyjaśnienie referencyjne „z konstrukcji”, z którym porównamy mapy sieci.</li>
+  </ul></div>
+</section>
+
+<section id="detektory">
+  <div class="sec-head"><div class="eyebrow"><b>A5</b> · narzędzia · krok <span class="step a">A1</span> <span class="step a">A2</span></div><h2>Detektory, które możemy wyjaśniać</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Do mierzenia masy mapy na wąskich pikach potrzebny jest detektor na <b>liniowym spektrogramie</b> (STFT). Detektory na skali mel nie rozróżnią pików oddalonych o kilkadziesiąt Hz, więc dla nich zostają tylko interwencje <span class="flag own">wniosek własny</span>.</div>
+  <div class="tbl"><table>
+    <thead><tr><th>Detektor</th><th>Co dostaje na wejściu</th><th>Rozmiar</th><th>Wynik raportowany</th><th>Dostępność</th><th>Do testu masy</th></tr></thead>
+    <tbody>
+      <tr><td><b>CNN Deezera</b> <a class="src" href="#s-afchar24">[Afchar24]</a></td><td>spektrogram amplitudowy (STFT), 0,8 s</td><td class="mono">1,6 M</td><td>99,8% acc</td><td>wagi w repo wg artykułu <span class="flag ver">sprawdzić</span></td><td style="color:var(--good)">tak</td></tr>
+      <tr><td><b>Logistyczny Deezera</b> <a class="src" href="#s-fourier">[Fourier25]</a></td><td>fakeprint</td><td class="mono">~10 tys.</td><td>≥ 99,7% na widzianych</td><td>kod publiczny</td><td style="color:var(--good)">referencja</td></tr>
+      <tr><td><b>Log-freq xcorr</b> <a class="src" href="#s-dugelay">[Dugelay26]</a></td><td>fakeprint na osi logarytmicznej</td><td class="mono">kilka tys.</td><td>AUC 0,93–0,99 pod atakiem</td><td>kod publiczny</td><td>filtr = referencja</td></tr>
+      <tr><td>ResNet18 + STFT <a class="src" href="#s-fmc">[FMC24]</a></td><td>log-STFT, okno 512</td><td class="mono">—</td><td>5 generatorów + real: BAcc 1,00</td><td>kod publiczny</td><td style="color:var(--good)">tak (wieloklasowy, A2)</td></tr>
+      <tr><td>SpecTTTra-α (SONICS)</td><td>mel</td><td class="mono">~20 M</td><td>99–100% / AUROC 0,299 w ArtifactBench</td><td>publiczny</td><td style="color:var(--warn)">tylko interwencje</td></tr>
+      <tr><td>CLAM (MoM)</td><td>cechy MERT + Wav2Vec2</td><td class="mono">—</td><td>AUC 99,9 na standardowym splicie</td><td>publiczny</td><td style="color:var(--warn)">tylko interwencje</td></tr>
+      <tr><td>PaSST <a class="src" href="#s-morosanu">[Morosanu26]</a></td><td>log-mel 128 pasm</td><td class="mono">PaSST-S</td><td>BAcc 0,811 (AI vs edycje)</td><td>brak informacji</td><td style="color:var(--warn)">tylko interwencje</td></tr>
+    </tbody></table></div>
+  <figure>
+    <div class="fig-scroll"><svg id="figRepr" viewBox="0 0 760 170" style="min-width:520px;width:100%"></svg></div>
+    <figcaption><b>Co detektor dostaje na wejściu, ma większe znaczenie niż jego architektura.</b><span>Ta sama CNN na 5 reprezentacjach. Model widzący tylko fazę też działa, czyli informacja nie leży wyłącznie w amplitudzie. <a class="src" href="#s-afchar24">[Afchar24; Tab. 1]</a></span></figcaption>
+  </figure>
+</section>
+
+<section id="odpornosc">
+  <div class="sec-head"><div class="eyebrow"><b>A6</b> · dowody · krok <span class="step a">A1</span></div><h2>Co psuje detektory i co to mówi o pikach</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>CNN Deezera prawie całkowicie przestaje wykrywać Encodec i DAC po zmianie wysokości dźwięku, a po EQ i pogłosie działa dalej. Dokładnie tego oczekujemy, jeśli detektor patrzy na położenie pików. To silna, choć pośrednia wskazówka, którą część A ma sprawdzić bezpośrednio.</div>
+  <figure>
+    <div class="fig-scroll"><svg id="figHeat" viewBox="0 0 860 330" style="min-width:720px;width:100%"></svg></div>
+    <figcaption><b>Accuracy (%) CNN Deezera pod manipulacjami, których nie widziała w treningu.</b><span>Niebieskie = nadal wykrywa, magenta = przestaje wykrywać. Kolumny opisane magentą to dekodery z dekonwolucjami (Encodec, DAC). Odporne na pitch shift są GriffinMel i Musika, które takich dekoderów nie mają. Klasa real zostaje na poziomie ~99%. <a class="src" href="#s-afchar24">[Afchar24; Tab. 2]</a></span></figcaption>
+  </figure>
+  <div class="groups">
+    <div class="grpcard" style="--gc:var(--bad)"><div class="h">Przesuwa piki → detektor ginie</div><p>Pitch shift: Encodec i DAC spadają do <b>1–3%</b>.</p></div>
+    <div class="grpcard" style="--gc:var(--warn)"><div class="h">Maskuje piki → duże spadki</div><p>Szum biały i kodeki 64 kb/s: 0,8–70%. AAC i Opus zwykle poniżej 16%.</p></div>
+    <div class="grpcard" style="--gc:var(--good)"><div class="h">Zachowuje położenie → działa</div><p>EQ i pogłos ~87–98%, time stretch 72–84%.</p></div>
+  </div>
+  <div class="callout"><p><b>„Real” jako domyślna odpowiedź.</b> Pod manipulacjami accuracy na fake'ach spada do ~0%, a nie do 50%. Detektor nie zgaduje losowo, tylko odpowiada „real”, gdy nie znajdzie znanego artefaktu. To samo dzieje się na dekoderach z innej rodziny <a class="src" href="#s-afchar24">[Afchar24; §3.1–3.2]</a>. Dla map oznacza to, że wyjaśnienie klasy „fake” powinno wskazywać artefakt, a wyjaśnienie klasy „real” może być puste.</p></div>
+  <figure>
+    <div class="fig-scroll"><svg id="figDug" viewBox="0 0 760 244" style="min-width:560px;width:100%"></svg></div>
+    <figcaption><b>Odporność da się wbudować w konstrukcję detektora (AUC, trening na czystym audio, test po zmianie prędkości ×0,7–×1,4).</b><span>Na osi logarytmicznej zmiana prędkości to przesunięcie, a detektor korelacyjny jest na nie niewrażliwy. Detektor Afchara ma przy tych samych danych F1 tylko 0,004–0,021. <a class="src" href="#s-dugelay">[Dugelay26; Tab. 2]</a></span></figcaption>
+  </figure>
+  <div class="forus"><span class="eyebrow">dla projektu</span><ul>
+    <li><span class="step a">A1</span> Ten wzorzec to hipoteza, którą interwencja może potwierdzić. Notch na pikach powinien zadziałać jak pitch shift, a notch przesunięty jak EQ.</li>
+    <li>Real z YouTube i edytowane nagrania (remiksy, slowed) to „trudne negatywy”: prawdziwe, ale z artefaktami obróbki. Klasa edited jest wyraźnie trudniejsza, F1 0,720 vs 0,836 dla AI <a class="src" href="#s-morosanu">[Morosanu26; Tab. 3]</a>.</li>
+  </ul></div>
+</section>
+
+<section id="generator">
+  <div class="sec-head"><div class="eyebrow"><b>A7</b> · atrybucja generatora · krok <span class="step a">A2</span></div><h2>Który generator zrobił ten klip?</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Rozpoznanie generatora widzianego w treningu jest łatwe. Trudność zaczyna się przy nowym generatorze: detektor przypisze go do „najbliższej” znanej klasy albo do klasy real. Hipoteza projektu: odcisk pików wyjaśnia, do której klasy trafi nowy generator.</div>
+  <h3>Zbiór FakeMusicCaps <a class="src" href="#s-fmc">[FMC24]</a></h3>
+  <div class="grid2">
+    <div class="prose">
+      <p>Autorzy wzięli 5,5 tys. opisów z MusicCaps (10-sekundowe klipy z YouTube opisane przez muzyków) i każdy opis podali 5 otwartym generatorom. Powstało 27 605 klipów (~77 h), wszystkie <b>mono, 16 kHz</b>.</p>
+      <p>Dla projektu ważne są trzy rzeczy:</p>
+      <ul>
+        <li>16 kHz ogranicza widoczne piki do 8 kHz.</li>
+        <li>Prawdziwe klipy pochodzą z YouTube (skompresowane), a fałszywe to czysty WAV. Detektor może więc nauczyć się kodeka zamiast generatora <span class="flag own">wniosek własny</span>.</li>
+        <li>Ten sam opis jest u każdego generatora, więc dane trzeba dzielić <b>po opisie</b>, żeby treść nie przeciekała między treningiem a testem.</li>
+      </ul>
+    </div>
+    <div class="tbl" style="align-self:start"><table>
+      <thead><tr><th>ID</th><th>Generator</th><th>Typ</th><th>Dekoder (wg artykułu)</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">TTM01</td><td>MusicGen medium</td><td>LM na tokenach</td><td>Encodec</td></tr>
+        <tr><td class="mono">TTM02</td><td>MusicLDM</td><td>dyfuzja</td><td>HiFi-GAN</td></tr>
+        <tr><td class="mono">TTM03</td><td>AudioLDM2-music</td><td>dyfuzja</td><td>VAE + HiFi-GAN</td></tr>
+        <tr><td class="mono">TTM04</td><td>Stable Audio Open</td><td>dyfuzja</td><td>nie podano</td></tr>
+        <tr><td class="mono">TTM05</td><td>Mustango</td><td>dyfuzja</td><td>nie podano</td></tr>
+      </tbody></table></div>
+  </div>
+  <div class="grid2">
+    <figure>
+      <svg id="figFmc" viewBox="0 0 420 236" style="width:100%"></svg>
+      <figcaption><b>Closed-set (znane generatory) vs open-set (nowy generator, Suno).</b><span>Balanced accuracy. Nieznane Suno trafia do klasy „real”, a ResNet myli AudioLDM2 z Mustango (oba dyfuzyjne). <a class="src" href="#s-fmc">[FMC24; Tab. I–III]</a></span></figcaption>
+    </figure>
+    <figure>
+      <div class="fig-scroll"><svg id="figGen" viewBox="0 0 430 380" style="min-width:400px;width:100%"></svg></div>
+      <figcaption><b>Trening na jednym dekoderze, test na pozostałych (%).</b><span>W obrębie rodziny (np. Encodec 24 → 6 kb/s) działa, między rodzinami ~0%. Pasuje to do teorii: inne stride'y dają inne piki. <a class="src" href="#s-afchar24">[Afchar24; Tab. 3]</a></span></figcaption>
+    </figure>
+  </div>
+  <h3>Dwa ostrzeżenia z literatury</h3>
+  <div class="grid2">
+    <figure>
+      <svg id="figPark" viewBox="0 0 420 264" style="width:100%"></svg>
+      <figcaption><b>Dobre AUC nie znaczy, że detektor wykrywa (trening tylko na Udio, test na innych generatorach).</b><span>CLAM ma AUC 66,5, ale przy progu wybranym na walidacji wykrywa <b>2,6%</b> nowych fake'ów. Trzeba raportować obie liczby. <a class="src" href="#s-park">[Park26; Tab. 3–4]</a></span></figcaption>
+    </figure>
+    <figure>
+      <svg id="figOh" viewBox="0 0 420 300" style="width:100%"></svg>
+      <figcaption><b>Detektor oparty na pikach nie wykrywa każdego generatora (publiczny detektor Deezera, TPR).</b><span>0,00 na Riffusion i Stable Audio v1/v2, a Stable Audio Open jest w FakeMusicCaps. Trzeba z góry rozdzielić generatory „z pikami” i „bez pików”. <a class="src" href="#s-oh">[Oh26; Rys. 1]</a></span></figcaption>
+    </figure>
+  </div>
+  <h3>Klasteryzacja zero-shot <a class="src" href="#s-zeroshot">[ZeroShot26]</a></h3>
+  <div class="grid2">
+    <div class="prose">
+      <p>Da się też obejść bez etykiet. Fakeprinty wielu utworów rozkłada się na powtarzalne „wzorce” (NMF). Prawdziwa muzyka nie ma stałego wzorca, więc wychodzi jako szum. Generatory tworzą wyraźne grupy (UMAP + HDBSCAN).</p>
+      <p>Ciekawostki: usługa Brev trafiła do jednej grupy z Suno, bo używa Suno v3.5. Suno v3.5 rozdzieliło się od v4.5/v5, a Mureka V9 od starszych wersji, co sugeruje zmianę architektury. Metoda nie działa dla Mubert (EER 30%) i starszej Mureki (EER 8,7%).</p>
+    </div>
+    <figure>
+      <svg id="figZs" viewBox="0 0 420 244" style="width:100%"></svg>
+      <figcaption><b>Wykrywanie bez znajomości generatorów (accuracy przy 10% i 1% fałszywych alarmów).</b><span><a class="src" href="#s-zeroshot">[ZeroShot26; Tab. 2]</a></span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="plan-a">
+  <div class="sec-head"><div class="eyebrow"><b>A8</b> · plan · <span class="flag own">projekt na podstawie literatury</span></div><h2>Eksperymenty części A krok po kroku</h2></div>
+  <div class="exp">
+    <div class="row">
+      <div class="cell"><span class="eyebrow">A0 · co robimy</span><ul>
+        <li>Uśrednione widma i fakeprinty dla 2 generatorów z FakeMusicCaps. Sensowny wybór: MusicGen (Encodec) i jeden z wokoderem HiFi-GAN, czyli dwie różne architektury dekodera.</li>
+        <li>Porównanie zmierzonych pików z przewidywanymi z kalkulatora.</li>
+        <li>Kryterium logistyczne na 200 klipach obok wyuczonego detektora.</li>
+        <li>Mapy 1 detektora na 50 klipach i udział masy na pikach vs mapa losowa.</li></ul></div>
+      <div class="cell"><span class="eyebrow">A0 · po co</span><p>Sprawdzić, że pipeline działa i że teoria w ogóle dotyczy tych generatorów, zanim zaczniemy liczyć wszystko na pełną skalę. Jeśli któryś generator nie ma pików, z góry oznaczamy go jako „bez pików”.</p></div>
+    </div>
+    <div class="row">
+      <div class="cell"><span class="eyebrow">A1 · test masy</span>
+        <p><b>Masa</b> = suma |mapy| w wąskim otoczeniu przewidywanych pików / suma |mapy| w całym paśmie. Mapę najpierw sumujemy po czasie, bo piki są stałe w czasie.</p>
+        <p><b>Kontrole:</b> mapa losowa, ta sama siatka przesunięta o pół odstępu, ta sama miara na prawdziwych klipach, bootstrap po klipach.</p></div>
+      <div class="cell"><span class="eyebrow">A1 · interwencje</span><ul>
+        <li><b>Notch na pikach</b> vs <b>notch przesunięty</b> (ta sama ilość energii, ale między pikami)</li>
+        <li>Przekodowanie mp3/aac/opus (maskuje) i zmiana prędkości (przesuwa)</li>
+        <li>Skala: zmiana wyniku między dwoma różnymi klipami</li>
+        <li>Odsłuch: notch powinien być niesłyszalny</li></ul></div>
+    </div>
+    <div class="tbl"><table>
+      <thead><tr><th>Wynik A1</th><th>Co oznacza</th></tr></thead>
+      <tbody>
+        <tr><td>Notch na pikach obniża p(fake) wyraźnie bardziej niż notch przesunięty</td><td><b>Detektor używa pików</b></td></tr>
+        <tr><td>Masa mapy na pikach niska, ale notch działa</td><td>Mapa „chowa” cechę, której model używa. Atrybucja zawodzi, co jest ważnym wynikiem dla XAI</td></tr>
+        <tr><td>Masa wysoka, ale notch nie działa</td><td>Mapa wskazuje korelat, nie przyczynę</td></tr>
+        <tr><td>Notch nie działa, a pitch shift działa</td><td>Model używa cechy zależnej od częstotliwości, ale innej niż piki</td></tr>
+      </tbody></table></div>
+    <div class="row">
+      <div class="cell"><span class="eyebrow">A2 · co robimy</span><ul>
+        <li>Detektor wieloklasowy na 5 generatorach, w każdym przebiegu jeden pominięty (leave-one-generator-out)</li>
+        <li>Macierz pomyłek pominiętego generatora vs podobieństwo średnich fakeprintów</li>
+        <li>Porównanie trzech podejść (wyuczone, logistyczne, zero-shot) pod kodekiem, zmianą głośności i edycjami</li></ul></div>
+      <div class="cell"><span class="eyebrow">A2 · kontrole i metryki</span><ul>
+        <li>Permutacja etykiet generatorów jako kontrola korelacji</li>
+        <li>AUC oraz TPR przy progu zamrożonym na kalibracji</li>
+        <li>Podział danych po opisie MusicCaps</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<div class="part"><div class="eyebrow">część B</div><div class="big">Z czego powstał <span>utwór?</span></div></div>
+
+<section id="b-pytanie">
+  <div class="sec-head"><div class="eyebrow"><b>B1</b> · pytanie</div><h2>Pytanie badawcze części B</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Model uczy się na tysiącach utworów. Gdy wygeneruje nowy, chcemy wiedzieć, które utwory treningowe najbardziej go ukształtowały. Metody, które to szacują, są tanie, ale nikt nie wie, czy mówią prawdę. Jedyny pewny test to wytrenować model jeszcze raz bez wskazanych utworów i sprawdzić, czy wynik się zmienił.</div>
+  <div class="grid2">
+    <div class="prose">
+      <p><b>Po co.</b> Jeśli generator „pożyczył” od konkretnych artystów, mogliby oni dostać wynagrodzenie, a sądy mogłyby ocenić naruszenie. Firmy i badacze proponują rankingi „wpływu” utworów treningowych <a class="src" href="#s-choi">[Choi25]</a>. Według [Kim26; §2.1] takie oceny nie są jeszcze dość wiarygodne do naliczania tantiem.</p>
+      <p><b>Dlaczego model symboliczny.</b> Retrening dużego modelu audio jest niewykonalny. Mały transformer na nutach MIDI trenuje się w kilka godzin, więc 60 retreningów to 1–2 GPU-dni. Można wtedy porównać tanie metody z prawdziwym kontrfaktem.</p>
+    </div>
+    <figure>
+      <svg id="figBflow" viewBox="0 0 420 250" style="width:100%" role="img" aria-label="Schemat części B"></svg>
+      <figcaption><b>Część B w jednym obrazku.</b><span>Tania metoda wskazuje top-20. Retrening bez nich pokazuje, czy model „zapomniał” wygenerowany utwór bardziej niż po usunięciu 20 losowych. <span class="flag ill">ilustracja</span></span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="metody">
+  <div class="sec-head"><div class="eyebrow"><b>B2</b> · metody · krok <span class="step b">B1</span></div><h2>Jak tanie metody szacują wpływ</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Są trzy rodziny tanich metod. Podobieństwo <b>embeddingów</b> pyta, czy utwory są podobne w oczach jakiegoś enkodera. Podobieństwo <b>gradientów</b> pyta, czy oba utwory „pchają” wagi modelu w tę samą stronę. Dopasowanie <b>n-gramów</b> liczy wspólne sekwencje nut. Tylko gradienty patrzą na sam model.</div>
+  <div class="def">
+    <div class="d"><h4>Podobieństwo embeddingów <em>black-box</em></h4><p>Utwory zamienia się na wektory zewnętrznym enkoderem (dla audio CLAP, MERT, CLEWS) i liczy cosinus. Mówi o enkoderze, nie o modelu: trzy enkodery z tą samą regułą dają różne profile, zależne od tego, do czego enkoder był trenowany <a class="src" href="#s-aria">[ARIA26; §4.3]</a>.</p></div>
+    <div class="d"><h4>Podobieństwo gradientów <em>white-box</em></h4><p>Gradient straty mówi, jak zmieniłyby się wagi, gdyby model uczył się na danym przykładzie. Jeśli gradient utworu treningowego i wygenerowanego wskazują ten sam kierunek, to trening na pierwszym ułatwiał wygenerowanie drugiego. Warianty: <b>GradDot</b> (iloczyn), <b>GradCos</b> (cosinus), <b>TracIn</b> (suma po checkpointach), <b>TRAK</b> (z korektą na korelacje między przykładami) <a class="src" href="#s-aria">[ARIA26; App. A.1]</a>.</p></div>
+    <div class="d"><h4>Dopasowanie n-gramów <em>symboliczne</em></h4><p>Liczy wspólne sekwencje n nut (np. najdłuższy wspólny fragment). Jest szybkie i zrozumiałe, ale mierzy kopiowanie, a nie wpływ. Dokładne dopasowanie tokenów zawodziło w audio w obie strony <a class="src" href="#s-kim">[Kim26; §4.4]</a>, więc warto rozważyć interwały zamiast wysokości (niezmienniczość na transpozycję) <span class="flag own">wniosek własny</span>.</p></div>
+    <div class="d"><h4>Unlearning <em>przybliżony kontrfakt</em></h4><p>Zamiast retrenować, „oducza się” wygenerowany utwór jednym krokiem z regularyzacją Fishera i mierzy, jak zmieniła się strata na każdym utworze treningowym <a class="src" href="#s-choi">[Choi25; §2]</a>. Opcjonalna czwarta metoda.</p></div>
+  </div>
+  <div class="grid2">
+    <div class="callout"><p><b>Test self-influence.</b> Najprostszy sanity check: zapytaj metodę o utwór, który <i>jest</i> w treningu. Powinien wyjść na 1. miejscu. U Choi i in. bez maski na wypełnienie ciszą (padding) cel był na miejscu 6615, a z maską na 1 <a class="src" href="#s-choi">[Choi25; Tab. 1]</a>. W MIDI odpowiednikiem jest maskowanie tokenów PAD.</p></div>
+    <div class="callout"><p><b>Normalizacja per zapytanie.</b> Przed uśrednianiem wyników po utworach trzeba je znormalizować w obrębie każdego zapytania (z-score lub ranga). Inaczej jedno zapytanie o dużej wariancji zdominuje średnią <a class="src" href="#s-aria">[ARIA26; §3.1]</a>. TRAK potrzebuje regularyzacji λ ≥ 10⁻², bo przy λ = 0 wyniki się psują <a class="src" href="#s-aria">[ARIA26; App. B.3]</a>.</p></div>
+  </div>
+</section>
+
+<section id="kontrfakt">
+  <div class="sec-head"><div class="eyebrow"><b>B3</b> · ground truth · krok <span class="step b">B2</span></div><h2>Prawda kontrfaktyczna: retrening</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>„Wpływ” mierzymy pytaniem kontrfaktycznym: <i>gdyby tych utworów nie było w treningu, czy model nadal wygenerowałby ten utwór równie chętnie?</i> Miarą jest <a class="term" href="#g-likelihood">likelihood</a>, czyli prawdopodobieństwo, jakie model przypisuje sekwencji nut wygenerowanego utworu.</div>
+  <div class="grid2">
+    <div class="prose">
+      <p><b>Protokół z karty.</b> Dla 30 wygenerowanych utworów: (1) trenujemy model bez 20 utworów najwyżej ocenionych przez metodę, (2) trenujemy bez 20 losowych utworów, (3) porównujemy spadek likelihoodu. Dobra metoda daje wyraźnie większy spadek w (1) niż w (2).</p>
+      <p><b>Dlaczego 20 losowych.</b> Każdy retrening zmienia model trochę losowo (ziarno, kolejność danych). Usunięcie dowolnych 20 utworów też coś zmienia. Wynik metody liczy się tylko wtedy, gdy wyraźnie przewyższa ten szum. Szum ziaren warto zmierzyć osobno, trenując pełny model kilka razy <span class="flag own">wniosek własny</span>.</p>
+    </div>
+    <div class="prose">
+      <p><b>Top-k to nie LDS.</b> W literaturze standardem jest <a class="term" href="#g-lds">LDS</a>: wiele retreningów na losowych połowach danych i korelacja przewidywań metody z rzeczywistością <a class="src" href="#s-aria">[ARIA26; §2.2]</a>. Test z karty sprawdza tylko szczyt rankingu, a nie całość. Metoda może wygrać w jednym teście i przegrać w drugim, co trzeba nazwać w artykule <span class="flag own">wniosek własny</span>.</p>
+      <p><b>Gotowy punkt odniesienia.</b> Biblioteka dattri udostępnia MusicTransformer na nagraniach fortepianowych MAESTRO z opublikowanym LDS: TRAK 0,318, TracIn 0,149, GradCos 0,112, GradDot 0,089 <a class="src" href="#s-aria">[ARIA26; Tab. 1]</a>. Odtworzenie tych liczb to dobry test własnej implementacji przed przejściem na Lakh.</p>
+    </div>
+  </div>
+</section>
+
+<section id="zapasc">
+  <div class="sec-head"><div class="eyebrow"><b>B4</b> · pułapka · <a class="src" href="#s-aria">[ARIA26]</a></div><h2>Pułapka zapaści: ten sam ranking dla każdego zapytania</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Niektóre metody gradientowe zwracają prawie <b>ten sam ranking dla każdego wygenerowanego utworu</b>. Dominuje wtedy kilka „głośnych” utworów treningowych o dużych gradientach. Taka metoda wygląda czasem świetnie w uproszczonych miarach, ale nic nie mówi o konkretnym utworze. ARIA podaje trzy proste miary, które to wykrywają.</div>
+  <div class="grid2">
+    <figure>
+      <svg id="figCollapse" viewBox="0 0 420 220" style="width:100%" role="img" aria-label="Dwie macierze wyników: zależna od zapytania i zapadnięta"></svg>
+      <figcaption><b>Macierz wyników: wiersze = utwory treningowe, kolumny = wygenerowane utwory.</b><span>Po lewej każde zapytanie ma własny wzór. Po prawej wszystkie kolumny są takie same, czyli metoda się zapadła. <span class="flag ill">ilustracja</span></span></figcaption>
+    </figure>
+    <div class="prose">
+      <ul>
+        <li><b>κ</b>: średnia korelacja między kolumnami. Blisko 1 = każde zapytanie wygląda tak samo.</li>
+        <li><b>r₁</b>: ile „energii” macierzy niesie jeden składnik (SVD). Powyżej 0,5 macierz jest prawie jednowymiarowa i takie ustawienie wyklucza się z rankingu metod.</li>
+        <li><b>p</b>: czy wynik to tylko stały offset per zapytanie.</li>
+      </ul>
+      <p>W audio GradCos na jednym z etapów miał r₁ = 1,000 i najwyższą „spójność barwy” (+29,56). Po odjęciu dominującego składnika spadała do −7,57, czyli „najlepszy” wynik był artefaktem zapaści <a class="src" href="#s-aria">[ARIA26; §4.4]</a>.</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <figure>
+      <svg id="figAria" viewBox="0 0 420 270" style="width:100%"></svg>
+      <figcaption><b>Benchmark z ground truth: LDS (prawda) vs κ (zapaść).</b><span>Im bardziej metoda zapadnięta, tym gorsza wg LDS. κ i r₁ układają metody w tej samej kolejności co LDS. <a class="src" href="#s-aria">[ARIA26; Tab. 1]</a></span></figcaption>
+    </figure>
+    <div class="tbl" style="align-self:start"><table>
+      <thead><tr><th>Metoda</th><th class="num">LDS ↑</th><th class="num">r₁ ↓</th><th class="num">r₂:₅</th><th class="num">p</th><th class="num">κ ↓</th></tr></thead>
+      <tbody>
+        <tr><td>TRAK10</td><td class="num">0,318</td><td class="num">0,047</td><td class="num">0,067</td><td class="num">0,0002</td><td class="num">0,022</td></tr>
+        <tr><td>TracIn</td><td class="num">0,149</td><td class="num">0,102</td><td class="num">0,229</td><td class="num">0,037</td><td class="num">0,106</td></tr>
+        <tr><td>GradCos</td><td class="num">0,112</td><td class="num">0,137</td><td class="num">0,241</td><td class="num">0,038</td><td class="num">0,123</td></tr>
+        <tr><td>GradDot</td><td class="num">0,089</td><td class="num">0,147</td><td class="num">0,238</td><td class="num">0,035</td><td class="num">0,129</td></tr>
+      </tbody></table></div>
+  </div>
+  <div class="forus"><span class="eyebrow">dla projektu</span><ul>
+    <li><span class="step b">B1</span> <span class="step b">B2</span> Dla każdej metody liczymy κ i r₁ na macierzy wyników. Metoda zapadnięta jest z góry podejrzana, nawet jeśli wygra w teście top-20.</li>
+    <li><span class="flag own">uwaga</span> Autorzy piszą, że wszystkie cztery miary zgadzają się z LDS. W ich tabeli ściśle monotoniczne są jednak tylko κ i r₁, więc na nich warto się opierać.</li>
+  </ul></div>
+</section>
+
+<section id="memoryzacja">
+  <div class="sec-head"><div class="eyebrow"><b>B5</b> · audyt · krok <span class="step b">B3</span> · <a class="src" href="#s-kim">[Kim26]</a></div><h2>Memoryzacja: wpływ to nie kopia</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>Model może „inspirować się” utworem albo go <b>odtworzyć</b>. To dwie różne rzeczy, a karta każe raportować je obok siebie. Najważniejsza lekcja z audytu Kima: 31 z 32 wykrytych „memoryzacji” to były po prostu duplikaty w danych treningowych.</div>
+  <div class="grid2">
+    <div class="tree" aria-label="Drzewo decyzji przy ocenie podejrzanej pary utworów">
+      <div class="q"><span class="qq"><b>0</b>Ten sam utwór jest w danych dwa razy?</span><span class="leaf named">tak → duplikat</span></div>
+      <div class="q"><span class="qq"><b>1</b>Ta sama kompozycja (melodia lub akordy)?</span><span class="leaf no">nie → niezwiązany</span></div>
+      <div class="q"><span class="qq"><b>2</b>Wspólny tylko banalny wzorzec (2 nuty, typowa progresja)?</span><span class="leaf no">tak → banalny</span></div>
+      <div class="q"><span class="qq"><b>3</b>To samo nagranie, z tą samą barwą?</span><span class="leaf mem">tak → kopia nagrania</span></div>
+      <div class="q"><span class="qq"><b>4</b>Skopiowany element to rdzeń utworu?</span><span class="leaf mem">tak → kopia kompozycji</span></div>
+      <p class="small muted">W MIDI nie ma barwy, więc pytanie 3 odpada <span class="flag own">wniosek własny</span>.</p>
+    </div>
+    <figure>
+      <svg id="figKim" viewBox="0 0 420 254" style="width:100%"></svg>
+      <figcaption><b>Jak dobrze różne miary znajdują potwierdzone kopie (32 przypadki).</b><span>Modele identyfikacji wersji utworu (musicDNA, CLEWS) działają. Ogólny enkoder CLAP reaguje na barwę i znajduje 1 z 32. Test dokładnych tokenów dał 4 flagi, wszystkie fałszywe. <a class="src" href="#s-kim">[Kim26; §4.4]</a></span></figcaption>
+    </figure>
+  </div>
+  <div class="forus"><span class="eyebrow">dla projektu</span><ul>
+    <li><span class="step b">B0</span> <b>Deduplikacja korpusu MIDI przed treningiem.</b> Lakh zawiera wiele wersji tych samych piosenek <span class="flag gen">wiedza ogólna</span>. Duplikaty zawyżą memoryzację i rozmyją atrybucję.</li>
+    <li><span class="step b">B3</span> Próg bez etykiet: weź rozkład „najdłuższego wspólnego fragmentu” dla utworów, których model nie widział, i flaguj tylko top 5%. Tak samo robi Kim z 497 zapytaniami walidacyjnymi <a class="src" href="#s-kim">[Kim26; App. C.2]</a>.</li>
+    <li>Pytanie analityczne: czy utwory z top-20 atrybucji to te same, które model kopiuje? Jeśli tak, metoda może wykrywać kopiowanie, a nie wpływ.</li>
+  </ul></div>
+</section>
+
+<section id="plan-b">
+  <div class="sec-head"><div class="eyebrow"><b>B6</b> · plan · <span class="flag own">projekt na podstawie literatury</span></div><h2>Eksperymenty części B krok po kroku</h2></div>
+  <div class="exp">
+    <div class="row">
+      <div class="cell"><span class="eyebrow">B0 · setup</span><ul>
+        <li>Walidacja harnessu na dattri: odtworzyć opublikowane LDS (tolerancja ~10⁻³)</li>
+        <li>Deduplikacja Lakh MIDI po treści nut, stały korpus, ziarna</li>
+        <li>Transformer kilka mln parametrów, kilka GPU-godzin, 100 wygenerowanych utworów</li></ul></div>
+      <div class="cell"><span class="eyebrow">B1 · metody</span><ul>
+        <li>Embeddingi, GradDot/GradCos (opcjonalnie TRAK), n-gramy interwałowe</li>
+        <li>Test self-influence dla każdej metody</li>
+        <li>κ, r₁, p na każdej macierzy wyników</li></ul></div>
+    </div>
+    <div class="row">
+      <div class="cell"><span class="eyebrow">B2 · retrening</span><ul>
+        <li>30 utworów × (bez top-20, bez 20 losowych) = 60 retreningów</li>
+        <li>Szum ziaren: kilka retreningów pełnego modelu</li>
+        <li>Ranking metod według zgodności z retreningiem, z przedziałami bootstrapowymi</li>
+        <li>Jeśli zabraknie czasu: 20 utworów, co trzeba napisać wprost</li></ul></div>
+      <div class="cell"><span class="eyebrow">B3 · memoryzacja</span><ul>
+        <li>Najdłuższy wspólny fragment z top-20 atrybucji</li>
+        <li>Próg z rozkładu dla utworów niewidzianych (top 5%)</li>
+        <li>Odsłuch podejrzanych par przez zespół, w kategoriach z drzewa wyżej</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="metodologia">
+  <div class="sec-head"><div class="eyebrow"><b>M</b> · przekrojowo</div><h2>Rzetelność: jak nie oszukać samego siebie</h2></div>
+  <div class="tldr"><span class="eyebrow">w skrócie</span>W tej dziedzinie łatwo o wynik 99%, który nic nie znaczy. Najczęstsze przyczyny to przeciek tego samego utworu do treningu i testu, próg dobrany na danych testowych, średnia ukrywająca porażkę na jednym generatorze i pliki, które po cichu nie zostały ocenione.</div>
+  <div class="def">
+    <div class="d"><h4>Kontrola</h4><p>Każde twierdzenie porównujemy z „nic się nie dzieje”: losowa mapa, losowe zaburzenie tej samej wielkości, typowa różnica między dwoma klipami. Bez kontroli liczba nie ma skali (wymóg karty).</p></div>
+    <div class="d"><h4>Bootstrap</h4><p>Losujemy klipy ze zwracaniem tysiące razy i za każdym razem liczymy wynik, co daje przedział niepewności. Losujemy jednostki niezależne: jeśli 5 klipów ma ten sam opis, losujemy opisy <a class="src" href="#s-oh">[Oh26; §4.5]</a>.</p></div>
+    <div class="d"><h4>Podział po grupie</h4><p>Wszystkie wersje jednego utworu trafiają do tego samego splitu. Inaczej model rozpozna utwór, a nie generator <a class="src" href="#s-morosanu">[Morosanu26; §3.3]</a> <a class="src" href="#s-oh">[Oh26; §3.3]</a>.</p></div>
+    <div class="d"><h4>Próg z kalibracji</h4><p>Próg wybieramy na osobnym zbiorze (np. max TPR przy FPR ≤ 5%) i zamrażamy. Test używamy raz <a class="src" href="#s-oh">[Oh26; §4.3]</a>.</p></div>
+    <div class="d"><h4>Rozbicie na źródła</h4><p>Raportujemy wynik per generator, a nie tylko średnią. Detektor Deezera ma TPR 0,968 na Suno i 0,332 na innym zbiorze <a class="src" href="#s-oh">[Oh26; Tab. 4]</a>.</p></div>
+    <div class="d"><h4>Pokrycie</h4><p>Pliki, które się nie zdekodowały, liczymy i raportujemy osobno, nie wyrzucamy po cichu. W audycie ArtifactBench 120 „plików audio” okazało się stronami HTML <a class="src" href="#s-oh">[Oh26; §5.2]</a>.</p></div>
+  </div>
+  <h3>Lista kontrolna przed każdym wynikiem</h3>
+  <ul class="checklist">
+    <li>Fs zbioru (16 kHz) ucina pasmo artefaktów</li>
+    <li>Preprocessing detektora może usunąć cechę, zanim model ją zobaczy</li>
+    <li>Mel nie rozdzieli wąskich pików: test masy tylko na STFT</li>
+    <li>Zmiana prędkości ≠ konwersja Fs ≠ time stretch</li>
+    <li>Notch słyszalny? Odsłuch</li>
+    <li>„Real” jako domyślna odpowiedź: 0% to nie losowość</li>
+    <li>Generatory bez pików analizujemy osobno</li>
+    <li>TRAK z λ = 0</li>
+    <li>Padding i krótkie utwory w stracie atrybucji</li>
+    <li>Duplikaty w korpusie MIDI</li>
+    <li>Czy szum ziaren retreningu nie jest większy niż efekt?</li>
+    <li>Każda liczba z pliku z repo</li>
+  </ul>
+</section>
+
+<section id="ryzyka">
+  <div class="sec-head"><div class="eyebrow"><b>R</b> · decyzje do podjęcia · krok <span class="step m">P0</span></div><h2>Ryzyka i otwarte decyzje</h2></div>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Ryzyko</th><th>Skąd wiadomo</th><th>Proponowana decyzja</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">R1</td><td>FakeMusicCaps ma 16 kHz, więc piki widać tylko do 8 kHz</td><td><a class="src" href="#s-fmc">[FMC24]</a></td><td>Pasmo 1–8 kHz. Rozważyć własne klipy w natywnej Fs z MusicGen lub Stable Audio Open</td></tr>
+      <tr><td class="mono">R2</td><td>Real z YouTube vs czysty WAV, czyli detektor może uczyć się kodeka</td><td><span class="flag own">wniosek własny</span></td><td>Przekodować fake'i tak samo. W A2 porównywać generatory między sobą</td></tr>
+      <tr><td class="mono">R3</td><td>Detektory mel nie rozdzielą pików</td><td><span class="flag own">wniosek własny</span></td><td>Test masy tylko na STFT, dla mel tylko interwencje</td></tr>
+      <tr><td class="mono">R4</td><td>Mapa może nie pokazać cechy, której model używa</td><td>karta X5</td><td>Interwencja rozstrzyga, masa jest pomocnicza</td></tr>
+      <tr><td class="mono">R5</td><td>Duplikaty w Lakh MIDI</td><td><a class="src" href="#s-kim">[Kim26]</a> <span class="flag gen">wiedza ogólna</span></td><td>Deduplikacja przed treningiem</td></tr>
+      <tr><td class="mono">R6</td><td>Zapaść metod gradientowych</td><td><a class="src" href="#s-aria">[ARIA26]</a></td><td>κ, r₁, p na każdej macierzy</td></tr>
+      <tr><td class="mono">R7</td><td>Koszt 60 retreningów</td><td>karta X5</td><td>Najpierw dattri, mały model, ziarna</td></tr>
+      <tr><td class="mono">R8</td><td>Dostępność wag detektorów</td><td><span class="flag ver">do weryfikacji</span></td><td>Sprawdzić repozytoria Deezera i Dugelaya</td></tr>
+    </tbody></table></div>
+  <div class="grid2">
+    <div class="panel"><h4>Napięcia w literaturze (warto omówić w artykule)</h4><ul>
+      <li>„Prosty detektor dorównuje sieciom” <a class="src" href="#s-fourier">[Fourier25]</a> a AUROC 0,761 tego samego detektora w ArtifactBench <a class="src" href="#s-oh">[Oh26]</a>. To różne kohorty: generatory widziane i nowe.</li>
+      <li>SpecTTTra ma 96% na nowym Udio 32, ale AUROC 0,299 w ArtifactBench.</li>
+      <li>ArtifactBench napisał autor ArtifactNet, czyli możliwy konflikt interesów.</li></ul></div>
+    <div class="panel"><h4>Wyniki obalające: propozycja doprecyzowania</h4><ul>
+      <li><b>A:</b> rozdzielić z góry generatory „z pikami” i „bez pików” (według A0). Null na drugiej grupie nie obali hipotezy dla pierwszej <span class="flag own">wniosek własny</span>.</li>
+      <li><b>B:</b> metoda zapadnięta (κ bliskie 1) jest wykluczona z rankingu niezależnie od testu top-20 <span class="flag own">wniosek własny</span>.</li></ul></div>
+  </div>
+</section>
+
+<section id="slownik">
+  <div class="sec-head"><div class="eyebrow"><b>Σ</b> · PL ↔ EN</div><h2>Słowniczek</h2></div>
+  <div class="gloss">
+    <div class="g" id="g-probkowanie"><b>Częstotliwość próbkowania</b><span class="en">sample rate, Fs</span><p>Liczba próbek na sekundę. Najwyższa zapisana częstotliwość to Fs/2 (Nyquist).</p></div>
+    <div class="g" id="g-widmo"><b>Widmo / spektrogram</b><span class="en">spectrum / STFT</span><p>Energia na częstotliwościach, a w spektrogramie także w czasie. n_fft ustala rozdzielczość.</p></div>
+    <div class="g" id="g-dekoder"><b>Dekoder / kodek neuronowy</b><span class="en">decoder, neural codec</span><p>Część generatora, która zamienia skompresowany opis na falę dźwiękową (Encodec, DAC, HiFi-GAN).</p></div>
+    <div class="g" id="g-dekonwolucja"><b>Dekonwolucja</b><span class="en">transposed convolution</span><p>Warstwa upsamplingu: wstawia zera i robi splot. Według teorii to ona tworzy piki.</p></div>
+    <div class="g" id="g-fakeprint"><b>Odcisk artefaktów</b><span class="en">fakeprint, artifact fingerprint</span><p>Uśrednione widmo minus gładkie tło, w wybranym paśmie.</p></div>
+    <div class="g" id="g-detektor"><b>Detektor</b><span class="en">AI-music detector</span><p>Klasyfikator real vs AI, ewentualnie wieloklasowy (który generator).</p></div>
+    <div class="g" id="g-mapa"><b>Mapa atrybucji</b><span class="en">saliency / attribution map</span><p>Ważność każdego elementu wejścia dla decyzji modelu (Integrated Gradients, Grad-CAM, occlusion, LRP).</p></div>
+    <div class="g" id="g-interwencja"><b>Interwencja</b><span class="en">intervention</span><p>Zmiana jednej właściwości wejścia i pomiar zmiany wyjścia. Test przyczynowy.</p></div>
+    <div class="g"><b>Przesunięcie generatora</b><span class="en">generator shift</span><p>Test na generatorze, którego detektor nie widział w treningu.</p></div>
+    <div class="g"><b>Trudny negatyw</b><span class="en">hard negative</span><p>Prawdziwe nagranie, które wygląda podejrzanie, np. remiks albo przekodowanie.</p></div>
+    <div class="g" id="g-tda"><b>Atrybucja do danych treningowych</b><span class="en">training data attribution, TDA</span><p>Ranking utworów treningowych według wpływu na dany wynik modelu.</p></div>
+    <div class="g" id="g-likelihood"><b>Likelihood</b><span class="en">likelihood</span><p>Prawdopodobieństwo, jakie model przypisuje danej sekwencji nut. Spada, gdy model „zapomina” utwór.</p></div>
+    <div class="g" id="g-lds"><b>LDS</b><span class="en">linear datamodeling score</span><p>Korelacja przewidywań metody z wynikami wielu retreningów na losowych podzbiorach danych.</p></div>
+    <div class="g"><b>Zapaść</b><span class="en">query-independent collapse</span><p>Metoda zwraca ten sam ranking dla każdego zapytania.</p></div>
+    <div class="g"><b>Memoryzacja</b><span class="en">memorization</span><p>Model odtwarza fragment utworu treningowego, a nie tylko się nim inspiruje.</p></div>
+    <div class="g"><b>Linia pochodzenia</b><span class="en">lineage</span><p>Wszystkie pliki pochodzące z jednego nagrania. To jednostka podziału danych.</p></div>
+  </div>
+</section>
+
+<section id="zrodla">
+  <div class="sec-head"><div class="eyebrow"><b>S</b> · literatura</div><h2>12 źródeł</h2></div>
+  <p class="prose">Proponowana kolejność czytania: Fourier25 → Afchar24 → FMC24 → ARIA26 → Kim26, a dalej według kroku projektu. Każda karta rozwija się do streszczenia z mapą „gdzie w PDF-ie”.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<footer>Projekt X5 · SIWY · na podstawie 12 artykułów z karty projektu (arXiv), stan na 19.10.2026. Liczby przepisane z tekstu i renderów tabel. „Wniosek własny” i „do weryfikacji” oznaczają miejsca do sprawdzenia przed użyciem w pracy. Wersja Markdown: projekt/wiedza/.</footer>
+</main>
+</div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+const fmt=v=>String(v).replace('.',',');
+const f2=v=>v.toFixed(2).replace('.',',');
+
+const btn=$('#themebtn');const modes=['system','light','dark'];let mi=0;
+try{const s=localStorage.getItem('x5theme');if(s&&modes.includes(s))mi=modes.indexOf(s);}catch(e){}
+function applyTheme(){const m=modes[mi];if(m==='system')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',m);btn.textContent='Motyw: '+m;redraw();}
+btn.addEventListener('click',()=>{mi=(mi+1)%3;try{localStorage.setItem('x5theme',modes[mi]);}catch(e){}applyTheme();});
+
+function prepCanvas(c){const r=c.getBoundingClientRect();const dpr=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*dpr));c.height=Math.max(1,Math.round(r.height*dpr));const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return [ctx,r.width,r.height];}
+function rnd(seed){let s=seed;return()=>{s=(s*16807)%2147483647;return (s-1)/2147483646;};}
+function cross(ctx,X,Y,s){ctx.beginPath();ctx.moveTo(X-s,Y-s);ctx.lineTo(X+s,Y+s);ctx.moveTo(X+s,Y-s);ctx.lineTo(X-s,Y+s);ctx.stroke();}
+
+function drawHero(){const c=$('#heroSpec');const [ctx,w,h]=prepCanvas(c);ctx.clearRect(0,0,w,h);
+ const mut=css('--muted'),peak=css('--peak'),line=css('--line'),acc=css('--accent');
+ const padL=34,padB=22,padT=10,W=w-padL-8,H=h-padB-padT;
+ ctx.strokeStyle=line;ctx.lineWidth=1;for(let i=0;i<=4;i++){const y=padT+H*i/4;ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+W,y);ctx.stroke();}
+ const N=900,R=rnd(7);const nP=24;ctx.beginPath();
+ for(let i=0;i<N;i++){const x=i/(N-1);let v=0.88-0.62*Math.pow(x,0.55)+(R()-0.5)*0.035;
+   for(let k=1;k<nP;k++){const d=x-k/nP;const amp=(k%4===0?0.16:k%2===0?0.10:0.06);v+=amp*Math.exp(-(d*d)/(2*0.0012*0.0012));}
+   const X=padL+W*x,Y=padT+H*(1-v);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}
+ ctx.strokeStyle=acc;ctx.lineWidth=1.3;ctx.stroke();
+ ctx.strokeStyle=peak;ctx.lineWidth=1.6;for(let k=0;k<=nP;k++)cross(ctx,padL+W*k/nP,padT+H+9,3.5);
+ ctx.fillStyle=mut;ctx.font='11px "IBM Plex Mono", monospace';ctx.textAlign='left';ctx.fillText('0 Hz',padL,padT+H-4);ctx.textAlign='right';ctx.fillText('Fs/2',padL+W,padT+H-4);
+ ctx.save();ctx.translate(12,padT+H/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText('log energii',0,0);ctx.restore();}
+
+const labOps={
+ real:'Prawdziwy utwór: gładki spadek energii, żadnej regularnej struktury. Wskaźnik jest bliski zera, bo na siatce × nic nie wystaje ponad tło.',
+ gen:'Wygenerowany: na każdej wielokrotności f_lat wystaje mały pik. Wskaźnik jest wysoki. Tak wygląda podpis dekodera z teorii [Fourier25].',
+ pitch:'Pitch shift mnoży wszystkie częstotliwości o 1,12. Piki dalej są, ale już nie na przewidywanej siatce ×. Detektor nauczony położeń przestaje je widzieć. Tak samo zachowuje się CNN Deezera: 1–3% na Encodec/DAC [Afchar24; Tab. 2].',
+ noise:'Szum biały podnosi tło, a małe piki giną w nim częściowo. W danych: 23–58% na Encodec/DAC [Afchar24; Tab. 2].',
+ codec:'Kodek stratny ucina wysokie częstotliwości i zaokrągla drobne szczegóły widma, a piki są właśnie drobnym szczegółem. W danych AAC 64 kb/s: 0,8–12,7% [Afchar24; Tab. 2].',
+ stretch:'Time stretch zmienia tempo, a nie wysokość, więc piki zostają na siatce, tylko słabsze [Dugelay26; §6.2]. W danych: 72–84%.',
+ eq:'EQ to gładki filtr, który w skali log przesuwa całe widmo w górę lub w dół. Wąskie piki zostają na miejscu. W danych: 91–98%.',
+ notch:'Interwencja z projektu: wąskie filtry wycinają energię dokładnie na siatce. Jeśli prawdziwy detektor straci pewność tak jak ten wskaźnik, to znaczy, że używa pików.',
+ notchoff:'Kontrola: ten sam filtr przesunięty o pół odstępu wycina tyle samo energii, ale między pikami. Wskaźnik prawie się nie zmienia. Różnica między tymi dwoma notchami to miara użycia pików.'
+};
+let labOp='gen';
+function labSpectrum(op){const N=1200,F=16000,flat=500;const R=rnd(11);const base=[],out=new Array(N);
+ for(let i=0;i<N;i++){const f=F*i/(N-1);base.push(0.85-0.55*Math.pow(f/F,0.5)+(R()-0.5)*0.03);}
+ const hasPeaks=op!=='real';const scale=op==='pitch'?Math.pow(2,2/12):1;const amp=op==='stretch'?0.06:0.12;
+ for(let i=0;i<N;i++){const f=F*i/(N-1);let v=base[i];
+   if(hasPeaks){for(let k=1;k*flat<F*1.2;k++){const fp=k*flat*scale;const d=(f-fp)/18;v+=amp*Math.exp(-d*d/2);}}
+   out[i]=v;}
+ if(op==='noise'){const R2=rnd(5);for(let i=0;i<N;i++){out[i]=Math.max(out[i],0.62+(R2()-0.5)*0.12);}}
+ if(op==='codec'){for(let i=0;i<N;i++){const f=F*i/(N-1);if(f>12500)out[i]=0.05+(out[i]-0.4)*0.1;}
+   const sm=out.slice();for(let i=3;i<N-3;i++){let s=0;for(let j=-3;j<=3;j++)s+=sm[i+j];out[i]=Math.round((s/7)*20)/20;}}
+ if(op==='eq'){for(let i=0;i<N;i++){const x=i/(N-1);out[i]+=0.12*Math.sin(x*Math.PI*1.6)-0.05;}}
+ if(op==='notch'||op==='notchoff'){const off=op==='notchoff'?flat/2:0;for(let i=0;i<N;i++){const f=F*i/(N-1);for(let k=0;k*flat<F;k++){const fc=k*flat+off;const d=(f-fc)/22;const g=Math.exp(-d*d/2);if(g>0.01){out[i]=out[i]-(out[i]-base[i])*g*0.98-0.02*g;}}}}
+ return {out,base,F,flat,N};}
+function labScore(s){let acc=0,n=0;for(let k=1;k*s.flat<s.F;k++){const i=Math.round(k*s.flat/s.F*(s.N-1));const iL=Math.round((k-0.5)*s.flat/s.F*(s.N-1)),iR=Math.min(s.N-1,Math.round((k+0.5)*s.flat/s.F*(s.N-1)));
+  const bg=(s.out[Math.max(0,iL)]+s.out[iR])/2;acc+=Math.max(0,s.out[i]-bg);n++;}return Math.min(1,acc/n/0.11);}
+function drawLab(){const c=$('#labCanvas');const [ctx,w,h]=prepCanvas(c);ctx.clearRect(0,0,w,h);
+ const s=labSpectrum(labOp);const pad=34,padB=26,T=10,W=w-pad-10,H=h-T-padB;
+ ctx.strokeStyle=css('--line');ctx.lineWidth=1;for(let i=0;i<=4;i++){const y=T+H*i/4;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(pad+W,y);ctx.stroke();}
+ if(labOp!=='real'&&labOp!=='gen'){ctx.beginPath();const g=labSpectrum('gen');g.out.forEach((v,i)=>{const X=pad+W*i/(s.N-1),Y=T+H*(1-v);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.strokeStyle=css('--muted');ctx.globalAlpha=.45;ctx.lineWidth=1;ctx.stroke();ctx.globalAlpha=1;}
+ ctx.beginPath();s.out.forEach((v,i)=>{const X=pad+W*i/(s.N-1),Y=T+H*(1-Math.max(0,Math.min(1.05,v)));i?ctx.lineTo(X,Y):ctx.moveTo(X,Y);});ctx.strokeStyle=css('--accent');ctx.lineWidth=1.4;ctx.stroke();
+ ctx.strokeStyle=css('--peak');ctx.lineWidth=1.3;for(let k=1;k*s.flat<s.F;k++){cross(ctx,pad+W*k*s.flat/s.F,T+H+8,3);}
+ ctx.fillStyle=css('--muted');ctx.font='10px "IBM Plex Mono", monospace';
+ for(let i=0;i<=4;i++){const f=s.F*i/4;ctx.textAlign=i===0?'left':i===4?'right':'center';ctx.fillText((f/1000)+' kHz',pad+W*i/4,h-4);}
+ ctx.textAlign='left';if(labOp!=='real'&&labOp!=='gen')ctx.fillText('szara linia = przed manipulacją',pad+4,T+12);
+ const sc=labScore(s);$('#labBar').style.width=(sc*100).toFixed(0)+'%';$('#labVal').textContent=f2(sc);$('#labTxt').textContent=labOps[labOp];}
+document.querySelectorAll('.lab .ops button').forEach(b=>b.addEventListener('click',()=>{labOp=b.dataset.op;document.querySelectorAll('.lab .ops button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));drawLab();}));
+
+const presets={enc48:{fout:48000,strides:'8,5,4,2',blo:5000,bhi:16000},one8:{fout:48000,strides:'8',blo:0,bhi:24000}};
+function calc(){const fout=+$('#fout').value||0;const ks=$('#strides').value.split(/[,\s;]+/).map(Number).filter(x=>x>=1&&Number.isFinite(x));
+ const blo=+$('#blo').value||0;const bhi=+$('#bhi').value||0;const fsd=+$('#fsdata').value;
+ const prod=ks.reduce((a,b)=>a*b,1);const flat=fout/prod;const tot=Math.floor(prod/2)+1;
+ let nyq=fout/2;if(fsd>0)nyq=Math.min(nyq,fsd/2);const hi=Math.min(bhi,nyq);
+ const peaks=[];if(flat>0&&ks.length){for(let n=0;n<=Math.floor(prod/2);n++){const f=n*flat;if(f>=blo&&f<=hi)peaks.push(f);}}
+ const fsIn=[];let a=flat;ks.forEach(k=>{fsIn.push(a);a*=k;});
+ function tier(f){let t=0;for(let j=0;j<fsIn.length;j++){const r=f/fsIn[j];if(Math.abs(r-Math.round(r))<1e-6)t=j;}return t;}
+ $('#oLat').textContent=flat?(flat>=1000?(flat/1000).toFixed(2).replace('.',',')+' kHz':flat.toFixed(1).replace('.',',')+' Hz'):'—';
+ $('#oTot').textContent=ks.length?tot:'—';$('#oBand').textContent=peaks.length;
+ $('#oRes').textContent=((fsd>0?fsd:fout)/16384).toFixed(2).replace('.',',')+' Hz';
+ $('#oList').textContent=peaks.length?('Hz: '+peaks.slice(0,80).map(f=>Math.round(f)).join(', ')+(peaks.length>80?' …':'')):'Brak pików w wybranym paśmie'+(hi<blo?' (pasmo powyżej Nyquista zbioru)':'');
+ const c=$('#calcCanvas');const [ctx,w,h]=prepCanvas(c);ctx.clearRect(0,0,w,h);
+ const pad=28,W=w-pad*2,H=h-44,top=10;const lo=blo,span=Math.max(1,bhi-blo);
+ ctx.strokeStyle=css('--line');ctx.beginPath();ctx.moveTo(pad,top+H);ctx.lineTo(pad+W,top+H);ctx.stroke();
+ if(nyq<bhi){const xn=pad+W*(nyq-lo)/span;ctx.fillStyle=css('--sunk');ctx.fillRect(Math.max(pad,xn),top,pad+W-Math.max(pad,xn),H);ctx.fillStyle=css('--muted');ctx.font='10px "IBM Plex Mono", monospace';ctx.textAlign='left';if(xn<pad+W-60)ctx.fillText('powyżej Nyquista',Math.max(pad,xn)+4,top+12);}
+ const L=Math.max(1,ks.length);ctx.strokeStyle=css('--peak');
+ peaks.forEach(f=>{const x=pad+W*(f-lo)/span;const hh=H*(0.25+0.75*(tier(f)+1)/L);ctx.lineWidth=peaks.length>200?1:1.6;ctx.beginPath();ctx.moveTo(x,top+H);ctx.lineTo(x,top+H-hh);ctx.stroke();});
+ ctx.fillStyle=css('--muted');ctx.font='10px "IBM Plex Mono", monospace';
+ for(let i=0;i<=4;i++){const f=lo+span*i/4;ctx.textAlign=i===0?'left':i===4?'right':'center';ctx.fillText((f/1000).toFixed(1).replace('.',',')+' kHz',pad+W*i/4,top+H+14);}
+ ctx.textAlign='left';ctx.fillText('wysokość = warstwa (poglądowo)',pad,h-6);}
+['fout','strides','blo','bhi','fsdata'].forEach(id=>$('#'+id).addEventListener('input',()=>{if(id!=='fsdata')$('#preset').value='custom';calc();}));
+$('#preset').addEventListener('change',e=>{const p=presets[e.target.value];if(p){$('#fout').value=p.fout;$('#strides').value=p.strides;$('#blo').value=p.blo;$('#bhi').value=p.bhi;}calc();});
+
+function redraw(){drawHero();drawLab();calc();}
+
+(function(){const g1=$('#m1');for(let i=0;i<16;i++){const x=8+i*9.2;const z=i%4!==0;const hg=z?0:14+((i*7)%5)*5;el('line',{x1:x,y1:48,x2:x,y2:48-hg,stroke:'var(--accent)','stroke-width':2},g1);el('circle',{cx:x,cy:48-hg,r:2.2,fill:z?'var(--peak)':'var(--accent)'},g1);}
+ el('line',{x1:4,y1:48,x2:156,y2:48,stroke:'var(--line)'},g1);
+ const tri=(g,x0,w,c)=>el('path',{d:`M${x0} 12 L${x0+w} 46 L${x0} 46 Z`,fill:c,opacity:.35,stroke:c},g);
+ const g2=$('#m2');for(let i=0;i<4;i++)tri(g2,6+i*38,36,i===0?'var(--accent)':'var(--muted)');el('line',{x1:4,y1:46,x2:156,y2:46,stroke:'var(--line)'},g2);
+ const g3=$('#m3');el('path',{d:'M6 30 Q60 38 154 44',fill:'none',stroke:'var(--accent)','stroke-width':1.6},g3);for(let i=0;i<5;i++){const x=6+i*37;el('line',{x1:x,y1:46,x2:x,y2:8+i*2,stroke:'var(--peak)','stroke-width':2},g3);}el('line',{x1:4,y1:46,x2:156,y2:46,stroke:'var(--line)'},g3);
+ const g4=$('#m4');el('path',{d:'M4 20 Q80 4 156 26',fill:'none',stroke:'var(--muted)','stroke-dasharray':'3 3'},g4);el('path',{d:'M6 34 Q60 42 154 46',fill:'none',stroke:'var(--accent)','stroke-width':1.6},g4);for(let i=0;i<5;i++){const x=6+i*37;el('line',{x1:x,y1:48,x2:x,y2:20+i*3,stroke:'var(--peak)','stroke-width':2},g4);}
+ const g5=$('#m5');for(let i=0;i<=40;i++){const x=4+i*3.8;const hh=i%8===0?36:i%4===0?24:i%2===0?14:8;el('line',{x1:x,y1:50,x2:x,y2:50-hh,stroke:'var(--peak)','stroke-width':1.3},g5);}el('line',{x1:4,y1:50,x2:156,y2:50,stroke:'var(--line)'},g5);})();
+
+(function(){const svg=$('#figSpecIntro');const L=40,T=12,W=360,H=130;
+ el('rect',{x:L,y:T,width:W,height:H,fill:'var(--sunk)',rx:4},svg);
+ const notes=[[0,60,0.25],[60,100,0.45],[100,170,0.3],[170,240,0.55],[240,300,0.35],[300,360,0.5]];
+ notes.forEach(n=>{for(let hmn=1;hmn<=4;hmn++){const y=T+H-(n[2]*H*0.5*hmn);if(y<T+4)continue;el('rect',{x:L+n[0]+2,y:y-2,width:n[1]-n[0]-4,height:4,fill:'var(--accent)',opacity:(1.1-hmn*0.2).toFixed(2),rx:1},svg);}});
+ [0.62,0.78,0.94].forEach(fy=>el('line',{x1:L,y1:T+H*(1-fy),x2:L+W,y2:T+H*(1-fy),stroke:'var(--peak)','stroke-width':1.2,'stroke-dasharray':'2 2'},svg));
+ el('text',{x:L+W/2,y:T+H+14,'text-anchor':'middle','font-size':10,class:'mut'},svg,'czas →');
+ el('text',{x:12,y:T+H/2,'text-anchor':'middle','font-size':10,class:'mut',transform:`rotate(-90 12 ${T+H/2})`},svg,'częstotliwość');
+ const T2=176,H2=64;el('line',{x1:L,y1:T2+H2,x2:L+W,y2:T2+H2,stroke:'var(--line)'},svg);
+ let d='';for(let i=0;i<=120;i++){const x=i/120;let v=0.85-0.7*Math.pow(x,0.6);[0.62,0.78,0.94].forEach(p=>{const dd=(x-p)/0.006;v+=0.18*Math.exp(-dd*dd/2);});d+=(i?'L':'M')+(L+W*x).toFixed(1)+' '+(T2+H2*(1-v)).toFixed(1);}
+ el('path',{d,fill:'none',stroke:'var(--accent)','stroke-width':1.6},svg);
+ [0.62,0.78,0.94].forEach(p=>{const X=L+W*p,Y=T2+H2+8;el('path',{d:`M${X-3} ${Y-3} L${X+3} ${Y+3} M${X+3} ${Y-3} L${X-3} ${Y+3}`,stroke:'var(--peak)','stroke-width':1.5},svg);});
+ el('text',{x:L,y:T2-8,'font-size':10,class:'mut'},svg,'średnia w czasie (oś: częstotliwość →)');})();
+
+(function(){const svg=$('#figMapInt');
+ const box=(x,y,w,h,t)=>{el('rect',{x,y,width:w,height:h,rx:6,fill:'var(--sunk)',stroke:'var(--line)'},svg);el('text',{x:x+w/2,y:y-6,'text-anchor':'middle','font-size':10.5},svg,t);};
+ box(14,24,180,120,'Mapa atrybucji');
+ for(let r=0;r<10;r++)for(let c=0;c<15;c++){const hot=(r===3||r===6)?0.85:(Math.abs(Math.sin(r*3.1+c*1.7))*0.25);el('rect',{x:20+c*11.3,y:30+r*10.8,width:10,height:9.5,rx:1.5,style:`fill:color-mix(in oklab,var(--peak) ${Math.round(hot*90)}%,var(--surface))`},svg);}
+ el('text',{x:104,y:162,'text-anchor':'middle','font-size':9.5,class:'mut'},svg,'„tu patrzył”: pasma pików');
+ box(226,24,180,120,'Interwencja');
+ const bar=(x,v,lab,c)=>{el('rect',{x,y:130-v*90,width:32,height:v*90,rx:3,style:'fill:'+c},svg);el('text',{x:x+16,y:158,'text-anchor':'middle','font-size':9},svg,lab);el('text',{x:x+16,y:126-v*90,'text-anchor':'middle','font-size':9,class:'mut'},svg,f2(v));};
+ bar(238,0.97,'oryginał','var(--accent)');bar(294,0.18,'notch piki','var(--peak)');bar(350,0.93,'notch obok','var(--muted)');
+ el('text',{x:316,y:180,'text-anchor':'middle','font-size':9.5,class:'mut'},svg,'p(fake) po zmianie wejścia');
+ el('text',{x:210,y:214,'text-anchor':'middle','font-size':10},svg,'zgodne → detektor używa pików; niezgodne → mapa myli');})();
+
+(function(){const svg=$('#figBflow');
+ const node=(x,y,w,h,t,s,c)=>{el('rect',{x,y,width:w,height:h,rx:8,fill:'var(--surface)',style:'stroke:'+(c||'var(--line)')},svg);el('text',{x:x+w/2,y:y+18,'text-anchor':'middle','font-size':11},svg,t);if(s)el('text',{x:x+w/2,y:y+33,'text-anchor':'middle','font-size':9.5,class:'mut'},svg,s);};
+ const arr=(x1,y1,x2,y2)=>{el('line',{x1,y1,x2,y2,stroke:'var(--muted)','stroke-width':1.2},svg);const a=Math.atan2(y2-y1,x2-x1);el('path',{d:`M${x2} ${y2} L${x2-7*Math.cos(a-0.4)} ${y2-7*Math.sin(a-0.4)} L${x2-7*Math.cos(a+0.4)} ${y2-7*Math.sin(a+0.4)} Z`,fill:'var(--muted)'},svg);};
+ node(10,10,120,44,'Korpus MIDI','tysiące utworów');node(150,10,110,44,'Model','mały transformer');node(280,10,130,44,'Wygenerowany','utwór q');
+ arr(130,32,150,32);arr(260,32,280,32);
+ node(150,82,260,44,'Tania metoda → ranking','embeddingi · gradienty · n-gramy','var(--accentB)');arr(345,54,345,82);
+ node(10,154,190,44,'Retrening bez top-20','czy likelihood q spada?','var(--peak)');node(220,154,190,44,'Retrening bez 20 losowych','kontrola','var(--line)');
+ arr(240,126,110,154);arr(300,126,315,154);
+ el('text',{x:210,y:226,'text-anchor':'middle','font-size':10.5},svg,'dobra metoda: spadek(top-20) ≫ spadek(losowe 20)');
+ el('text',{x:210,y:242,'text-anchor':'middle','font-size':9.5,class:'mut'},svg,'30 utworów × 2 = 60 retreningów');})();
+
+(function(){const svg=$('#figCollapse');const R=rnd(3);const rows=10,cols=8,cw=20,ch=14;
+ const mat=(x0,title,fn)=>{el('text',{x:x0+cols*cw/2,y:16,'text-anchor':'middle','font-size':10.5},svg,title);for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const v=fn(r,c);el('rect',{x:x0+c*cw,y:26+r*ch,width:cw-2,height:ch-2,rx:2,style:`fill:color-mix(in oklab,var(--accentB) ${Math.round(v*90)}%,var(--surface))`},svg);}
+  el('text',{x:x0+cols*cw/2,y:26+rows*ch+14,'text-anchor':'middle','font-size':9.5,class:'mut'},svg,'kolumny = zapytania');};
+ const rand=[];for(let r=0;r<rows;r++){rand.push([]);for(let c=0;c<cols;c++)rand[r].push(R());}
+ mat(20,'zależna od zapytania (dobrze)',(r,c)=>Math.pow(rand[r][c],2.2));
+ const prof=[0.95,0.1,0.8,0.15,0.05,0.7,0.2,0.1,0.9,0.12];
+ mat(240,'zapadnięta (κ ≈ 1)',(r,c)=>Math.max(0,Math.min(1,prof[r]+(R()-0.5)*0.06)));
+ el('text',{x:210,y:210,'text-anchor':'middle','font-size':10},svg,'wiersze = utwory treningowe');})();
+
+function hbars(svgId,rows,opt){const svg=$(svgId);const vb=svg.viewBox.baseVal;const W=vb.width,H=vb.height;
+ const L=opt.left||150,R=opt.right||40,T=opt.top||14,B=opt.bottom||28;const max=opt.max||100;const n=rows.length;const series=opt.series;
+ const rowH=(H-T-B)/n;const bh=Math.min(16,(rowH-6)/series.length);
+ for(let i=0;i<=4;i++){const v=max*i/4;const x=L+(W-L-R)*i/4;el('line',{x1:x,y1:T,x2:x,y2:H-B,stroke:'var(--line)'},svg);el('text',{x:x,y:H-B+13,'text-anchor':'middle','font-size':10,class:'mut'},svg,opt.tick?opt.tick(v):fmt(v));}
+ rows.forEach((r,i)=>{const yc=T+rowH*i+rowH/2;el('text',{x:L-8,y:yc+4,'text-anchor':'end','font-size':11},svg,r.label);
+  series.forEach((s,j)=>{const v=r.v[j];if(v==null)return;const y=yc-(series.length*bh)/2+j*bh;const w=(W-L-R)*Math.max(0,v)/max;
+   el('rect',{x:L,y:y+1,width:Math.max(1,w),height:bh-2,rx:2,style:'fill:'+s.c},svg);
+   el('text',{x:L+w+4,y:y+bh-4,'font-size':10,class:'mut'},svg,opt.val?opt.val(v):fmt(v));});});
+ if(series.length>1||series[0].name){let x=L;series.forEach(s=>{el('rect',{x:x,y:H-10,width:10,height:8,rx:1,style:'fill:'+s.c},svg);el('text',{x:x+14,y:H-2,'font-size':10,class:'mut'},svg,s.name);x+=s.name.length*6.4+30;});}}
+hbars('#figFake',[{label:'Real',v:[99.97,99]},{label:'Suno v3.5',v:[100,100]},{label:'Suno v3 †',v:[100,96]},{label:'Suno v2 †',v:[99.9,78]},{label:'Udio 130',v:[100,100]},{label:'Udio 32 †',v:[39.83,96]}],
+ {left:100,right:60,bottom:36,max:100,series:[{c:'var(--peak)',name:'logistyczna na fakeprincie (~10 tys. param.)'},{c:'var(--muted)',name:'SpecTTTra-α (~20 M param.)'}]});
+hbars('#figRepr',[{label:'amplituda',v:[99.8]},{label:'polarne',v:[99.7]},{label:'faza',v:[99.6]},{label:'fala',v:[95.2]},{label:'zespolone',v:[92.9]}],{left:100,right:50,bottom:22,max:100,series:[{c:'var(--accent)'}]});
+hbars('#figDug',[{label:'Suno v3.5',v:[0.893,0.780,0.977]},{label:'Suno v5',v:[0.745,0.692,0.986]},{label:'Udio v120',v:[0.864,0.810,0.932]}],
+ {left:90,right:50,bottom:36,max:1,series:[{c:'var(--muted)',name:'Afchar (liniowa oś f)'},{c:'color-mix(in oklab,var(--muted) 45%,var(--surface))',name:'SpecTTTra-α'},{c:'var(--accent)',name:'log-freq xcorr'}],tick:f2,val:v=>v.toFixed(3).replace('.',',')});
+hbars('#figFmc',[{label:'M5',v:[0.90,0.76,0.42]},{label:'RawNet2',v:[0.88,0.75,0.47]},{label:'ResNet18+Spec',v:[1.00,0.85,0.48]}],
+ {left:100,right:36,bottom:36,max:1,series:[{c:'var(--accent)',name:'closed'},{c:'color-mix(in oklab,var(--accent) 50%,var(--surface))',name:'open (próg)'},{c:'var(--peak)',name:'open (SVM)'}],tick:f2,val:f2});
+hbars('#figPark',[{label:'CLAM',v:[66.51,2.6]},{label:'MLP (MERT)',v:[67.45,26.0]},{label:'CoMoE X-Codec',v:[89.04,45.1]},{label:'CoMoE DAC',v:[77.28,29.2]},{label:'CoMoE EnCodec',v:[58.64,23.5]},{label:'CoMoE MERT-km',v:[73.26,17.3]}],
+ {left:110,right:40,bottom:36,max:100,series:[{c:'var(--accent)',name:'AUC'},{c:'var(--peak)',name:'% wykrytych przy progu'}]});
+hbars('#figOh',[{label:'MusicGen L',v:[0.19]},{label:'MusicGen M',v:[0.29]},{label:'MusicGen S',v:[0.48]},{label:'Riffusion',v:[0]},{label:'Stable Audio v1',v:[0]},{label:'Stable Audio v2',v:[0]},{label:'Suno v3',v:[1]},{label:'Suno v3.5',v:[0.95]},{label:'Udio (AIME)',v:[0.52]},{label:'Suno v4 CDN',v:[0.94]},{label:'Udio CDN',v:[0.79]}],
+ {left:110,right:40,bottom:22,max:1,series:[{c:'var(--accent)'}],tick:f2,val:f2});
+hbars('#figZs',[{label:'Suno',v:[99.9,99.8]},{label:'Udio',v:[99.4,96.4]},{label:'Lyria 3',v:[98.8,75.6]},{label:'Riffusion',v:[99.9,99.6]},{label:'ElevenLabs',v:[93.3,77.5]},{label:'Mureka',v:[48.5,14.9]}],
+ {left:90,right:40,bottom:36,max:100,series:[{c:'var(--accent)',name:'10% fałszywych alarmów'},{c:'var(--peak)',name:'1%'}]});
+hbars('#figKim',[{label:'musicDNA',v:[0.91,0.49]},{label:'CLEWS',v:[0.69,0.37]},{label:'CLAP',v:[1/32,null]}],
+ {left:80,right:40,bottom:36,max:1,series:[{c:'var(--accentB)',name:'recall (na 32 potw.)'},{c:'var(--peak)',name:'precision'}],tick:f2,val:f2});
+
+function heat(svgId,rowsL,colsL,data,opt){const svg=$(svgId);const vb=svg.viewBox.baseVal;const L=opt.left,T=opt.top;const cw=(vb.width-L-10)/colsL.length,ch=(vb.height-T-10)/rowsL.length;
+ colsL.forEach((c,j)=>{const x=L+cw*j+cw/2;const t=el('text',{x:x,y:T-8,'text-anchor':'start','font-size':10,transform:`rotate(-35 ${x} ${T-8})`},svg,c);if(opt.colHi&&opt.colHi.includes(j))t.setAttribute('style','fill:var(--peak)');});
+ rowsL.forEach((r,i)=>{el('text',{x:L-8,y:T+ch*i+ch/2+4,'text-anchor':'end','font-size':11},svg,r);
+  colsL.forEach((c,j)=>{const v=data[i][j];const p=Math.max(0,Math.min(1,v/100));
+   const fill=p>=0.5?`color-mix(in oklab, var(--seq) ${Math.round((p-0.5)*2*85+10)}%, var(--surface))`:`color-mix(in oklab, var(--seq-lo) ${Math.round((0.5-p)*2*85+10)}%, var(--surface))`;
+   el('rect',{x:L+cw*j+1,y:T+ch*i+1,width:cw-2,height:ch-2,rx:3,style:'fill:'+fill},svg);
+   el('text',{x:L+cw*j+cw/2,y:T+ch*i+ch/2+4,'text-anchor':'middle','font-size':10.5},svg,fmt(v));});});}
+heat('#figHeat',['time stretch','pitch shift','EQ','reverb','szum biały','mp3 64','aac 64','opus 64'],['Enc 3','Enc 6','Enc 24','GrMel 256','GrMel 512','DAC 2','DAC 7','DAC 14','Musika','Real'],
+ [[76.3,76.4,72.5,83.4,72.2,84.4,79.1,79.2,76.5,99.4],[1.1,1.2,1.2,99.3,97.5,3.1,2.2,1.7,96.4,99.4],[97.4,97.4,95.1,98.0,96.6,93.9,91.7,91.8,97.8,99.7],[97.7,97.6,95.9,94.1,91.2,96.0,93.8,93.7,87.2,99.7],[34.9,34.1,23.0,19.5,11.9,58.0,50.4,50.3,16.9,99.9],[57.0,27.2,7.0,92.4,41.3,69.7,44.3,48.6,49.4,99.3],[12.7,4.5,0.8,56.9,26.7,7.5,2.9,3.3,40.7,99.7],[8.9,13.0,15.3,90.1,55.0,8.7,8.8,8.3,63.4,99.5]],
+ {left:96,top:66,colHi:[0,1,2,5,6,7]});
+heat('#figGen',['Enc 3','Enc 6','Enc 24','GrMel 256','GrMel 512','DAC 2','DAC 7','DAC 14','Musika'],['Enc 3','Enc 6','Enc 24','GM 256','GM 512','DAC 2','DAC 7','DAC 14','Musika'],
+ [[100,99,76,0,0,0,0,0,0],[100,100,98,0,0,0,0,0,0],[100,100,100,0,0,0,0,0,1],[0,0,0,100,97,0,0,0,8],[0,0,0,100,100,0,0,0,30],[2,2,2,0,0,100,27,14,0],[4,5,7,0,0,96,100,99,6],[2,4,7,0,0,75,99,100,4],[0,0,0,18,1,0,0,0,100]],{left:76,top:58});
+el('text',{x:4,y:14,'font-size':10,class:'mut'},$('#figGen'),'wiersz = trening, kolumna = test');
+
+(function(){const svg=$('#figAria');const L=52,R=20,T=16,B=40,W=420,H=270;const x=v=>L+(W-L-R)*v/0.35,y=v=>T+(H-T-B)*(1-v/0.14);
+ for(let i=0;i<=7;i++){const v=i*0.05;el('line',{x1:x(v),y1:T,x2:x(v),y2:H-B,stroke:'var(--line)'},svg);el('text',{x:x(v),y:H-B+14,'text-anchor':'middle','font-size':10,class:'mut'},svg,f2(v));}
+ for(let i=0;i<=7;i++){const v=i*0.02;el('line',{x1:L,y1:y(v),x2:W-R,y2:y(v),stroke:'var(--line)'},svg);el('text',{x:L-6,y:y(v)+3,'text-anchor':'end','font-size':10,class:'mut'},svg,f2(v));}
+ el('text',{x:(L+W-R)/2,y:H-6,'text-anchor':'middle','font-size':10.5,class:'mut'},svg,'LDS (zgodność z retreningiem) →');
+ el('text',{x:12,y:(T+H-B)/2,'text-anchor':'middle','font-size':10.5,class:'mut',transform:`rotate(-90 12 ${(T+H-B)/2})`},svg,'κ (zapaść) →');
+ [['TRAK10',0.318,0.022,'var(--accentB)'],['TracIn',0.149,0.106,'var(--warn)'],['GradCos',0.112,0.123,'var(--peak)'],['GradDot',0.089,0.129,'var(--bad)']].forEach(p=>{el('circle',{cx:x(p[1]),cy:y(p[2]),r:6,style:'fill:'+p[3]},svg);el('text',{x:x(p[1])+(p[0]==='TRAK10'?-10:10),y:y(p[2])+(p[0]==='GradDot'?-8:p[0]==='GradCos'?14:4),'text-anchor':p[0]==='TRAK10'?'end':'start','font-size':10.5},svg,`${p[0]} (${fmt(p[1])}; ${fmt(p[2])})`);});})();
+
+const cards=[
+ {id:'s-fourier',key:'[Fourier25]',ax:'2506.19108',venue:'ISMIR 2025',title:'A Fourier Explanation of AI-music Artifacts',au:'Afchar, Meseguer-Brocal, Akesbi, Hennequin (Deezer)',tl:'Dowód, że dekonwolucje tworzą w widmie piki zależne tylko od stride\'ów. Prosty detektor logistyczny na odcisku artefaktów ma ≥ 99% na widzianych generatorach.',code:'github.com/deezer/ismir25-ai-music-detector',steps:['A0','A1','A2'],
+  res:['Encodec {8,5,4,2} → 161 pików; stride 8 → 5 (§3.2–3.3)','DAC: 2 ziarna FMA + MTAT + Jamendo → te same piki (Rys. 4)','FMA-AE: Real 99,87 / DAC 99,68 / Encodec 99,81 / Musika 99,97 (Tab. 1)','SONICS 16 kHz, pasmo 1–8 kHz: Udio 32† 39,83% (Tab. 2)'],lim:'Nieliniowości, skip, batchnorm i manipulacje poza zakresem (§3.4, §5).',map:'Teoria §3.1–3.4 · fingerprint §4.1 · niezależność §4.2 · detekcja §4.3, Rys. 5'},
+ {id:'s-afchar24',key:'[Afchar24]',ax:'2405.04181',venue:'arXiv 2024',title:'Detecting music deepfakes is easy but actually hard',au:'Afchar, Meseguer-Brocal, Hennequin (Deezer)',tl:'CNN na STFT odróżnia FMA od rekonstrukcji 9 autoenkoderów (99,8%), ale ginie pod pitch shiftem, szumem, kodekami i nowym dekoderem. Do tego kalibracja i mapy łatkowe.',code:'github.com/deezer/deepfake-detector',steps:['A1','A2','W'],
+  res:['249 820 utworów: FMA medium + Encodec 3/6/24, DAC 2/7/14, Musika, GriffinMel','1,6 M param., 0,8 s, odcięcie 16 kHz (§2.3)','Pitch shift → 1–3% na Encodec/DAC (Tab. 2)','Między rodzinami ~0%, „real” domyślne (Tab. 3)'],lim:'Brak augmentacji, 9 dekoderów. Mapy sensowne tylko dla lokalnych artefaktów (§3.4).',map:'Rama §2.1 · dane §2.2 · odporność §3.1 · uogólnienie §3.2 · kalibracja §3.3 · mapy §3.4'},
+ {id:'s-afchar25',key:'[Afchar25]',ax:'2501.10111',venue:'ICASSP 2025',title:'AI-Generated Music Detection and its Challenges',au:'Afchar, Meseguer-Brocal, Hennequin (Deezer)',tl:'Recenzowana, skrócona wersja [Afchar24]. Nowy test: 50 utworów MusicGen (2500 fragmentów) wykrytych w 99,9%.',code:'github.com/deezer/deepfakedetector',steps:['W','A2'],
+  res:['Te same tabele co [Afchar24]','MusicGen: 99,9% (§II.D)','Ciągłe „łatanie” detektora jak antywirusa (§III.C)'],lim:'Do cytowania wyników. Kalibrację i mapy cytować z [Afchar24].',map:'§II.A–D · §III.A–C'},
+ {id:'s-zeroshot',key:'[ZeroShot26]',ax:'2607.25530',venue:'preprint 2026',title:'Finding the noise: Zero-shot AI Music Detection',au:'Afchar, Hennequin (Deezer)',tl:'NMF na fakeprintach: one-class real vs AI z kontrolą fałszywych alarmów oraz klasteryzacja generatorów bez etykiet. Nie działa dla Mubert i Mureka < V9.',code:'„po akceptacji”',steps:['A2','P0'],
+  res:['n_fft 2¹⁴, pasmo 3–15 kHz; NMF f = 20; Gauss r = 10','EER: Mubert 30%, Mureka 8,7%, reszta ≤ 2%','Brev = Suno v3.5; Suno v3.5 ≠ v4.5/v5; Mureka V9 osobno','Deezer: 18% → ~44% uploadów to AI (§1)'],lim:'Klasa AI musi być liczna. 10% FPR za dużo dla katalogu (§5).',map:'Fakeprint §3.1 · metoda §3.3–3.4 · dane §4.1 · wyniki §4.3–4.4'},
+ {id:'s-dugelay',key:'[Dugelay26]',ax:'2607.27454',venue:'ISMIR 2026',title:'Improved Robustness in AI-Generated Music Detection',au:'Dugelay, Barand, Laouar, Campeas, Afchar, Hennequin',tl:'Oś logarytmiczna zamienia zmianę prędkości w przesunięcie. Jeden filtr korelacji daje odporność z konstrukcji i szacunek czynnika prędkości.',code:'github.com/thomas0barand/robust-deepfake-detector',steps:['A1','A2'],
+  res:['1920 binów/oktawę; BCE + 0,05·CE','Trening czysty, test atak: AUC 0,977 / 0,986 / 0,932','MAE czynnika prędkości 4·10⁻⁴','Pitch shift: AUC 0,920 / 0,963 / 0,811'],lim:'Tylko atak prędkością (§6.3).',map:'Teoria §3.3–3.4 · metoda §4 · dane §5 · wyniki §6'},
+ {id:'s-park',key:'[Park26]',ax:'2606.08663',venue:'ICML 2026 WS ML4Audio',title:'Probing Token Spaces under Generator Shift',au:'Park, Kim, Koh, Saito',tl:'Standardowe splity są nasycone. Trening na jednym źródle fake ujawnia różnice: decyduje przestrzeń tokenów. AUC i próg się rozjeżdżają.',code:'github.com/MAAP-LAB/CoMoE',steps:['A2','M'],
+  res:['MoM-open: 146 309 klipów','Trening tylko na Udio: X-Codec 89,04, CLAM 66,51','CLAM: 2,6% wykrytych przy progu'],lim:'Rekonstrukcja benchmarku (§6).',map:'CoMoE §3 · dane §4 · wyniki §5, Tab. 3–4'},
+ {id:'s-oh',key:'[Oh26]',ax:'2609.23550',venue:'preprint 2026',title:'ArtifactBench',au:'Heewon Oh (Intrect), autor ArtifactNet',tl:'Ewaluacja kontrolowana co do pochodzenia nagrań: próg z kalibracji, pokrycie, bootstrap po grupie. ArtifactNet 0,982 AUROC, Deezer 0,761, SpecTTTra i CLAM < 0,30.',code:'GitHub + HF (tylko metadane)',steps:['M','A2','P0'],
+  res:['828 utworów; split 20/10/70 po lineage','Próg: max TPR przy FPR ≤ 5%','Deezer: TPR 0 na Riffusion i Stable Audio','120 plików FMA było HTML (§5.2)'],lim:'Mała kohorta. Konflikt interesów autora.',map:'Lineage §2.3 · protokół §4 · audyt §5.2 · wyniki §6'},
+ {id:'s-morosanu',key:'[Morosanu26]',ax:'2608.14916',venue:'preprint 2026',title:'AI-Generated Music vs Edited Audio as Hard Negatives',au:'Moroşanu, Cecan, Achirei, Erhan',tl:'Edytowane prawdziwe uploady jako trudne negatywy. PaSST: BAcc 0,811 na wideo, klasa edited trudniejsza. Grad-CAM tylko jakościowo.',code:'—',steps:['A2','A1','M'],
+  res:['933 wideo z 95 grup, podział po utworze','Klip: F1 AI 0,836, edited 0,720','Wideo: AI, jeśli ≥ 33% klipów ma p ≥ 0,6'],lim:'Etykiety edited niepewne. Brak kontrolowanych transformacji (§7).',map:'Dane §3 · model §4 · wyniki §5 · Grad-CAM §6'},
+ {id:'s-fmc',key:'[FMC24]',ax:'2409.10684',venue:'arXiv 2024 / J. Imaging 2025',title:'FakeMusicCaps',au:'Comanducci, Bestagini, Tubaro (PoliMi)',tl:'5 otwartych generatorów × opisy MusicCaps: 27 605 klipów 10 s, 16 kHz mono. Closed-set BAcc do 1,00, open-set (Suno) znacznie trudniej.',code:'github.com/polimi-ispl/FakeMusicCaps',steps:['A0','A2'],
+  res:['MusicGen, MusicLDM, AudioLDM2, Stable Audio Open, Mustango','Closed 0,90 / 0,88 / 1,00','Open (próg) 0,76 / 0,75 / 0,85; SVM 0,42–0,48','Suno myli się z real'],lim:'16 kHz ucina pasmo. Real z YouTube. Split po opisie.',map:'Generatory §III.A · format §III.B · wyniki §V'},
+ {id:'s-aria',key:'[ARIA26]',ax:'2605.16181',venue:'preprint 2026',title:'ARIA: Diagnostic Framework for Music TDA',au:'Han, Panahi, Tatar (Chalmers)',tl:'Diagnostyka zapaści macierzy atrybucji (κ, r₁, p) i spójność top-K wzdłuż aspektów muzycznych. Benchmark dattri z LDS potwierdza κ i r₁.',code:'— (biblioteka dattri)',steps:['B0','B1','B2'],
+  res:['LDS: TRAK 0,318 > TracIn 0,149 > GradCos 0,112 > GradDot 0,089','GradCos coarse r₁ = 1,000: fałszywie „najlepszy”','TRAK: λ = 0 psuje wyniki','Audio: 309 GPU-h, do 2,1 TB dysku'],lim:'Nie ustala przyczynowego wpływu per utwór (§5).',map:'Diagnostyki §3.2 · kanały §3.3 · wyniki §4 · formuły App. A'},
+ {id:'s-choi',key:'[Choi25]',ax:'2506.18312',venue:'NeurIPS 2025 Creative AI',title:'Large-Scale TDA via Unlearning',au:'Choi, Koo, Cheuk i in. (Sony AI)',tl:'„Oduczanie” wygenerowanego utworu i pomiar zmiany straty na treningu. Strojenie przez self-influence. Wpływ skupia się na kilku utworach.',code:'—',steps:['B1','B2','W'],
+  res:['DiT, 115 tys. utworów, 4356 h','Rząd celu: 6615,7 → 1,0 z maską paddingu','Korelacja z LPIPS 0,56, CLAP 0,46, CLEWS 0,32'],lim:'Brak ground truth retreningu. Prywatne dane.',map:'Metoda §2 · grid §3.2 · porównanie §3.3'},
+ {id:'s-kim',key:'[Kim26]',ax:'2610.09637',venue:'preprint 2026',title:'Tracing Inputs, Verifying Outputs',au:'Kim i in. (Neutune, KAIST)',tl:'Atrybucja przez rejestr wejść + audyt memoryzacji modelem identyfikacji wersji. 31 z 32 memoryzacji to duplikaty. musicDNA ≫ CLAP i testy tokenowe.',code:'neutune.github.io (demo)',steps:['B3','B0','W'],
+  res:['Próg = top 5% walidacji; null band 5–95%','musicDNA recall 0,91, precision 0,49','Kopia nagrania: 8/8 ziaren z kontekstem, 0/8 bez','GEMA v. Suno (31.07.2026)'],lim:'Dolne granice. Słuchacze są autorami (§5).',map:'Podejścia §2.1 · audyt §4.3 · detektory §4.4 · progi App. C.2'},
+];
+const order=['s-fourier','s-afchar24','s-fmc','s-aria','s-kim','s-zeroshot','s-park','s-dugelay','s-oh','s-morosanu','s-choi','s-afchar25'];
+const cbox=$('#cards');
+order.forEach(id=>{const c=cards.find(x=>x.id===id);const d=document.createElement('article');d.className='card';d.id=c.id;
+ const steps=c.steps.map(s=>`<span class="step ${s[0]==='A'?'a':s[0]==='B'?'b':'m'}">${s}</span>`).join('');
+ const codeHtml=c.code.startsWith('github.com')?`<a href="https://${c.code}" target="_blank" rel="noopener">kod ↗</a>`:`<span class="muted">kod: ${c.code}</span>`;
+ d.innerHTML=`<div class="top"><span class="key">${c.key}</span><span class="venue">${c.venue}</span></div><h4>${c.title}</h4><div class="muted" style="font-size:.84rem">${c.au}</div><p class="tldr2">${c.tl}</p><div class="chips">${steps}</div>
+ <div class="links"><a href="https://arxiv.org/abs/${c.ax}" target="_blank" rel="noopener">arXiv ${c.ax} ↗</a><a href="https://arxiv.org/pdf/${c.ax}" target="_blank" rel="noopener">PDF ↗</a>${codeHtml}</div>
+ <details><summary>pełne streszczenie</summary><div class="inner"><div class="lbl">kluczowe wyniki</div><ul>${c.res.map(r=>`<li>${r}</li>`).join('')}</ul><div class="lbl">ograniczenia</div><p>${c.lim}</p><div class="lbl">gdzie w PDF-ie</div><p class="mono" style="font-size:.8rem">${c.map}</p><div class="lbl">plik lokalny</div><p class="mono" style="font-size:.78rem">projekt/literatura/${c.ax}_….pdf</p></div></details>`;
+ cbox.appendChild(d);});
+function openHash(){const h=location.hash.slice(1);const t=h&&document.getElementById(h);if(t&&t.classList.contains('card')){const det=t.querySelector('details');if(det)det.open=true;}}
+window.addEventListener('hashchange',openHash);openHash();
+
+const links=[...document.querySelectorAll('.toc li a')];const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const i=secs.indexOf(e.target);links.forEach((l,j)=>l.classList.toggle('on',j===i));}});},{rootMargin:'-30% 0px -60% 0px'});
+secs.forEach(s=>s&&io.observe(s));
+window.addEventListener('resize',()=>{clearTimeout(window.__rz);window.__rz=setTimeout(redraw,120);});
+const mq=window.matchMedia('(prefers-color-scheme: dark)');mq.addEventListener&&mq.addEventListener('change',redraw);
+applyTheme();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redraw);
+})();
+</script>
+
+</body></html>

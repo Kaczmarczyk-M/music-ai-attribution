@@ -1,0 +1,367 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Podział pracy X5</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Układ: jedna kolumna planu; przegląd ról w siatce trzech kart, etapy jako tabela-tor (osoby × etapy) */
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --fg: #17202c;
+  --muted: #596476;
+  --line: #d9dee6;
+  --code-bg: #eceff3;
+  --accent: #b0186c;
+  --a: #0d7466;
+  --a-soft: #e2f2ef;
+  --b: #a95a07;
+  --b-soft: #fbeedd;
+  --c: #4447b8;
+  --c-soft: #e9e9fa;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131a; --surface: #161b24; --fg: #e5e8ee; --muted: #98a2b3; --line: #2a313d; --code-bg: #1f2530;
+    --accent: #f06aae; --a: #4cc4b1; --a-soft: #122d29; --b: #eea455; --b-soft: #33240f; --c: #9b9ef6; --c-soft: #222449;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131a; --surface: #161b24; --fg: #e5e8ee; --muted: #98a2b3; --line: #2a313d; --code-bg: #1f2530;
+  --accent: #f06aae; --a: #4cc4b1; --a-soft: #122d29; --b: #eea455; --b-soft: #33240f; --c: #9b9ef6; --c-soft: #222449;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 17px; line-height: 1.55; }
+.wrap {
+  max-width: 1000px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 72px;
+  display: grid; gap: 60px;
+}
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.3rem); font-weight: 700; letter-spacing: -0.015em; }
+h2 { font-size: 1.65rem; font-weight: 700; }
+h3 { font-size: 1.12rem; font-weight: 600; }
+p { margin: 0; }
+ul, ol { margin: 0; }
+.prose { max-width: 68ch; }
+.eyebrow { font-family: var(--f-mono); font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+code { font-family: var(--f-mono); font-size: .84em; background: var(--code-bg); padding: .08em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+.step { font-family: var(--f-mono); font-size: .76rem; font-weight: 500; padding: .08em .45em; border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; }
+section { display: grid; gap: 20px; }
+.sec-head { display: grid; gap: 8px; }
+
+/* Nagłówek */
+.hero { display: grid; gap: 16px; }
+.lead { font-size: 1.15rem; max-width: 64ch; }
+.comb { margin: 8px 0 0; max-width: 640px; display: grid; gap: 6px; }
+.comb svg { width: 100%; height: auto; display: block; }
+.comb .spec { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-linejoin: round; }
+.comb .mark { fill: var(--accent); font-family: var(--f-mono); font-size: 13px; }
+.comb figcaption { font-size: .85rem; color: var(--muted); }
+
+/* Osoby */
+.badge {
+  inline-size: 40px; block-size: 40px; border-radius: 8px; flex: none;
+  display: grid; place-items: center;
+  font-family: var(--f-display); font-weight: 700; font-size: 1.25rem; color: var(--bg);
+}
+.badge.sm { inline-size: 24px; block-size: 24px; border-radius: 5px; font-size: .85rem; }
+.pa .badge { background: var(--a); }
+.pb .badge { background: var(--b); }
+.pc .badge { background: var(--c); }
+.who { display: inline-flex; gap: 6px; align-items: center; vertical-align: middle; }
+
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.role {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 20px; display: grid; gap: 16px; align-content: start; min-width: 0;
+}
+.role-head { display: flex; gap: 12px; align-items: center; }
+.role-head p { font-size: .82rem; color: var(--muted); font-family: var(--f-mono); }
+.role dl { margin: 0; display: grid; gap: 12px; }
+.role dt { font-family: var(--f-mono); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.role dd { margin: 2px 0 0; }
+.reads { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
+.reads li { font-size: .88rem; padding: 2px 8px; border-radius: 4px; }
+.pa .reads li { background: var(--a-soft); }
+.pb .reads li { background: var(--b-soft); }
+.pc .reads li { background: var(--c-soft); }
+.reads b { font-family: var(--f-mono); font-weight: 500; margin-right: 4px; }
+
+/* P0 */
+.p0 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+.p0 > div { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.p0 ul, .p0 ol { padding-left: 1.3em; display: grid; gap: 8px; }
+
+/* Tabele */
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .94rem; }
+.lanes { min-width: 820px; }
+.handoffs { min-width: 680px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+tbody tr:last-child > * { border-bottom: 0; }
+thead th { font-family: var(--f-mono); font-size: .7rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.lanes tbody th { white-space: nowrap; font-weight: 600; }
+.lanes td + td, .lanes th + td { border-left: 1px solid var(--line); }
+.lanes .pa th { background: var(--a-soft); }
+.lanes .pb th { background: var(--b-soft); }
+.lanes .pc th { background: var(--c-soft); }
+.lanes .who { gap: 8px; }
+
+/* Szczegóły osób */
+.person { display: grid; gap: 14px; padding-top: 24px; border-top: 1px solid var(--line); }
+.person-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.person-head .eyebrow { inline-size: 100%; }
+ol.tasks { padding-left: 1.5em; display: grid; gap: 12px; max-width: 74ch; }
+ol.tasks li { padding-left: 4px; }
+ol.tasks li::marker { font-family: var(--f-mono); color: var(--muted); font-size: .9em; }
+.to { font-family: var(--f-mono); font-size: .76rem; color: var(--muted); white-space: nowrap; }
+.note { font-size: .95rem; color: var(--muted); max-width: 74ch; }
+
+.together { padding-left: 1.3em; display: grid; gap: 10px; max-width: 74ch; }
+footer { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <p class="eyebrow">SIWY · Explainable AI · Temat X5</p>
+  <h1>Podział pracy X5</h1>
+  <p class="lead">Propozycja podziału projektu na trzy osoby. Część A i część B łączą tylko statystyki i artykuł, więc jedna osoba prowadzi część B, a część A dzieli się na sygnał (piki, fakeprinty, manipulacje audio) i modele (detektory, mapy atrybucji). Każdy wspólny moduł ma jednego właściciela, więc nic nie powstaje dwa razy, a czekanie ogranicza się do pięciu przekazań.</p>
+  <figure class="comb">
+    <svg id="comb" viewBox="0 0 600 96" role="img" aria-label="Schemat uśrednionego widma z regularnymi pikami"></svg>
+    <figcaption>Ilustracja: uśrednione widmo utworu z generatora. Gładki spadek energii i małe, regularne piki; × to miejsca przewidziane przez teorię [Fourier25].</figcaption>
+  </figure>
+</header>
+
+<section aria-labelledby="h-role">
+  <div class="sec-head prose">
+    <h2 id="h-role">Role według przydzielonych artykułów</h2>
+    <p>Artykuły ponumerowano w kolejności kart źródeł z bazy wiedzy. Zakresy 1–4, 4–8 i 8–12 przyjęto jako 1–4, 5–8 i 9–12. Każda czwórka pasuje do jednej roli, więc lektura i kroki projektu w większości się pokrywają.</p>
+  </div>
+  <div class="roles">
+    <article class="role pa">
+      <div class="role-head"><span class="badge">A</span><div><h3>Sygnał i artefakty</h3><p>artykuły 1–4</p></div></div>
+      <dl>
+        <div><dt>Czyta</dt><dd><ul class="reads"><li><b>1</b>Fourier25</li><li><b>2</b>Afchar24</li><li><b>3</b>Afchar25</li><li><b>4</b>ZeroShot26</li></ul></dd></div>
+        <div><dt>Dlaczego ta rola</dt><dd>Teoria pików, fakeprint i kryterium logistyczne, tabela manipulacji z Afchar24 oraz klasteryzacja zero-shot to dokładnie A0 i A2.</dd></div>
+        <div><dt>Kroki</dt><dd><span class="step">A0</span> piki, fakeprinty, kryterium logistyczne · <span class="step">A2</span></dd></div>
+        <div><dt>Właściciel kodu</dt><dd>kalkulator pików, <code>fakeprint</code>, <code>audio_ops</code></dd></div>
+        <div><dt>W artykule</dt><dd>Wstęp, teoria pików, A0, A2. Redakcja całości.</dd></div>
+      </dl>
+    </article>
+    <article class="role pb">
+      <div class="role-head"><span class="badge">B</span><div><h3>Detektory, XAI i rzetelność</h3><p>artykuły 5–8</p></div></div>
+      <dl>
+        <div><dt>Czyta</dt><dd><ul class="reads"><li><b>5</b>Dugelay26</li><li><b>6</b>Park26</li><li><b>7</b>Oh26</li><li><b>8</b>Morosanu26</li></ul></dd></div>
+        <div><dt>Dlaczego ta rola</dt><dd>Odporność detektorów, przesunięcie generatora, protokół ewaluacji (próg z kalibracji, bootstrap po grupie, pokrycie) i trudne negatywy z Grad-CAM to A1 i część M.</dd></div>
+        <div><dt>Kroki</dt><dd><span class="step">A0</span> mapy pilotażowe · <span class="step">A1</span> · <span class="step">M</span></dd></div>
+        <div><dt>Właściciel kodu</dt><dd>interfejs detektorów, skrypt treningowy, atrybucja, wspólna siatka czas–częstotliwość, <code>stats</code></dd></div>
+        <div><dt>W artykule</dt><dd>A1, metodologia, napięcia w literaturze.</dd></div>
+      </dl>
+    </article>
+    <article class="role pc">
+      <div class="role-head"><span class="badge">C</span><div><h3>Dane i część B</h3><p>artykuły 9–12</p></div></div>
+      <dl>
+        <div><dt>Czyta</dt><dd><ul class="reads"><li><b>9</b>FMC24</li><li><b>10</b>ARIA26</li><li><b>11</b>Choi25</li><li><b>12</b>Kim26</li></ul></dd></div>
+        <div><dt>Dlaczego ta rola</dt><dd>FMC24 opisuje zbiór FakeMusicCaps i jego pułapki. ARIA26, Choi25 i Kim26 pokrywają całą część B: dattri i zapaść, self-influence, memoryzację i deduplikację.</dd></div>
+        <div><dt>Kroki</dt><dd>dane FakeMusicCaps · <span class="step">B0</span>–<span class="step">B3</span></dd></div>
+        <div><dt>Właściciel kodu</dt><dd><code>data/</code>, <code>splits.csv</code>, wszystko w <code>partB/</code></dd></div>
+        <div><dt>W artykule</dt><dd>Dane, część B.</dd></div>
+      </dl>
+    </article>
+  </div>
+  <p class="note">Kto cytuje artykuł spoza swojej czwórki, czyta go przed cytowaniem (wymóg karty).</p>
+</section>
+
+<section aria-labelledby="h-p0">
+  <div class="sec-head prose">
+    <p class="eyebrow">Krok P0 · razem</p>
+    <h2 id="h-p0">Dzień 1: plan i decyzje</h2>
+  </div>
+  <div class="p0">
+    <div>
+      <h3>Plan na jedną stronę</h3>
+      <p>Wyniki obalające zapisujemy, zanim cokolwiek uruchomimy. Dwa z karty, plus dwa doprecyzowania z bazy wiedzy:</p>
+      <ul>
+        <li>Generatory dzielimy z góry na „z pikami” i „bez pików”. Wynik zerowy na drugiej grupie nie obala hipotezy dla pierwszej.</li>
+        <li>Metoda zapadnięta (κ bliskie 1) wypada z rankingu niezależnie od testu top-20.</li>
+      </ul>
+      <h3>Ustalenia dla repo</h3>
+      <ul>
+        <li>Każda liczba w artykule pochodzi z pliku w <code>results/</code>.</li>
+        <li>Prompty i sesje agentów kodujących trafiają do <code>agents/</code>.</li>
+        <li>Interfejsy z tabeli przekazań ustalamy tego samego dnia.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Cztery decyzje</h3>
+      <ol>
+        <li><strong>Częstotliwość próbkowania (R1).</strong> FakeMusicCaps ma 16 kHz, więc piki widać tylko w paśmie 1–8 kHz. Akceptujemy to albo generujemy własne klipy w natywnej Fs (MusicGen, Stable Audio Open).</li>
+        <li><strong>Co bierzemy.</strong> 2 generatory do A0 (MusicGen z Encodekiem i jeden z wokoderem HiFi-GAN), 2 detektory na STFT, 4 metody atrybucji.</li>
+        <li><strong>Budżet B2.</strong> 60 retreningów = 30 utworów × (bez top-20, bez 20 losowych), czyli top-20 tylko jednej metody na utwór. Ranking trzech metod wymaga ok. 120 retreningów albo 10 utworów na metodę.</li>
+        <li><strong>Enkoder dla MIDI.</strong> Którym enkoderem liczymy podobieństwo embeddingów w części B.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-lanes">
+  <div class="sec-head prose">
+    <h2 id="h-lanes">Kto co robi na którym etapie</h2>
+    <p class="muted">Etapy z karty: plan, pipeline na małym wycinku, pełny eksperyment, artykuł z repo. Plan robicie razem (wyżej).</p>
+  </div>
+  <div class="scroll">
+    <table class="lanes">
+      <thead>
+        <tr><th scope="col">Osoba</th><th scope="col">Start · dni 1–2</th><th scope="col">Pilot na małym wycinku</th><th scope="col">Pełne eksperymenty</th><th scope="col">Artykuł i repo</th></tr>
+      </thead>
+      <tbody>
+        <tr class="pa">
+          <th scope="row"><span class="who"><span class="badge sm">A</span>Sygnał</span></th>
+          <td>Kalkulator pików z konfiguracji dekoderów → <code>peaks/*.json</code></td>
+          <td>Widma i fakeprinty 2 generatorów · kryterium logistyczne na 200 klipach · <code>audio_ops</code> i odsłuch notcha</td>
+          <td><span class="step">A2</span> leave-one-generator-out · pomyłki vs fakeprinty · wyuczony / logistyczny / zero-shot pod manipulacjami</td>
+          <td>Wstęp, teoria, A0, A2 · redakcja</td>
+        </tr>
+        <tr class="pb">
+          <th scope="row"><span class="who"><span class="badge sm">B</span>Detektory</span></th>
+          <td>Wagi detektorów (R8) · interfejs i skrypt treningowy · wspólna siatka</td>
+          <td><code>stats</code> · mapy 1 detektora na 50 klipach vs mapa losowa</td>
+          <td><span class="step">A1</span> 4 metody × 2 detektory, test masy z kontrolami · interwencje: notch, kodeki, prędkość</td>
+          <td>A1, metodologia, napięcia w literaturze</td>
+        </tr>
+        <tr class="pc">
+          <th scope="row"><span class="who"><span class="badge sm">C</span>Dane i B</span></th>
+          <td>FakeMusicCaps: pobranie, <code>splits.csv</code>, przekodowanie fake'ów · instalacja dattri</td>
+          <td><span class="step">B0</span> LDS w dattri · deduplikacja Lakh · trening, 100 utworów · start retreningów losowych</td>
+          <td><span class="step">B1</span> metody, κ, r₁, p · <span class="step">B2</span> retreningi bez top-20 · <span class="step">B3</span> memoryzacja</td>
+          <td>Dane, część B</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-detail">
+  <div class="sec-head prose">
+    <h2 id="h-detail">Zadania po kolei</h2>
+    <p class="muted">Strzałka przy zadaniu mówi, kto czeka na jego wynik.</p>
+  </div>
+
+  <div class="person pa">
+    <div class="person-head"><span class="badge">A</span><h3>Sygnał i artefakty</h3></div>
+    <ol class="tasks">
+      <li><strong>Kalkulator pików.</strong> Odczytać stride'y dekonwolucji z konfiguracji każdego generatora z FakeMusicCaps i zapisać przewidywane częstotliwości w paśmie do <code>peaks/&lt;generator&gt;.json</code>. Nie wymaga danych, więc rusza od razu. <span class="to">→ B</span></li>
+      <li><strong>Widma i fakeprinty</strong> dla 2 generatorów. Porównać zmierzone piki z przewidzianymi i nadać każdemu generatorowi etykietę „z pikami” albo „bez pików”.</li>
+      <li><strong>Kryterium logistyczne</strong> (kod Deezera) na 200 klipach, obok wyuczonego detektora od B.</li>
+      <li><strong><code>audio_ops</code>:</strong> notch na pikach, przesunięty notch (ta sama energia, ale między pikami), mp3/aac/opus, zmiana prędkości, głośność, edytowane prawdziwe nagrania (slowed, remiks). Odsłuch: notch ma być niesłyszalny. <span class="to">→ B</span></li>
+      <li><strong>A2, pomyłki.</strong> Przebiegi leave-one-generator-out na skrypcie treningowym B. Pomyłki pominiętego generatora zestawić z podobieństwem średnich fakeprintów. Kontrola: permutacja etykiet generatorów.</li>
+      <li><strong>A2, porównanie podejść.</strong> Wyuczony detektor, kryterium logistyczne i zero-shot NMF [ZeroShot26] pod kodekiem, zmianą głośności i edycjami prawdziwych nagrań. AUC i TPR przy progu zamrożonym na kalibracji, ze <code>stats</code> od B.</li>
+    </ol>
+  </div>
+
+  <div class="person pb">
+    <div class="person-head"><span class="badge">B</span><h3>Detektory, XAI i rzetelność</h3></div>
+    <ol class="tasks">
+      <li><strong>Dostępność wag (R8).</strong> CNN Deezera i ResNet18 + STFT z FMC24; log-freq xcorr z Dugelay26 jako referencja. Oba detektory do testu masy muszą działać na STFT, bo skala mel nie rozdzieli wąskich pików.</li>
+      <li><strong>Jeden interfejs detektora</strong> (<code>predict_proba(wave)</code> i wejście spektrogramowe dla Captum) oraz <strong>jeden skrypt treningowy</strong> z flagami <code>--classes</code> i <code>--holdout</code> od początku. A używa go w A2, więc drugi skrypt nie powstaje. <span class="to">→ A</span></li>
+      <li><strong>Wspólna siatka czas–częstotliwość</strong> dla wszystkich map.</li>
+      <li><strong><code>stats</code>:</strong> bootstrap po opisie MusicCaps, próg wybrany na kalibracji i zamrożony, AUC i TPR przy progu, raport pokrycia (pliki, które się nie zdekodowały). Protokół z Oh26 i Park26. <span class="to">→ A, C</span></li>
+      <li><strong>Pilot A0:</strong> mapy 1 detektora na 50 klipach, masa na pikach vs mapa losowa. Zanim A dostarczy plik pików, wystarczą piki Encodeca z Fourier25.</li>
+      <li><strong>A1, mapy.</strong> 4 metody × 2 detektory, masa na przewidywanych pasmach per generator. Kontrole: mapa losowa, siatka przesunięta o pół odstępu, ta sama miara na prawdziwych klipach, bootstrap.</li>
+      <li><strong>A1, interwencje</strong> na <code>audio_ops</code> od A: notch vs przesunięty notch, przekodowanie, zmiana prędkości. Skala to zmiana wyniku między dwoma różnymi klipami. Na koniec wskazać, który z czterech wyników z tabeli A8 wyszedł.</li>
+    </ol>
+  </div>
+
+  <div class="person pc">
+    <div class="person-head"><span class="badge">C</span><h3>Dane i część B</h3></div>
+    <ol class="tasks">
+      <li><strong>FakeMusicCaps.</strong> Pobrać zbiór, zapisać <code>splits.csv</code> z podziałem po opisie MusicCaps i przekodować fake'i tak jak prawdziwe klipy z YouTube (R2). To pierwsze zadanie, bo czekają na nie A i B. W trakcie pobierania: instalacja dattri. <span class="to">→ A, B</span></li>
+      <li><strong>B0.</strong> Odtworzyć opublikowane LDS w dattri (MusicTransformer na MAESTRO, TRAK 0,318). Deduplikacja Lakh MIDI po treści nut, transformer o kilku mln parametrów, 100 wygenerowanych utworów.</li>
+      <li><strong>Retreningi niezależne od metod uruchomić od razu:</strong> kilka retreningów pełnego modelu (szum ziaren) i wszystkie „bez 20 losowych”. Liczą się, gdy powstają metody.</li>
+      <li><strong>B1.</strong> Podobieństwo embeddingów, GradDot/GradCos (TRAK opcjonalnie, λ ≥ 10⁻²), n-gramy interwałowe. Maska na tokeny PAD, test self-influence, κ, r₁ i p na każdej macierzy wyników.</li>
+      <li><strong>B2.</strong> Retreningi „bez top-20” i ranking metod według zgodności z retreningiem, z przedziałami bootstrapowymi ze <code>stats</code>. Awaryjnie 20 utworów, napisane wprost w artykule.</li>
+      <li><strong>B3.</strong> Najdłuższy wspólny fragment z top-20, na tym samym module n-gramów co w B1. Próg: top 5% rozkładu dla utworów niewidzianych. Podejrzane pary idą na wspólny odsłuch.</li>
+    </ol>
+    <p class="note">Jeśli C nie zdąży z B3, przejmuje je A na module n-gramów C.</p>
+  </div>
+</section>
+
+<section aria-labelledby="h-hand">
+  <div class="sec-head prose">
+    <h2 id="h-hand">Przekazania</h2>
+    <p class="muted">Jedyne miejsca, w których ktoś na kogoś czeka, i co robić w międzyczasie.</p>
+  </div>
+  <div class="scroll">
+    <table class="handoffs">
+      <thead><tr><th scope="col">Co</th><th scope="col">Od → do</th><th scope="col">Potrzebne do</th><th scope="col">Zanim będzie gotowe</th></tr></thead>
+      <tbody>
+        <tr><td><code>splits.csv</code> i przekodowane dane</td><td>C → A, B</td><td>wszystkiego w części A</td><td>A liczy piki z konfiguracji, B przygotowuje detektory (dni 1–2)</td></tr>
+        <tr><td><code>peaks/*.json</code></td><td>A → B</td><td>testu masy i notcha</td><td>piki Encodeca z Fourier25</td></tr>
+        <tr><td><code>audio_ops</code></td><td>A → B</td><td>interwencji A1</td><td>B zaczyna od map</td></tr>
+        <tr><td>interfejs detektora i skrypt treningowy</td><td>B → A</td><td>A2</td><td>A robi A0 i <code>audio_ops</code></td></tr>
+        <tr><td><code>stats</code></td><td>B → A, C</td><td>wszystkich przedziałów i progów</td><td>nie blokuje pilota</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="h-end">
+  <div class="sec-head prose">
+    <h2 id="h-end">Na koniec razem</h2>
+  </div>
+  <ul class="together">
+    <li><strong>Jedna sesja odsłuchu</strong> obejmuje słyszalność notcha (część A) i podejrzane pary z B3.</li>
+    <li><strong>Artykuł (4–8 stron).</strong> Każdy pisze swoje sekcje z liczb w <code>results/</code>, a A składa całość. Podział sekcji jest w kartach ról.</li>
+    <li><strong>GPU.</strong> Przy jednym wspólnym GPU retreningi C idą w nocy, a treningi detektorów B i przebiegi A2 w dzień.</li>
+  </ul>
+</section>
+
+<footer>Na podstawie bazy wiedzy X5 (stan na 19.10.2026) i karty projektu. Propozycja z 27.10.2026 do zatwierdzenia na spotkaniu P0.</footer>
+
+</div>
+
+<script>
+(function () {
+  var svg = document.getElementById('comb');
+  if (!svg) return;
+  var NS = 'http://www.w3.org/2000/svg', W = 600, d = '', peaks = [];
+  for (var p = 60; p < W; p += 60) peaks.push(p);
+  for (var x = 0; x <= W; x += 1) {
+    var y = 14 + 56 * (1 - Math.exp(-x / 190)) + 1.6 * Math.sin(x * 0.83) + 1.1 * Math.sin(x * 2.17 + 1);
+    for (var i = 0; i < peaks.length; i++) {
+      var dx = x - peaks[i];
+      y -= 13 * Math.exp(-(dx * dx) / 9.7);
+    }
+    d += (x ? 'L' : 'M') + x + ' ' + y.toFixed(1);
+  }
+  var path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', d);
+  path.setAttribute('class', 'spec');
+  svg.appendChild(path);
+  peaks.forEach(function (px) {
+    var t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', px);
+    t.setAttribute('y', 92);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('class', 'mark');
+    t.textContent = '×';
+    svg.appendChild(t);
+  });
+})();
+</script>
+
+</body></html>
