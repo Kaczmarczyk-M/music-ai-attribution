@@ -1,0 +1,393 @@
+{
+  "result": {
+    "confusion": {
+      "TTM02_MusicLDM": {
+        "TTM01_MusicGen": 0.09432234432234432,
+        "TTM02_MusicLDM": NaN,
+        "TTM03_AudioLDM2": 0.0,
+        "TTM04_StableAudio": 0.0018315018315018315,
+        "TTM05_Mustango": 0.0009157509157509158
+      },
+      "TTM03_AudioLDM2": {
+        "TTM01_MusicGen": 0.020146520146520148,
+        "TTM02_MusicLDM": 0.06684981684981685,
+        "TTM03_AudioLDM2": NaN,
+        "TTM04_StableAudio": 0.0018315018315018315,
+        "TTM05_Mustango": 0.9990842490842491
+      },
+      "TTM04_StableAudio": {
+        "TTM01_MusicGen": 0.04212454212454213,
+        "TTM02_MusicLDM": 0.009157509157509158,
+        "TTM03_AudioLDM2": 0.0009157509157509158,
+        "TTM04_StableAudio": NaN,
+        "TTM05_Mustango": 0.0
+      },
+      "TTM05_Mustango": {
+        "TTM01_MusicGen": 0.0009157509157509158,
+        "TTM02_MusicLDM": 0.008241758241758242,
+        "TTM03_AudioLDM2": 0.9945054945054945,
+        "TTM04_StableAudio": 0.0009157509157509158,
+        "TTM05_Mustango": NaN
+      },
+      "real": {
+        "TTM01_MusicGen": 0.8424908424908425,
+        "TTM02_MusicLDM": 0.902014652014652,
+        "TTM03_AudioLDM2": 0.003663003663003663,
+        "TTM04_StableAudio": 0.9880952380952381,
+        "TTM05_Mustango": 0.0
+      },
+      "TTM01_MusicGen": {
+        "TTM01_MusicGen": NaN,
+        "TTM02_MusicLDM": 0.013736263736263736,
+        "TTM03_AudioLDM2": 0.0009157509157509158,
+        "TTM04_StableAudio": 0.007326007326007326,
+        "TTM05_Mustango": 0.0
+      }
+    },
+    "pairs": [
+      {
+        "held_out": "TTM01_MusicGen",
+        "to": "TTM02_MusicLDM",
+        "share": 0.09432234432234432,
+        "sim": 0.96892911195755,
+        "sim_narrow": 0.3267548382282257
+      },
+      {
+        "held_out": "TTM01_MusicGen",
+        "to": "TTM03_AudioLDM2",
+        "share": 0.020146520146520148,
+        "sim": 0.9653317928314209,
+        "sim_narrow": 0.3766089379787445
+      },
+      {
+        "held_out": "TTM01_MusicGen",
+        "to": "TTM04_StableAudio",
+        "share": 0.04212454212454213,
+        "sim": 0.9756616353988647,
+        "sim_narrow": 0.03885504603385925
+      },
+      {
+        "held_out": "TTM01_MusicGen",
+        "to": "TTM05_Mustango",
+        "share": 0.0009157509157509158,
+        "sim": 0.964201807975769,
+        "sim_narrow": 0.3637961745262146
+      },
+      {
+        "held_out": "TTM02_MusicLDM",
+        "to": "TTM01_MusicGen",
+        "share": 0.013736263736263736,
+        "sim": 0.9689290523529053,
+        "sim_narrow": 0.3267548680305481
+      },
+      {
+        "held_out": "TTM02_MusicLDM",
+        "to": "TTM03_AudioLDM2",
+        "share": 0.06684981684981685,
+        "sim": 0.9582948684692383,
+        "sim_narrow": 0.5099267363548279
+      },
+      {
+        "held_out": "TTM02_MusicLDM",
+        "to": "TTM04_StableAudio",
+        "share": 0.009157509157509158,
+        "sim": 0.9625884890556335,
+        "sim_narrow": 0.01723051629960537
+      },
+      {
+        "held_out": "TTM02_MusicLDM",
+        "to": "TTM05_Mustango",
+        "share": 0.008241758241758242,
+        "sim": 0.9561558365821838,
+        "sim_narrow": 0.4266108274459839
+      },
+      {
+        "held_out": "TTM03_AudioLDM2",
+        "to": "TTM01_MusicGen",
+        "share": 0.0009157509157509158,
+        "sim": 0.9653317928314209,
+        "sim_narrow": 0.3766089379787445
+      },
+      {
+        "held_out": "TTM03_AudioLDM2",
+        "to": "TTM02_MusicLDM",
+        "share": 0.0,
+        "sim": 0.9582948684692383,
+        "sim_narrow": 0.5099267363548279
+      },
+      {
+        "held_out": "TTM03_AudioLDM2",
+        "to": "TTM04_StableAudio",
+        "share": 0.0009157509157509158,
+        "sim": 0.9618369340896606,
+        "sim_narrow": 0.03412631154060364
+      },
+      {
+        "held_out": "TTM03_AudioLDM2",
+        "to": "TTM05_Mustango",
+        "share": 0.9945054945054945,
+        "sim": 0.9954527020454407,
+        "sim_narrow": 0.8613000512123108
+      },
+      {
+        "held_out": "TTM04_StableAudio",
+        "to": "TTM01_MusicGen",
+        "share": 0.007326007326007326,
+        "sim": 0.97566157579422,
+        "sim_narrow": 0.03885504603385925
+      },
+      {
+        "held_out": "TTM04_StableAudio",
+        "to": "TTM02_MusicLDM",
+        "share": 0.0018315018315018315,
+        "sim": 0.962588369846344,
+        "sim_narrow": 0.01723051816225052
+      },
+      {
+        "held_out": "TTM04_StableAudio",
+        "to": "TTM03_AudioLDM2",
+        "share": 0.0018315018315018315,
+        "sim": 0.9618368744850159,
+        "sim_narrow": 0.03412631154060364
+      },
+      {
+        "held_out": "TTM04_StableAudio",
+        "to": "TTM05_Mustango",
+        "share": 0.0009157509157509158,
+        "sim": 0.9620599150657654,
+        "sim_narrow": 0.03102225437760353
+      },
+      {
+        "held_out": "TTM05_Mustango",
+        "to": "TTM01_MusicGen",
+        "share": 0.0,
+        "sim": 0.964201807975769,
+        "sim_narrow": 0.363796204328537
+      },
+      {
+        "held_out": "TTM05_Mustango",
+        "to": "TTM02_MusicLDM",
+        "share": 0.0009157509157509158,
+        "sim": 0.9561558365821838,
+        "sim_narrow": 0.4266108274459839
+      },
+      {
+        "held_out": "TTM05_Mustango",
+        "to": "TTM03_AudioLDM2",
+        "share": 0.9990842490842491,
+        "sim": 0.9954526424407959,
+        "sim_narrow": 0.861299991607666
+      },
+      {
+        "held_out": "TTM05_Mustango",
+        "to": "TTM04_StableAudio",
+        "share": 0.0,
+        "sim": 0.9620599746704102,
+        "sim_narrow": 0.03102225624024868
+      }
+    ],
+    "binary": [
+      {
+        "gen": "TTM01_MusicGen",
+        "model": "D0 bez g",
+        "thr": 0.12893731892108917,
+        "AUC": [
+          0.7749085111373246,
+          0.7550922310537347,
+          0.7941867342395937
+        ],
+        "TPR_at_thr": [
+          0.3708791208791209,
+          0.3424908424908425,
+          0.39929029304029307
+        ],
+        "FPR_at_thr": 0.047080979284369114
+      },
+      {
+        "gen": "TTM02_MusicLDM",
+        "model": "D0 bez g",
+        "thr": 0.22144481539726257,
+        "AUC": [
+          0.7709467243365548,
+          0.7514866072316373,
+          0.7913439184954644
+        ],
+        "TPR_at_thr": [
+          0.2664835164835165,
+          0.23992673992673993,
+          0.29212454212454214
+        ],
+        "FPR_at_thr": 0.04519774011299435
+      },
+      {
+        "gen": "TTM03_AudioLDM2",
+        "model": "D0 bez g",
+        "thr": 0.3277757167816162,
+        "AUC": [
+          0.9928852534784738,
+          0.9900355533708514,
+          0.995266583373461
+        ],
+        "TPR_at_thr": [
+          0.967948717948718,
+          0.956959706959707,
+          0.978021978021978
+        ],
+        "FPR_at_thr": 0.044256120527306965
+      },
+      {
+        "gen": "TTM04_StableAudio",
+        "model": "D0 bez g",
+        "thr": 0.012364303693175316,
+        "AUC": [
+          0.6773892303553319,
+          0.6563730065021209,
+          0.6995739928230083
+        ],
+        "TPR_at_thr": [
+          0.13736263736263737,
+          0.1163003663003663,
+          0.1575091575091575
+        ],
+        "FPR_at_thr": 0.044256120527306965
+      },
+      {
+        "gen": "TTM05_Mustango",
+        "model": "D0 bez g",
+        "thr": 0.6124954223632812,
+        "AUC": [
+          0.9973622579554784,
+          0.9956269222567039,
+          0.9987495000023454
+        ],
+        "TPR_at_thr": [
+          0.989010989010989,
+          0.9816849816849816,
+          0.9945054945054945
+        ],
+        "FPR_at_thr": 0.030131826741996232
+      }
+    ],
+    "spearman": [
+      0.5382155483552964,
+      0.014363636834425559
+    ],
+    "spearman_narrow": [
+      0.2855595877840171,
+      0.2222963640579274
+    ],
+    "sim": {
+      "real": {
+        "real": 1.0,
+        "TTM01_MusicGen": 0.9859558939933777,
+        "TTM02_MusicLDM": 0.9763286709785461,
+        "TTM03_AudioLDM2": 0.9760198593139648,
+        "TTM04_StableAudio": 0.9851403832435608,
+        "TTM05_Mustango": 0.9747647047042847
+      },
+      "TTM01_MusicGen": {
+        "real": 0.9859558939933777,
+        "TTM01_MusicGen": 0.9999998807907104,
+        "TTM02_MusicLDM": 0.9689290523529053,
+        "TTM03_AudioLDM2": 0.9653317928314209,
+        "TTM04_StableAudio": 0.97566157579422,
+        "TTM05_Mustango": 0.964201807975769
+      },
+      "TTM02_MusicLDM": {
+        "real": 0.9763287305831909,
+        "TTM01_MusicGen": 0.96892911195755,
+        "TTM02_MusicLDM": 1.0,
+        "TTM03_AudioLDM2": 0.9582948684692383,
+        "TTM04_StableAudio": 0.962588369846344,
+        "TTM05_Mustango": 0.9561558365821838
+      },
+      "TTM03_AudioLDM2": {
+        "real": 0.9760198593139648,
+        "TTM01_MusicGen": 0.9653317928314209,
+        "TTM02_MusicLDM": 0.9582948684692383,
+        "TTM03_AudioLDM2": 0.9999999403953552,
+        "TTM04_StableAudio": 0.9618368744850159,
+        "TTM05_Mustango": 0.9954526424407959
+      },
+      "TTM04_StableAudio": {
+        "real": 0.9851404428482056,
+        "TTM01_MusicGen": 0.9756616353988647,
+        "TTM02_MusicLDM": 0.9625884890556335,
+        "TTM03_AudioLDM2": 0.9618369340896606,
+        "TTM04_StableAudio": 1.0,
+        "TTM05_Mustango": 0.9620599746704102
+      },
+      "TTM05_Mustango": {
+        "real": 0.9747647643089294,
+        "TTM01_MusicGen": 0.964201807975769,
+        "TTM02_MusicLDM": 0.9561558365821838,
+        "TTM03_AudioLDM2": 0.9954527020454407,
+        "TTM04_StableAudio": 0.9620599150657654,
+        "TTM05_Mustango": 1.0
+      }
+    },
+    "sim_narrow": {
+      "real": {
+        "real": 1.0,
+        "TTM01_MusicGen": 0.11956264078617096,
+        "TTM02_MusicLDM": 0.11309611052274704,
+        "TTM03_AudioLDM2": 0.10630147159099579,
+        "TTM04_StableAudio": 0.0933631882071495,
+        "TTM05_Mustango": 0.10991719365119934
+      },
+      "TTM01_MusicGen": {
+        "real": 0.11956264078617096,
+        "TTM01_MusicGen": 1.0,
+        "TTM02_MusicLDM": 0.3267548680305481,
+        "TTM03_AudioLDM2": 0.3766089379787445,
+        "TTM04_StableAudio": 0.03885504603385925,
+        "TTM05_Mustango": 0.363796204328537
+      },
+      "TTM02_MusicLDM": {
+        "real": 0.11309611797332764,
+        "TTM01_MusicGen": 0.3267548382282257,
+        "TTM02_MusicLDM": 1.0,
+        "TTM03_AudioLDM2": 0.5099267363548279,
+        "TTM04_StableAudio": 0.01723051816225052,
+        "TTM05_Mustango": 0.4266108274459839
+      },
+      "TTM03_AudioLDM2": {
+        "real": 0.10630147159099579,
+        "TTM01_MusicGen": 0.3766089379787445,
+        "TTM02_MusicLDM": 0.5099267363548279,
+        "TTM03_AudioLDM2": 1.0,
+        "TTM04_StableAudio": 0.03412631154060364,
+        "TTM05_Mustango": 0.861299991607666
+      },
+      "TTM04_StableAudio": {
+        "real": 0.0933631882071495,
+        "TTM01_MusicGen": 0.03885504603385925,
+        "TTM02_MusicLDM": 0.01723051629960537,
+        "TTM03_AudioLDM2": 0.03412631154060364,
+        "TTM04_StableAudio": 1.0,
+        "TTM05_Mustango": 0.03102225624024868
+      },
+      "TTM05_Mustango": {
+        "real": 0.10991720110177994,
+        "TTM01_MusicGen": 0.3637961745262146,
+        "TTM02_MusicLDM": 0.4266108274459839,
+        "TTM03_AudioLDM2": 0.8613000512123108,
+        "TTM04_StableAudio": 0.03102225437760353,
+        "TTM05_Mustango": 1.0000001192092896
+      }
+    }
+  },
+  "run_manifest": {
+    "name": "logo",
+    "time": "2026-11-14 16:15",
+    "seed": 0,
+    "commit": "brak-git",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "model": "D0 (StandardScaler + LogisticRegression, class_weight=balanced)",
+      "split": "K1 v0 (regu\u0142a hash)"
+    }
+  }
+}

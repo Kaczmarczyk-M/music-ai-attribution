@@ -1,0 +1,55 @@
+# Dane
+
+Dane nie są w repo. Kod oczekuje układu `data/FakeMusicCaps/<klasa>/<caption_id>.wav`, gdzie klasy to `real` i `TTM01_MusicGen` … `TTM05_Mustango`.
+
+## 1. Klipy wygenerowane (5 × 5521, 16 kHz mono)
+
+```bash
+python scripts/download_fakemusiccaps.py
+```
+
+Skrypt:
+
+- pobiera `FakeMusicCaps.zip` z Zenodo: rekord [15063698](https://zenodo.org/records/15063698), najnowsza wersja rekordu 13732524 [FMC24]; 12,9 GB, z możliwością wznawiania;
+- sprawdza md5 (`db418dc95ab7dc378a55f29d6021fd66`);
+- rozpakowuje dane, zmieniając nazwy folderów:
+
+| folder w archiwum | klasa w kodzie |
+|---|---|
+| `MusicGen_medium` | `TTM01_MusicGen` |
+| `musicldm` | `TTM02_MusicLDM` |
+| `audioldm2` | `TTM03_AudioLDM2` |
+| `stable_audio_open` | `TTM04_StableAudio` |
+| `mustango` | `TTM05_Mustango` |
+
+Lokalne dane, na których policzono `results/osoba2`, są zgodne z tym archiwum. Sprawdzone przez CRC 25 losowych klipów.
+
+## 2. Klipy real (MusicCaps z YouTube)
+
+Archiwum z Zenodo nie zawiera klipów real. To 10-sekundowe fragmenty MusicCaps pobrane z YouTube (AAC/Opus, 44,1 lub 48 kHz). Kod resampluje je do 16 kHz.
+
+- Lista użytych klipów: `data/real_caption_ids.txt`, 5237 unikalnych `caption_id` (ytid z MusicCaps).
+- Pliki: `data/FakeMusicCaps/real/<ytid>.wav`, fragment `start_s`–`end_s` z [MusicCaps](https://huggingface.co/datasets/google/MusicCaps).
+- Część filmów mogła zniknąć z YouTube, więc ponowne pobranie może dać mniej klipów.
+
+> ⚠ W lokalnym katalogu `real/` było dodatkowo 147 plików `<ytid> 2.wav`. To bajtowo identyczne kopie z macOS. Wyniki w `results/osoba2` policzono razem z nimi (5384 klipy real). Wpływ na wyniki jest pomijalny: AUC zmienia się o ≤ 0,0001, FPR o ≤ 0,006. Przy nowym liczeniu kopie należy pominąć: `load_meta(..., drop_copies=True)`.
+
+## 3. Cache (Google Drive)
+
+Fakeprinty wszystkich klipów liczą się od zera kilka minut, a wymagają pełnych danych (26 GB). Dlatego cache jest na Drive:
+
+| plik | rozmiar | sha256 | link |
+|---|---|---|---|
+| `X_fakeprint_nfft16384_win200_1000-7000.npy` | 773 MB | `afb5f75aa4cdc5716233464eec1be5f83eb71906d04964cea84e3bdbf7ec6bd0` | **TODO: link do Drive** |
+
+Plik trzeba umieścić w `results/osoba2/`. Wiersze są w kolejności `x5.data.load_meta()` (bez `drop_copies`), czyli 32 989 klipów.
+
+```bash
+shasum -a 256 results/osoba2/X_fakeprint_nfft16384_win200_1000-7000.npy
+```
+
+Cache okien audio dla D1 (`audio_win5s_from2.5s.npy`, 9,8 GB) nie jest udostępniany. Notebook policzy go sam przy pierwszym uruchomieniu.
+
+## 4. Podział (K1)
+
+Do czasu `contracts/splits.csv` od Osoby 3 podział liczy reguła hash: md5(`caption_id`) mod 10, czyli 0–6 train, 7 val, 8–9 test (`x5.data.split_of`). Jeśli plik `contracts/splits.csv` istnieje (kolumny `caption_id`, `split`), `load_meta` używa go automatycznie.

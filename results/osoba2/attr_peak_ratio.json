@@ -1,0 +1,400 @@
+{
+  "result": [
+    {
+      "detector": "D0_logistic",
+      "method": "grad_x_input",
+      "grid": "TTM01_MusicGen",
+      "clips": "TTM01_MusicGen",
+      "n": 100,
+      "ratio": [
+        3.503262107372284,
+        3.1899875788390637,
+        3.845769503593445
+      ]
+    },
+    {
+      "detector": "D0_logistic",
+      "method": "grad_x_input",
+      "grid": "TTM01_MusicGen",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        1.8797466945648194,
+        1.8448766865432262,
+        1.9180610646009444
+      ]
+    },
+    {
+      "detector": "D0_logistic",
+      "method": "grad_x_input",
+      "grid": "TTM02_MusicLDM",
+      "clips": "TTM02_MusicLDM",
+      "n": 100,
+      "ratio": [
+        3.152380564212799,
+        2.9414770728349686,
+        3.397941883206367
+      ]
+    },
+    {
+      "detector": "D0_logistic",
+      "method": "grad_x_input",
+      "grid": "TTM02_MusicLDM",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        2.6300665485858916,
+        2.571153057694435,
+        2.6917724040746687
+      ]
+    },
+    {
+      "detector": "D0_logistic",
+      "method": "grad_x_input",
+      "grid": "TTM03_AudioLDM2",
+      "clips": "TTM03_AudioLDM2",
+      "n": 100,
+      "ratio": [
+        3.564223291873932,
+        3.3318482193350794,
+        3.836109556138515
+      ]
+    },
+    {
+      "detector": "D0_logistic",
+      "method": "grad_x_input",
+      "grid": "TTM03_AudioLDM2",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        2.6300665485858916,
+        2.571153057694435,
+        2.6917724040746687
+      ]
+    },
+    {
+      "detector": "D0_logistic",
+      "method": "grad_x_input",
+      "grid": "TTM04_StableAudio",
+      "clips": "TTM04_StableAudio",
+      "n": 100,
+      "ratio": [
+        2.1727607429027556,
+        2.1231444417238237,
+        2.223197109162807
+      ]
+    },
+    {
+      "detector": "D0_logistic",
+      "method": "grad_x_input",
+      "grid": "TTM04_StableAudio",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        1.7837202644348145,
+        1.7692165131866933,
+        1.79896739000082
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "IG",
+      "grid": "TTM01_MusicGen",
+      "clips": "TTM01_MusicGen",
+      "n": 100,
+      "ratio": [
+        0.9790680646896363,
+        0.9664954932630062,
+        0.9927486698776483
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "IG",
+      "grid": "TTM01_MusicGen",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        0.9978639477491379,
+        0.9926068883836269,
+        1.0029384090155364
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "IG",
+      "grid": "TTM02_MusicLDM",
+      "clips": "TTM02_MusicLDM",
+      "n": 100,
+      "ratio": [
+        0.9940147125720977,
+        0.982643872588873,
+        1.0047064988166092
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "IG",
+      "grid": "TTM02_MusicLDM",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        0.984462822675705,
+        0.9766797845065595,
+        0.9921758183836937
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "IG",
+      "grid": "TTM03_AudioLDM2",
+      "clips": "TTM03_AudioLDM2",
+      "n": 100,
+      "ratio": [
+        0.9725954151153564,
+        0.9430756058990956,
+        1.0163231703191997
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "IG",
+      "grid": "TTM03_AudioLDM2",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        0.984462822675705,
+        0.9766797845065595,
+        0.9921758183836937
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "IG",
+      "grid": "TTM04_StableAudio",
+      "clips": "TTM04_StableAudio",
+      "n": 100,
+      "ratio": [
+        1.0005796551704407,
+        0.9982896347939968,
+        1.0027465641200544
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "IG",
+      "grid": "TTM04_StableAudio",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        0.999011316895485,
+        0.9966200709193945,
+        1.0011965011805295
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "GradCAM",
+      "grid": "TTM01_MusicGen",
+      "clips": "TTM01_MusicGen",
+      "n": 100,
+      "ratio": [
+        1.0072618955373764,
+        1.003845206230879,
+        1.0118918496221305
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "GradCAM",
+      "grid": "TTM01_MusicGen",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        1.0042115491628647,
+        1.003229327633977,
+        1.0051778032034635
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "GradCAM",
+      "grid": "TTM02_MusicLDM",
+      "clips": "TTM02_MusicLDM",
+      "n": 100,
+      "ratio": [
+        1.0105409014225006,
+        1.0055262316316367,
+        1.0165063749551773
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "GradCAM",
+      "grid": "TTM02_MusicLDM",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        1.008769506216049,
+        1.0061209529787303,
+        1.0111986918449403
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "GradCAM",
+      "grid": "TTM03_AudioLDM2",
+      "clips": "TTM03_AudioLDM2",
+      "n": 100,
+      "ratio": [
+        1.0025021612644196,
+        0.9978385548889637,
+        1.0068801070153712
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "GradCAM",
+      "grid": "TTM03_AudioLDM2",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        1.008769506216049,
+        1.0061209529787303,
+        1.0111986918449403
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "GradCAM",
+      "grid": "TTM04_StableAudio",
+      "clips": "TTM04_StableAudio",
+      "n": 100,
+      "ratio": [
+        1.0012026697397232,
+        1.0006688608825207,
+        1.0017712406814099
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "GradCAM",
+      "grid": "TTM04_StableAudio",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        1.0015291804075241,
+        1.0011044640243054,
+        1.0019462616443633
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "Occlusion",
+      "grid": "TTM01_MusicGen",
+      "clips": "TTM01_MusicGen",
+      "n": 20,
+      "ratio": [
+        1.0122070372104646,
+        0.941194218620658,
+        1.0935944057255982
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "Occlusion",
+      "grid": "TTM01_MusicGen",
+      "clips": "real",
+      "n": 20,
+      "ratio": [
+        1.0588500291109084,
+        1.030981818586588,
+        1.086955346465111
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "Occlusion",
+      "grid": "TTM02_MusicLDM",
+      "clips": "TTM02_MusicLDM",
+      "n": 20,
+      "ratio": [
+        1.0115555971860886,
+        0.9705857027322053,
+        1.052929449081421
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "Occlusion",
+      "grid": "TTM02_MusicLDM",
+      "clips": "real",
+      "n": 20,
+      "ratio": [
+        0.9285757631063462,
+        0.8806844785064459,
+        0.9781025667488574
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "Occlusion",
+      "grid": "TTM03_AudioLDM2",
+      "clips": "TTM03_AudioLDM2",
+      "n": 20,
+      "ratio": [
+        1.0440820038318634,
+        0.9523812470585108,
+        1.1488929967582227
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "Occlusion",
+      "grid": "TTM03_AudioLDM2",
+      "clips": "real",
+      "n": 20,
+      "ratio": [
+        0.9285757631063462,
+        0.8806844785064459,
+        0.9781025667488574
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "Occlusion",
+      "grid": "TTM04_StableAudio",
+      "clips": "TTM04_StableAudio",
+      "n": 20,
+      "ratio": [
+        0.9809816718101502,
+        0.9632828103750944,
+        0.9980339548736811
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "Occlusion",
+      "grid": "TTM04_StableAudio",
+      "clips": "real",
+      "n": 20,
+      "ratio": [
+        1.0116301149129867,
+        0.9941733172535896,
+        1.030298162251711
+      ]
+    }
+  ],
+  "run_manifest": {
+    "name": "attr_peak_ratio",
+    "time": "2026-11-14 16:40",
+    "seed": 0,
+    "commit": "brak-git",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "peaks": "K2 v0 (kalkulator f_lat)"
+    }
+  }
+}

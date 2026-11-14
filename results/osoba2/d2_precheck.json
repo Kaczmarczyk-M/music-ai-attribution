@@ -1,0 +1,54 @@
+{
+  "result": [
+    {
+      "gen": "TTM01_MusicGen",
+      "n": 50,
+      "AUC": 0.6168,
+      "TPR_at_05": 0.12,
+      "FPR_at_05": 0.04
+    },
+    {
+      "gen": "TTM02_MusicLDM",
+      "n": 50,
+      "AUC": 0.654,
+      "TPR_at_05": 0.16,
+      "FPR_at_05": 0.04
+    },
+    {
+      "gen": "TTM03_AudioLDM2",
+      "n": 50,
+      "AUC": 0.5316,
+      "TPR_at_05": 0.06,
+      "FPR_at_05": 0.04
+    },
+    {
+      "gen": "TTM04_StableAudio",
+      "n": 50,
+      "AUC": 0.79,
+      "TPR_at_05": 0.28,
+      "FPR_at_05": 0.04
+    },
+    {
+      "gen": "TTM05_Mustango",
+      "n": 50,
+      "AUC": 0.4972,
+      "TPR_at_05": 0.1,
+      "FPR_at_05": 0.04
+    }
+  ],
+  "run_manifest": {
+    "name": "d2_precheck",
+    "time": "2026-11-14 14:59",
+    "seed": 0,
+    "commit": "brak-git",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "url": "https://github.com/PatrykJanSozanski/sonics",
+      "branch": "fix/resample-audio-to-config-rate",
+      "commit": "27ab88a",
+      "ckpt": "awsaf49/sonics-spectttra-alpha-5s"
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "result": {
+    "paths": [
+      {
+        "cls": "real",
+        "sr_native": 44100,
+        "p_batch": 0.0521845780313015,
+        "p_single": 0.05218459665775299,
+        "diff": 1.862645149230957e-08
+      },
+      {
+        "cls": "real",
+        "sr_native": 48000,
+        "p_batch": 0.03729616850614548,
+        "p_single": 0.03729618713259697,
+        "diff": 1.862645149230957e-08
+      },
+      {
+        "cls": "TTM01_MusicGen",
+        "sr_native": 16000,
+        "p_batch": 0.02824888750910759,
+        "p_single": 0.028248872607946396,
+        "diff": 1.4901161193847656e-08
+      },
+      {
+        "cls": "TTM02_MusicLDM",
+        "sr_native": 16000,
+        "p_batch": 0.7087276577949524,
+        "p_single": 0.7087276577949524,
+        "diff": 0.0
+      },
+      {
+        "cls": "TTM03_AudioLDM2",
+        "sr_native": 16000,
+        "p_batch": 0.02888830378651619,
+        "p_single": 0.028888266533613205,
+        "diff": 3.725290298461914e-08
+      },
+      {
+        "cls": "TTM04_StableAudio",
+        "sr_native": 16000,
+        "p_batch": 0.28426647186279297,
+        "p_single": 0.2842664420604706,
+        "diff": 2.9802322387695312e-08
+      },
+      {
+        "cls": "TTM05_Mustango",
+        "sr_native": 16000,
+        "p_batch": 0.025977134704589844,
+        "p_single": 0.025977134704589844,
+        "diff": 0.0
+      }
+    ],
+    "batch_safe": true,
+    "mel_bands_in_band": 78,
+    "mel_width_hz": [
+      31.25,
+      148.4375
+    ],
+    "f_lat_min_half": 10.75,
+    "in_mass_test": false
+  },
+  "run_manifest": {
+    "name": "d2_checks",
+    "time": "2026-11-14 14:59",
+    "seed": 0,
+    "commit": "brak-git",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "url": "https://github.com/PatrykJanSozanski/sonics",
+      "branch": "fix/resample-audio-to-config-rate",
+      "commit": "27ab88a",
+      "ckpt": "awsaf49/sonics-spectttra-alpha-5s"
+    }
+  }
+}

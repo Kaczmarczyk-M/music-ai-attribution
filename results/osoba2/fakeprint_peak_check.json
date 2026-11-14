@@ -1,0 +1,125 @@
+{
+  "result": [
+    {
+      "cls": "real",
+      "f_lat": 21.533,
+      "na_siatce": -8.96736491995398e-06,
+      "przesunieta": 0.00011235748388571665
+    },
+    {
+      "cls": "real",
+      "f_lat": 50.0,
+      "na_siatce": 0.0005712365382350981,
+      "przesunieta": 0.0001385687937727198
+    },
+    {
+      "cls": "real",
+      "f_lat": 100.0,
+      "na_siatce": 0.000697593844961375,
+      "przesunieta": 0.0004441772180143744
+    },
+    {
+      "cls": "TTM01_MusicGen",
+      "f_lat": 21.533,
+      "na_siatce": 0.003703915746882558,
+      "przesunieta": 0.002623883308842778
+    },
+    {
+      "cls": "TTM01_MusicGen",
+      "f_lat": 50.0,
+      "na_siatce": 0.060859933495521545,
+      "przesunieta": -0.009916323237121105
+    },
+    {
+      "cls": "TTM01_MusicGen",
+      "f_lat": 100.0,
+      "na_siatce": 0.06947638839483261,
+      "przesunieta": 0.05219560116529465
+    },
+    {
+      "cls": "TTM02_MusicLDM",
+      "f_lat": 21.533,
+      "na_siatce": 0.0005694166175089777,
+      "przesunieta": 0.000964938837569207
+    },
+    {
+      "cls": "TTM02_MusicLDM",
+      "f_lat": 50.0,
+      "na_siatce": 0.012201840057969093,
+      "przesunieta": -0.00027481987490318716
+    },
+    {
+      "cls": "TTM02_MusicLDM",
+      "f_lat": 100.0,
+      "na_siatce": 0.02400326356291771,
+      "przesunieta": 0.00033485592575743794
+    },
+    {
+      "cls": "TTM03_AudioLDM2",
+      "f_lat": 21.533,
+      "na_siatce": 0.0002037837984971702,
+      "przesunieta": 0.0014714841963723302
+    },
+    {
+      "cls": "TTM03_AudioLDM2",
+      "f_lat": 50.0,
+      "na_siatce": 0.023571088910102844,
+      "przesunieta": 8.236989742727019e-06
+    },
+    {
+      "cls": "TTM03_AudioLDM2",
+      "f_lat": 100.0,
+      "na_siatce": 0.048265982419252396,
+      "przesunieta": -0.0012610004050657153
+    },
+    {
+      "cls": "TTM04_StableAudio",
+      "f_lat": 21.533,
+      "na_siatce": 0.01238319557160139,
+      "przesunieta": -0.0004813946725334972
+    },
+    {
+      "cls": "TTM04_StableAudio",
+      "f_lat": 50.0,
+      "na_siatce": 0.0025920940097421408,
+      "przesunieta": 0.0027999472804367542
+    },
+    {
+      "cls": "TTM04_StableAudio",
+      "f_lat": 100.0,
+      "na_siatce": 0.002955281874164939,
+      "przesunieta": 0.0022268882021307945
+    },
+    {
+      "cls": "TTM05_Mustango",
+      "f_lat": 21.533,
+      "na_siatce": 0.0010967596899718046,
+      "przesunieta": 0.002652582945302129
+    },
+    {
+      "cls": "TTM05_Mustango",
+      "f_lat": 50.0,
+      "na_siatce": 0.03233815357089043,
+      "przesunieta": -0.0005232832627370954
+    },
+    {
+      "cls": "TTM05_Mustango",
+      "f_lat": 100.0,
+      "na_siatce": 0.06589993089437485,
+      "przesunieta": -0.0014100836124271154
+    }
+  ],
+  "run_manifest": {
+    "name": "fakeprint_peak_check",
+    "time": "2026-11-14 14:34",
+    "seed": 0,
+    "commit": "brak-git",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "K5": "zast\u0119pnik",
+      "K2": "kalkulator"
+    }
+  }
+}

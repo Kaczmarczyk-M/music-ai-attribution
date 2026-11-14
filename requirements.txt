@@ -1,0 +1,20 @@
+# Środowisko, w którym policzono results/osoba2 (Python 3.14, macOS arm64, torch na mps).
+numpy==2.5.4
+scipy==1.18.1
+pandas==3.1.1
+scikit-learn==1.9.1
+joblib==1.6.0
+matplotlib==3.11.2
+librosa==1.0.1
+soundfile==0.14.0
+tqdm==4.70.1
+torch==2.15.0
+torchaudio==2.11.1
+# D2 (SONICS SpecTTTra): fork z poprawką resamplingu; --no-deps, żeby nie zmieniał torch
+#   pip install --no-deps "git+https://github.com/PatrykJanSozanski/sonics@fix/resample-audio-to-config-rate"
+timm==1.0.31
+transformers==5.23.0
+huggingface_hub==2.4.0
+# notebook
+ipykernel==7.4.0
+# interwencje (kodeki): ffmpeg w systemie, np. brew install ffmpeg

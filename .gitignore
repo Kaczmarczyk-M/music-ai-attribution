@@ -1,0 +1,16 @@
+# dane (pobieranie: data/README.md)
+data/FakeMusicCaps/
+data/*.zip
+
+# duże cache (Drive: data/README.md)
+*.npy
+*.tmp.npy
+
+# klipy real z YouTube nie trafiają do repo
+results/osoba2/listening/real_*
+
+# środowisko i system
+.venv*/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store

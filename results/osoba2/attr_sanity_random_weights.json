@@ -1,0 +1,45 @@
+{
+  "result": {
+    "IG": {
+      "rho": [
+        0.1465511345723113,
+        0.08448636433261196,
+        0.2105518943948367
+      ],
+      "n": 60,
+      "passes": true
+    },
+    "GradCAM": {
+      "rho": [
+        -0.05325522408192647,
+        -0.14019800309403488,
+        0.03015624148945628
+      ],
+      "n": 60,
+      "passes": true
+    },
+    "Occlusion": {
+      "rho": [
+        0.05723279903878198,
+        0.03947974343136656,
+        0.07355281000722194
+      ],
+      "n": 60,
+      "passes": true
+    }
+  },
+  "run_manifest": {
+    "name": "attr_sanity_random_weights",
+    "time": "2026-11-14 15:24",
+    "seed": 0,
+    "commit": "brak-git",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "n_per_class": 10,
+      "threshold": 0.5,
+      "detector": "D1_cnn"
+    }
+  }
+}

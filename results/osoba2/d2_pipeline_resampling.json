@@ -1,0 +1,34 @@
+{
+  "result": [
+    {
+      "pipeline": "loader SONICS bez sample_rate (przed poprawk\u0105)",
+      "seconds": 1.8140589569160999,
+      "tone_hz": 362.8
+    },
+    {
+      "pipeline": "loader SONICS z sample_rate (poprawka)",
+      "seconds": 5.0,
+      "tone_hz": 1000.0
+    },
+    {
+      "pipeline": "D2.prepare (wrapper w notebooku)",
+      "seconds": 5.0,
+      "tone_hz": 1000.0
+    }
+  ],
+  "run_manifest": {
+    "name": "d2_pipeline_resampling",
+    "time": "2026-11-14 14:59",
+    "seed": 0,
+    "commit": "brak-git",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "url": "https://github.com/PatrykJanSozanski/sonics",
+      "branch": "fix/resample-audio-to-config-rate",
+      "commit": "27ab88a",
+      "ckpt": "awsaf49/sonics-spectttra-alpha-5s"
+    }
+  }
+}
