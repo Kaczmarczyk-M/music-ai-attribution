@@ -4,51 +4,51 @@
       {
         "cls": "real",
         "sr_native": 44100,
-        "p_batch": 0.0521845780313015,
-        "p_single": 0.05218459665775299,
-        "diff": 1.862645149230957e-08
+        "p_batch": 0.05218467116355896,
+        "p_single": 0.05218467116355896,
+        "diff": 0.0
       },
       {
         "cls": "real",
         "sr_native": 48000,
-        "p_batch": 0.03729616850614548,
-        "p_single": 0.03729618713259697,
+        "p_batch": 0.03729614242911339,
+        "p_single": 0.037296123802661896,
         "diff": 1.862645149230957e-08
       },
       {
         "cls": "TTM01_MusicGen",
         "sr_native": 16000,
-        "p_batch": 0.02824888750910759,
-        "p_single": 0.028248872607946396,
+        "p_batch": 0.02824900671839714,
+        "p_single": 0.028248991817235947,
         "diff": 1.4901161193847656e-08
       },
       {
         "cls": "TTM02_MusicLDM",
         "sr_native": 16000,
-        "p_batch": 0.7087276577949524,
-        "p_single": 0.7087276577949524,
+        "p_batch": 0.708728015422821,
+        "p_single": 0.708728015422821,
         "diff": 0.0
       },
       {
         "cls": "TTM03_AudioLDM2",
         "sr_native": 16000,
-        "p_batch": 0.02888830378651619,
-        "p_single": 0.028888266533613205,
-        "diff": 3.725290298461914e-08
+        "p_batch": 0.028888259083032608,
+        "p_single": 0.028888236731290817,
+        "diff": 2.2351741790771484e-08
       },
       {
         "cls": "TTM04_StableAudio",
         "sr_native": 16000,
-        "p_batch": 0.28426647186279297,
-        "p_single": 0.2842664420604706,
+        "p_batch": 0.28426626324653625,
+        "p_single": 0.28426623344421387,
         "diff": 2.9802322387695312e-08
       },
       {
         "cls": "TTM05_Mustango",
         "sr_native": 16000,
-        "p_batch": 0.025977134704589844,
-        "p_single": 0.025977134704589844,
-        "diff": 0.0
+        "p_batch": 0.02597714215517044,
+        "p_single": 0.025977130979299545,
+        "diff": 1.1175870895385742e-08
       }
     ],
     "batch_safe": true,
@@ -57,17 +57,17 @@
       31.25,
       148.4375
     ],
-    "f_lat_min_half": 10.75,
+    "f_lat_min_half": 10.7666015625,
     "in_mass_test": false
   },
   "run_manifest": {
     "name": "d2_checks",
-    "time": "2026-11-14 14:59",
+    "time": "2026-12-01 13:05",
     "seed": 0,
-    "commit": "brak-git",
+    "commit": "646b371",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
-    "python": "3.14.3",
+    "python": "3.14.5",
     "inputs": {
       "url": "https://github.com/PatrykJanSozanski/sonics",
       "branch": "fix/resample-audio-to-config-rate",

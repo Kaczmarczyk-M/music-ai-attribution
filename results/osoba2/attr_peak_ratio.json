@@ -97,6 +97,30 @@
       ]
     },
     {
+      "detector": "D0_logistic",
+      "method": "grad_x_input",
+      "grid": "TTM05_Mustango",
+      "clips": "TTM05_Mustango",
+      "n": 100,
+      "ratio": [
+        3.6121589756011963,
+        3.5000805443525316,
+        3.7357085411548616
+      ]
+    },
+    {
+      "detector": "D0_logistic",
+      "method": "grad_x_input",
+      "grid": "TTM05_Mustango",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        2.6300665485858916,
+        2.571153057694435,
+        2.6917724040746687
+      ]
+    },
+    {
       "detector": "D1_cnn",
       "method": "IG",
       "grid": "TTM01_MusicGen",
@@ -190,6 +214,30 @@
         0.999011316895485,
         0.9966200709193945,
         1.0011965011805295
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "IG",
+      "grid": "TTM05_Mustango",
+      "clips": "TTM05_Mustango",
+      "n": 100,
+      "ratio": [
+        0.91709816634655,
+        0.8999031772613526,
+        0.9328926456421615
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "IG",
+      "grid": "TTM05_Mustango",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        0.984462822675705,
+        0.9766797845065595,
+        0.9921758183836937
       ]
     },
     {
@@ -290,6 +338,30 @@
     },
     {
       "detector": "D1_cnn",
+      "method": "GradCAM",
+      "grid": "TTM05_Mustango",
+      "clips": "TTM05_Mustango",
+      "n": 100,
+      "ratio": [
+        1.0059022688865662,
+        1.0027907117456198,
+        1.0091563919484616
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "GradCAM",
+      "grid": "TTM05_Mustango",
+      "clips": "real",
+      "n": 100,
+      "ratio": [
+        1.008769506216049,
+        1.0061209529787303,
+        1.0111986918449403
+      ]
+    },
+    {
+      "detector": "D1_cnn",
       "method": "Occlusion",
       "grid": "TTM01_MusicGen",
       "clips": "TTM01_MusicGen",
@@ -383,16 +455,40 @@
         0.9941733172535896,
         1.030298162251711
       ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "Occlusion",
+      "grid": "TTM05_Mustango",
+      "clips": "TTM05_Mustango",
+      "n": 20,
+      "ratio": [
+        0.9134081900119781,
+        0.8449018333107233,
+        0.9868102641403674
+      ]
+    },
+    {
+      "detector": "D1_cnn",
+      "method": "Occlusion",
+      "grid": "TTM05_Mustango",
+      "clips": "real",
+      "n": 20,
+      "ratio": [
+        0.9285757631063462,
+        0.8806844785064459,
+        0.9781025667488574
+      ]
     }
   ],
   "run_manifest": {
     "name": "attr_peak_ratio",
-    "time": "2026-11-14 16:40",
+    "time": "2026-12-01 13:11",
     "seed": 0,
-    "commit": "brak-git",
+    "commit": "646b371",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
-    "python": "3.14.3",
+    "python": "3.14.5",
     "inputs": {
       "peaks": "K2 v0 (kalkulator f_lat)"
     }

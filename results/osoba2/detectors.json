@@ -1,8 +1,8 @@
 {
   "result": {
     "thresholds": {
-      "D0_logistic": 0.5480393171310425,
-      "D1_cnn": 0.33410215377807617,
+      "D0_logistic": 0.5480393,
+      "D1_cnn": 0.33410217,
       "D2_spectttra": 0.7593459784984589
     },
     "results": [
@@ -237,28 +237,28 @@
         "detector": "D0_logistic",
         "sr_native": 44100,
         "n": 234,
-        "mean_p": 0.04728859290480614,
+        "mean_p": 0.04728859221651713,
         "FPR_at_thr": 0.042735042735042736
       },
       {
         "detector": "D0_logistic",
         "sr_native": 48000,
         "n": 828,
-        "mean_p": 0.040638551115989685,
+        "mean_p": 0.040638548419132746,
         "FPR_at_thr": 0.03260869565217391
       },
       {
         "detector": "D1_cnn",
         "sr_native": 44100,
         "n": 234,
-        "mean_p": 0.043683167546987534,
+        "mean_p": 0.04368316629505642,
         "FPR_at_thr": 0.042735042735042736
       },
       {
         "detector": "D1_cnn",
         "sr_native": 48000,
         "n": 828,
-        "mean_p": 0.05619393661618233,
+        "mean_p": 0.05619393373625819,
         "FPR_at_thr": 0.06521739130434782
       },
       {
@@ -279,12 +279,12 @@
   },
   "run_manifest": {
     "name": "detectors",
-    "time": "2026-11-14 15:04",
+    "time": "2026-12-01 13:07",
     "seed": 0,
-    "commit": "brak-git",
+    "commit": "646b371",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
-    "python": "3.14.3",
+    "python": "3.14.5",
     "inputs": {
       "split": "K1 v0 (regu\u0142a hash)",
       "sonics": {
@@ -304,7 +304,7 @@
         "LR": 0.001,
         "SEED": 0
       },
-      "predictions": "results/osoba2/predictions.csv"
+      "predictions": "../results/osoba2/predictions.csv"
     }
   }
 }
