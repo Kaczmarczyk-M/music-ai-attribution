@@ -83,12 +83,12 @@
   ],
   "run_manifest": {
     "name": "d2_shift",
-    "time": "2026-11-14 16:15",
+    "time": "2026-12-01 13:21",
     "seed": 0,
-    "commit": "brak-git",
+    "commit": "646b371",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
-    "python": "3.14.3",
+    "python": "3.14.5",
     "inputs": {
       "url": "https://github.com/PatrykJanSozanski/sonics",
       "branch": "fix/resample-audio-to-config-rate",

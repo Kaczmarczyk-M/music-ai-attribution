@@ -40,7 +40,7 @@ Fakeprinty wszystkich klipów liczą się od zera kilka minut, a wymagają pełn
 
 | plik | rozmiar | sha256 | link |
 |---|---|---|---|
-| `X_fakeprint_nfft16384_win200_1000-7000.npy` | 773 MB | `afb5f75aa4cdc5716233464eec1be5f83eb71906d04964cea84e3bdbf7ec6bd0` | **TODO: link do Drive** |
+| `X_fakeprint_nfft16384_win200_1000-7000.npy` | 773 MB | `afb5f75aa4cdc5716233464eec1be5f83eb71906d04964cea84e3bdbf7ec6bd0` | https://drive.google.com/drive/folders/1BNRNqiZERgu4Ken1ZN8-EjK2XIgBshOO |
 
 Plik trzeba umieścić w `results/osoba2/`. Wiersze są w kolejności `x5.data.load_meta()` (bez `drop_copies`), czyli 32 989 klipów.
 
