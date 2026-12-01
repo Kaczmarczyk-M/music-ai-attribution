@@ -3,6 +3,7 @@
 Struktura danych: data/FakeMusicCaps/<klasa>/<caption_id>.wav (pobieranie: data/README.md).
 """
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -18,14 +19,25 @@ SR = 16_000            # FakeMusicCaps: 16 kHz mono; klipy real (YouTube, 44,1/4
 BAND = (1_000, 7_000)  # pasmo analizy fakeprintu [Fourier25 §4.3]
 
 # f_lat = f_out / ∏ stride; piki dekonwolucji leżą na wielokrotnościach f_lat.
-# 🟧 K2 (Osoba 1): wartości do weryfikacji; Mustango ≈ 100 Hz (rodzina AudioLDM), jeszcze niepotwierdzone.
-GENS = {
-    "TTM01_MusicGen":    dict(f_lat=50.0),           # Encodec 32 kHz, stride 640
-    "TTM02_MusicLDM":    dict(f_lat=100.0),          # HiFi-GAN 16 kHz, hop 160
-    "TTM03_AudioLDM2":   dict(f_lat=100.0),          # VAE + HiFi-GAN 16 kHz
-    "TTM04_StableAudio": dict(f_lat=44100 / 2048),   # VAE 44,1 kHz, ×2048 → 21,533 Hz
-    "TTM05_Mustango":    dict(f_lat=None),           # do ustalenia (K2)
-}
+# 🟧 K2 (Osoba 1): f_lat czytane z contracts/peaks/<gen>.json (pole f_lat_hz; źródła w polu source).
+GEN_NAMES = [
+    "TTM01_MusicGen",      # EnCodec 32 kHz, ×640 → 50 Hz
+    "TTM02_MusicLDM",      # HiFi-GAN 16 kHz, ×160 → 100 Hz
+    "TTM03_AudioLDM2",     # HiFi-GAN 16 kHz, ×160 → 100 Hz
+    "TTM04_StableAudio",   # VAE Oobleck 44,1 kHz, ×2048 → 21,533 Hz
+    "TTM05_Mustango",      # HiFi-GAN 16 kHz, ×160 → 100 Hz
+]
+
+
+def f_lat_from_contract(gen, contracts=CONTRACTS):
+    """K2: f_lat_hz z contracts/peaks/<gen>.json. Brak pliku to błąd: bez f_lat generator wypadłby z testów po cichu."""
+    path = contracts / "peaks" / f"{gen}.json"
+    if not path.exists():
+        raise FileNotFoundError(f"{path}: brak kontraktu K2 z f_lat_hz dla {gen}")
+    return float(json.loads(path.read_text())["f_lat_hz"])
+
+
+GENS = {g: dict(f_lat=f_lat_from_contract(g)) for g in GEN_NAMES}
 CLASSES = ["real"] + list(GENS)
 
 

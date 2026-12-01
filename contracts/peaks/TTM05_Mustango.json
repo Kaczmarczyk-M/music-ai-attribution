@@ -8,6 +8,10 @@
     {
       "what": "inferencja: latent → mel → vocoder → fala",
       "url": "https://github.com/AMAAI-Lab/mustango/blob/22348841584467cae584b0e7864327b379925e01/mustango.py#L201-L202"
+    },
+    {
+      "what": "FakeMusicCaps generuje z declare-lab/mustango",
+      "url": "https://github.com/polimi-ispl/FakeMusicCaps/blob/cd80fa3363c761f6b129c0a7a7a57257d75f11c5/data_generation/Mustango_FakeMusicCaps.py#L25"
     }
   ],
   "peaks": [
