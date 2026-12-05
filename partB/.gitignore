@@ -1,9 +1,9 @@
 .venv/
-data/raw/
-data/interim/
-data/processed/
-runs/
-third_party/
+/data/raw/
+/data/interim/
+/data/processed/
+/runs/
+/third_party/
 .pytest_cache/
 .ruff_cache/
 .coverage
