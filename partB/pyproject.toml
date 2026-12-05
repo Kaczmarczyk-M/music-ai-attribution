@@ -11,7 +11,6 @@ dependencies = [
     "symusic==0.6.0",
     "requests>=2.31",
     "tensorboard>=2.16",
-    "tqdm>=4.66",
 ]
 
 # Na Linuksie torch idzie z indeksu PyTorch z CUDA 13.4. Ten build zmierzyłem na RTX 5080:
