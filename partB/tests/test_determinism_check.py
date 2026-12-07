@@ -11,9 +11,17 @@ from partb.config import load_config
 from tests.helpers import write_tiny_config
 
 
-def _result(sha: str, logp: tuple[float, ...]) -> determinism_check.WorkerResult:
+def _result(
+    sha: str, logp: tuple[float, ...], sdpa_backend: str = "math", compile: bool = False
+) -> determinism_check.WorkerResult:
     return determinism_check.WorkerResult(
-        params_sha256=sha, model_sha256=sha, logp=logp, device="cpu", steps=4
+        params_sha256=sha,
+        model_sha256=sha,
+        logp=logp,
+        device="cpu",
+        steps=4,
+        sdpa_backend=sdpa_backend,
+        compile=compile,
     )
 
 
@@ -58,6 +66,7 @@ def test_worker_writes_result_files(tmp_path: Path) -> None:
     out = tmp_path / "worker"
     result = determinism_check.run_worker(determinism_check.CheckSettings(device="cpu", steps=3), out)
     assert result.steps == 3
+    assert (result.sdpa_backend, result.compile) == ("math", False)
     assert len(result.logp) == determinism_check.N_SEQUENCES
     assert determinism_check.read_worker_result(out) == result
     assert (
@@ -78,6 +87,19 @@ def test_report_identical_and_different() -> None:
     assert not logp_differ.identical
     assert logp_differ.max_abs_logp_diff == pytest.approx(0.5)
     assert "RÓŻNE" in determinism_check.format_report(logp_differ, determinism_check.CheckSettings())
+
+
+def test_report_shows_backend_and_compile_that_actually_ran() -> None:
+    cpu = determinism_check.CheckReport(_result("a" * 64, (-1.0,)), _result("a" * 64, (-1.0,)))
+    text = determinism_check.format_report(cpu, determinism_check.CheckSettings())
+    assert "backend SDPA math, compile False" in text
+    assert "z konfiguracji" not in text
+    cuda = determinism_check.CheckReport(
+        _result("a" * 64, (-1.0,), "flash", True), _result("a" * 64, (-1.0,), "flash", True)
+    )
+    assert "backend SDPA flash, compile True" in determinism_check.format_report(
+        cuda, determinism_check.CheckSettings(sdpa_backend="flash")
+    )
 
 
 def test_run_check_reports_spawn_failure(monkeypatch: pytest.MonkeyPatch) -> None:

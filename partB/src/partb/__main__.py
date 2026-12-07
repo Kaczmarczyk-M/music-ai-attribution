@@ -2,7 +2,8 @@
 
 download, prepare i stats idą do partb.data.cli.main. Moduł danych ładowany jest dopiero wtedy,
 więc te komendy nie importują torch. train, queue, check-determinism, logp i check-config obsługuje core.
-Przed pierwszym użyciem CUDA CLI ustawia CUBLAS_WORKSPACE_CONFIG=:4096:8, jeśli zmiennej nie ma.
+Przed pierwszym użyciem CUDA CLI ustawia CUBLAS_WORKSPACE_CONFIG=:4096:8 i TRITON_DEFAULT_FP_FUSION=1,
+jeśli zmiennych nie ma. Opcja -v działa przed komendą i po niej.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import importlib
 import logging
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from partb.config import SDPA_BACKENDS
@@ -32,7 +34,15 @@ def _positive_int(text: str) -> int:
     return value
 
 
+def _add_verbose(parser: argparse.ArgumentParser, default: object) -> None:
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", default=default, help="logi DEBUG i pełne ślady błędów"
+    )
+
+
 def _add_common(parser: argparse.ArgumentParser) -> None:
+    # SUPPRESS: bez -v po komendzie zostaje wartość ustawiona przed komendą.
+    _add_verbose(parser, argparse.SUPPRESS)
     parser.add_argument(
         "--config", type=Path, default=None, help="plik TOML, domyślnie configs/experiment.toml"
     )
@@ -58,10 +68,25 @@ def _add_train_parsers(commands: argparse._SubParsersAction) -> None:
 
 def _add_check_parser(commands: argparse._SubParsersAction) -> None:
     check = commands.add_parser("check-determinism", help="dwa krótkie treningi w osobnych procesach")
-    check.add_argument("--steps", type=_positive_int, default=DEFAULT_CHECK_STEPS)
-    check.add_argument("--real-model", action="store_true", help="architektura z experiment.toml")
-    check.add_argument("--sdpa-backend", choices=SDPA_BACKENDS, default=None)
-    check.add_argument("--compile", action=argparse.BooleanOptionalAction, default=None)
+    check.add_argument(
+        "--steps",
+        type=_positive_int,
+        default=DEFAULT_CHECK_STEPS,
+        help=f"liczba kroków każdego treningu, domyślnie {DEFAULT_CHECK_STEPS}",
+    )
+    check.add_argument("--real-model", action="store_true", help="architektura i batch z experiment.toml")
+    check.add_argument(
+        "--sdpa-backend",
+        choices=SDPA_BACKENDS,
+        default=None,
+        help="backend attention, domyślnie train.sdpa_backend z experiment.toml. Na CPU zawsze math",
+    )
+    check.add_argument(
+        "--compile",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="torch.compile, domyślnie train.compile z experiment.toml. Na CPU zawsze bez compile",
+    )
     check.add_argument("--worker-out", type=Path, default=None, help=argparse.SUPPRESS)
     _add_common(check)
     check.set_defaults(handler=_cmd_check)
@@ -74,7 +99,12 @@ def _add_logp_parser(commands: argparse._SubParsersAction) -> None:
     logp.add_argument(
         "--out", type=Path, default=None, help="domyślnie <przebieg>/logp_<12 znaków sha256 utworów>.npy"
     )
-    logp.add_argument("--batch-size", type=_positive_int, default=None)
+    logp.add_argument(
+        "--batch-size",
+        type=_positive_int,
+        default=None,
+        help="domyślnie eval.logp_batch_size. Inna wartość wymaga --out",
+    )
     _add_common(logp)
     logp.set_defaults(handler=_cmd_logp)
 
@@ -85,13 +115,14 @@ def _add_check_config_parser(commands: argparse._SubParsersAction) -> None:
     check.add_argument(
         "--config", type=Path, default=None, help="plik TOML, domyślnie configs/experiment.toml"
     )
+    _add_verbose(check, argparse.SUPPRESS)
     check.set_defaults(handler=_cmd_check_config)
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Parser argumentów CLI ze wszystkimi komendami części B."""
     parser = argparse.ArgumentParser(prog="python -m partb", description="X5 część B: dane, trening i log p.")
-    parser.add_argument("-v", "--verbose", action="store_true", help="logi DEBUG i pełne ślady błędów")
+    _add_verbose(parser, False)
     commands = parser.add_subparsers(dest="command", required=True, metavar="KOMENDA")
     for name in DATA_COMMANDS:
         commands.add_parser(name, help="przekazywane do partb.data.cli", add_help=False)
@@ -156,28 +187,51 @@ def _complete_run_dir(run: str) -> Path:
     return run_dir
 
 
+@dataclass(frozen=True)
+class LogpSettings:
+    batch_size: int
+    device: str
+
+
+def _logp_output(run_dir: Path, pieces: Path, used: LogpSettings, queue_batch_size: int) -> Path:
+    """Domyślny plik wyniku. Należy do kolejki, więc inny batch albo urządzenie niż w kolejce to błąd."""
+    from partb.fileio import file_sha256, read_json_object
+    from partb.logp_store import default_logp_path
+
+    run_device = read_json_object(run_dir / "manifest.json").get("device")
+    if used.batch_size != queue_batch_size or used.device != run_device:
+        raise ValueError(
+            f"batch {used.batch_size} i urządzenie {used.device} różnią się od ustawień kolejki: batch "
+            f"{queue_batch_size}, urządzenie przebiegu {run_device}. Domyślny plik log p należy "
+            "do kolejki. Podaj --out z inną ścieżką."
+        )
+    return default_logp_path(run_dir, file_sha256(pieces))
+
+
 def _cmd_logp(args: argparse.Namespace) -> int:
     import numpy as np
 
     from partb import paths
     from partb.config import load_config
     from partb.dataset import load_vocab
-    from partb.fileio import file_sha256
-    from partb.logp_store import compute_logp, default_logp_path
+    from partb.logp_store import compute_logp
     from partb.train import resolve_device
 
     cfg = load_config(args.config)
     run_dir = _complete_run_dir(args.run)
-    out = args.out if args.out is not None else default_logp_path(run_dir, file_sha256(args.pieces))
-    bos_id = load_vocab(paths.processed_dir() / "vocab.json").bos_id
+    device = resolve_device(args.device)
+    used = LogpSettings(args.batch_size or cfg.eval.logp_batch_size, str(device))
+    out = args.out or _logp_output(run_dir, args.pieces, used, cfg.eval.logp_batch_size)
+    vocab = load_vocab(paths.processed_dir() / "vocab.json")
     record = compute_logp(
         run_dir,
         cfg.model,
         args.pieces,
         out,
-        bos_id=bos_id,
-        batch_size=args.batch_size or cfg.eval.logp_batch_size,
-        device=resolve_device(args.device),
+        bos_id=vocab.bos_id,
+        pad_id=vocab.pad_id,
+        batch_size=used.batch_size,
+        device=device,
     )
     values = np.load(record.path, allow_pickle=False)
     print(f"log p {values.shape[0]} utworów, średnia {values.mean():.4f}, zapis: {out} i opis .json obok")
@@ -227,9 +281,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     command = _data_command(arguments)
     if command is not None:
         return _run_data_command(command, arguments)
-    from partb.determinism import ensure_cublas_workspace_env
+    from partb.determinism import ensure_cublas_workspace_env, ensure_triton_fp_fusion_env
 
     ensure_cublas_workspace_env()
+    ensure_triton_fp_fusion_env()
     args = build_parser().parse_args(arguments)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format=LOG_FORMAT)
     try:

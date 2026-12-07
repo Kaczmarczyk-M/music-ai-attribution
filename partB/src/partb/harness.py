@@ -7,6 +7,8 @@ Każdy przebieg z kolejki idzie w osobnym procesie python -m partb train --spec 
 Po awarii albo restarcie wystarczy uruchomić kolejkę ponownie. Gotowe przebiegi są pomijane, ale
 tylko gdy ich manifest zgadza się z bieżącym kodem, środowiskiem, konfiguracją i danymi.
 Kolejka z --pieces dba, żeby każdy przebieg miał ważny log p właśnie tych utworów.
+Dane i utwory sprawdza run_inputs, zanim powstanie katalog. Specyfikacja idzie bez zmian do train_run.
+Pełny ślad błędu przebiegu trafia do train.log, na konsolę idzie krótki komunikat.
 """
 
 from __future__ import annotations
@@ -28,11 +30,10 @@ from typing import Any
 
 from partb import paths
 from partb.code_hash import code_sha256
-from partb.config import MAX_SEED, Config, load_config, with_overrides
+from partb.config import MAX_SEED, Config, load_config
 from partb.dataset import load_processed
-from partb.evaluate import load_pieces
 from partb.fileio import file_sha256, read_json_object, sha256_json, write_json_atomic
-from partb.logp_store import compute_logp, default_logp_path, ensure_run_logp
+from partb.logp_store import ensure_run_logp
 from partb.manifest import (
     LogpOutput,
     RunConflictError,
@@ -42,9 +43,14 @@ from partb.manifest import (
     current_provenance,
     utc_now,
 )
-from partb.train import resolve_device, train
+from partb.run_inputs import check_pieces, require_processed
+from partb.train import train_run
 
 logger = logging.getLogger(__name__)
+# Ślady błędów tylko do train.log. Nie propaguje do konsoli.
+trace_logger = logging.getLogger(f"{__name__}.trace")
+trace_logger.propagate = False
+trace_logger.addHandler(logging.NullHandler())
 
 RUN_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 SPEC_KEYS = ("run_id", "seed", "removed", "tags")
@@ -208,27 +214,20 @@ def prepare_run_dir(run_dir: Path, spec: RunSpec) -> bool:
 def _file_logging(path: Path) -> Iterator[None]:
     handler = logging.FileHandler(path, encoding="utf-8")
     handler.setFormatter(logging.Formatter(LOG_FORMAT))
-    root = logging.getLogger()
-    root.addHandler(handler)
+    targets = (logging.getLogger(), trace_logger)
+    for target in targets:
+        target.addHandler(handler)
     try:
         yield
     finally:
-        root.removeHandler(handler)
+        for target in targets:
+            target.removeHandler(handler)
         handler.close()
 
 
-def _record_logp(run_dir: Path, cfg: Config, bos_id: int, pieces: Path, device: str) -> LogpOutput:
-    out = default_logp_path(run_dir, file_sha256(pieces))
-    record = compute_logp(
-        run_dir,
-        cfg.model,
-        pieces,
-        out,
-        bos_id=bos_id,
-        batch_size=cfg.eval.logp_batch_size,
-        device=resolve_device(device),
-    )
-    return LogpOutput(out, record.logp_sha256, Path(record.pieces_path), record.pieces_sha256)
+def _record_logp(run_dir: Path, cfg: Config, pieces: Path, device: str) -> LogpOutput:
+    record = ensure_run_logp(run_dir, cfg=cfg, pieces=pieces, device=device)
+    return LogpOutput(record.path, record.logp_sha256, Path(record.pieces_path), record.pieces_sha256)
 
 
 def _train_and_record(
@@ -236,9 +235,8 @@ def _train_and_record(
 ) -> dict[str, Any]:
     started, clock, code = utc_now(), time.monotonic(), code_sha256()
     data = load_processed(cfg.model.block_size)
-    run_cfg = with_overrides(cfg, train={"seed": spec.seed})
-    result = train(run_cfg, data, frozenset(spec.removed), run_dir, device=device)
-    logp = None if pieces is None else _record_logp(run_dir, cfg, data.vocab.bos_id, pieces, device)
+    result = train_run(cfg, data, seed=spec.seed, removed=spec.removed, run_dir=run_dir, device=device)
+    logp = None if pieces is None else _record_logp(run_dir, cfg, pieces, device)
     timing = RunTiming(started, utc_now(), time.monotonic() - clock)
     manifest = build_manifest(
         spec=spec.to_dict(),
@@ -261,22 +259,28 @@ def execute_run(
     """Wykonuje przebieg w <runs>/<run_id> i zwraca manifest.
 
     Gotowy przebieg zwraca bez treningu, jeśli jego pochodzenie zgadza się z bieżącym.
-    Inaczej RunConflictError.
+    Z pieces dolicza wtedy brakujący log p. Inne pochodzenie to RunConflictError.
+    Brak danych albo złe utwory przerywają pracę przed utworzeniem katalogu przebiegu.
     """
+    require_processed()
+    if pieces is not None:
+        check_pieces(pieces, cfg)
     run_dir = run_dir_for(spec)
     if not prepare_run_dir(run_dir, spec):
         check_provenance(run_dir, current_provenance(cfg, device))
-        logger.info("przebieg %s jest gotowy, pomijam", spec.run_id)
+        logger.info("przebieg %s jest gotowy, pomijam trening", spec.run_id)
+        if pieces is not None:
+            ensure_run_logp(run_dir, cfg=cfg, pieces=Path(pieces), device=device)
         return read_json_object(run_dir / "manifest.json")
-    if pieces is not None:
-        load_pieces(pieces)
     run_dir.mkdir(parents=True)
     write_json_atomic(run_dir / "spec.json", spec.to_dict())
     with _file_logging(run_dir / "train.log"):
         try:
             return _train_and_record(spec, cfg, run_dir, device, None if pieces is None else Path(pieces))
-        except Exception:
-            logger.exception("przebieg %s przerwany błędem", spec.run_id)
+        except Exception as err:
+            log_path = run_dir / "train.log"
+            logger.error("przebieg %s przerwany błędem: %s. Pełny ślad w %s", spec.run_id, err, log_path)
+            trace_logger.exception("ślad błędu przebiegu %s", spec.run_id)
             raise
 
 
@@ -366,8 +370,9 @@ def run_queue(
     """Wykonuje po kolei niegotowe przebiegi z pliku kolejki. Staje na pierwszym błędzie."""
     specs = load_queue(path)
     cfg = load_config(config_path)
+    require_processed()
     if pieces is not None:
-        load_pieces(pieces)
+        check_pieces(pieces, cfg)
     expected = current_provenance(cfg, device)
     logp = None if pieces is None else partial(ensure_run_logp, cfg=cfg, pieces=Path(pieces), device=device)
     run = runner or subprocess_runner(config_path=config_path, device=device, pieces=pieces)
@@ -380,7 +385,8 @@ def run_queue(
             except (RuntimeError, ValueError, OSError) as err:
                 logger.error("kolejka zatrzymana na %s: %s", spec.run_id, err)
                 message = (
-                    f"Kolejka zatrzymana na przebiegu {spec.run_id}: {err} Ponowne uruchomienie wznowi pracę."
+                    f"Kolejka zatrzymana na przebiegu {spec.run_id}: {str(err).rstrip().rstrip('.')}. "
+                    "Ponowne uruchomienie wznowi pracę."
                 )
                 return QueueReport(tuple(completed), tuple(skipped), spec.run_id, message)
             (completed if executed else skipped).append(spec.run_id)

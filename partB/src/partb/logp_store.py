@@ -4,6 +4,8 @@ Domyślny plik wyniku to <przebieg>/logp_<12 znaków sha256 utworów>.npy. Inne 
 inny plik i stary wynik nie udaje nowego. Obok leży opis .json z sha256 utworów, modelu i wyniku,
 rozmiarem batcha i urządzeniem. Opis powstaje po pliku .npy, oba zapisane atomowo.
 Wynik bez opisu albo z niezgodnym hashem jest nieważny. Analiza czyta log p tylko przez load_logp.
+load_logp przyjmuje tylko wynik z batchem eval.logp_batch_size i urządzeniem z manifestu przebiegu.
+Wtedy log p bazy i retreningów pochodzą z tych samych kerneli.
 """
 
 from __future__ import annotations
@@ -90,13 +92,23 @@ def compute_logp(
     out: Path,
     *,
     bos_id: int,
+    pad_id: int,
     batch_size: int,
     device: torch.device,
 ) -> LogpRecord:
     """Liczy log p utworów pod run_dir/model.pt, zapisuje out i opis obok. Zwraca opis."""
     pieces_sha256 = file_sha256(pieces)
     model_sha256 = file_sha256(Path(run_dir) / "model.pt")
-    logp_for_run(run_dir, model_cfg, pieces, out, bos_id=bos_id, batch_size=batch_size, device=device)
+    logp_for_run(
+        run_dir,
+        model_cfg,
+        pieces,
+        out,
+        bos_id=bos_id,
+        pad_id=pad_id,
+        batch_size=batch_size,
+        device=device,
+    )
     record = LogpRecord(
         path=Path(out),
         logp_sha256=file_sha256(out),
@@ -116,33 +128,42 @@ def ensure_logp(
     pieces: Path,
     *,
     bos_id: int,
+    pad_id: int,
     batch_size: int,
     device: torch.device,
 ) -> tuple[LogpRecord, bool]:
-    """Ważny wynik log p dla tych utworów i tego modelu. True, gdy trzeba go było policzyć teraz."""
+    """Ważny wynik log p dla tych utworów, modelu, batcha i urządzenia. True, gdy policzony teraz."""
     pieces_sha256 = file_sha256(pieces)
     out = default_logp_path(run_dir, pieces_sha256)
     record = read_record(out)
-    if record is not None and record.batch_size == batch_size:
+    if record is not None and (record.batch_size, record.device) == (batch_size, str(device)):
         model_sha256 = file_sha256(Path(run_dir) / "model.pt")
         problem = record_problem(record, pieces_sha256=pieces_sha256, model_sha256=model_sha256)
         if problem is None:
             return record, False
         logger.warning("%s: wynik log p nieważny, liczę od nowa: %s", out, problem)
     computed = compute_logp(
-        run_dir, model_cfg, pieces, out, bos_id=bos_id, batch_size=batch_size, device=device
+        run_dir,
+        model_cfg,
+        pieces,
+        out,
+        bos_id=bos_id,
+        pad_id=pad_id,
+        batch_size=batch_size,
+        device=device,
     )
     return computed, True
 
 
 def ensure_run_logp(run_dir: Path, *, cfg: Config, pieces: Path, device: str) -> LogpRecord:
-    """ensure_logp z bos_id z processed/vocab.json i batchem z cfg.eval. Tak liczy kolejka."""
-    bos_id = load_vocab(paths.processed_dir() / "vocab.json").bos_id
+    """ensure_logp z BOS i PAD z processed/vocab.json i batchem z cfg.eval. Tak liczy kolejka."""
+    vocab = load_vocab(paths.processed_dir() / "vocab.json")
     record, computed = ensure_logp(
         run_dir,
         cfg.model,
         pieces,
-        bos_id=bos_id,
+        bos_id=vocab.bos_id,
+        pad_id=vocab.pad_id,
         batch_size=cfg.eval.logp_batch_size,
         device=resolve_device(device),
     )
@@ -151,22 +172,37 @@ def ensure_run_logp(run_dir: Path, *, cfg: Config, pieces: Path, device: str) ->
     return record
 
 
+def _queue_settings_problem(record: LogpRecord, manifest: dict[str, Any]) -> str | None:
+    """Opis różnicy batcha albo urządzenia wyniku względem manifestu przebiegu. None, gdy zgodne."""
+    config = manifest.get("config")
+    eval_section = config.get("eval") if isinstance(config, dict) else None
+    batch_size = eval_section.get("logp_batch_size") if isinstance(eval_section, dict) else None
+    if record.batch_size != batch_size:
+        return f"batch_size {record.batch_size}, a eval.logp_batch_size przebiegu {batch_size}"
+    if record.device != manifest.get("device"):
+        return f"device {record.device}, a przebieg trenował na {manifest.get('device')}"
+    return None
+
+
 def load_logp(run_dir: Path, pieces: Path) -> np.ndarray:
     """log p utworów z pliku pieces pod modelem przebiegu, po sprawdzeniu wszystkich hashy.
 
-    Model musi mieć sha256 z manifest.json przebiegu. Inny plik utworów, inny model albo zmieniony
-    wynik kończy się ValueError, więc analiza nie odejmie log p różnych utworów.
+    Model musi mieć sha256 z manifest.json przebiegu. Inny plik utworów, inny model, zmieniony
+    wynik albo inny batch czy urządzenie niż w przebiegu kończy się ValueError. Analiza nie odejmie
+    więc log p różnych utworów ani wyników z różnych kerneli.
     """
     pieces_sha256 = file_sha256(pieces)
     out = default_logp_path(run_dir, pieces_sha256)
     record = read_record(out)
     if record is None:
         raise ValueError(f"{run_dir}: brak wyniku log p dla utworów {pieces} o sha256 {pieces_sha256}")
-    manifest_model = read_json_object(Path(run_dir) / "manifest.json").get("model_sha256")
+    manifest = read_json_object(Path(run_dir) / "manifest.json")
+    manifest_model = manifest.get("model_sha256")
     model_path = Path(run_dir) / "model.pt"
     if not isinstance(manifest_model, str) or file_sha256(model_path) != manifest_model:
         raise ValueError(f"{model_path}: model_sha256 pliku różni się od manifestu przebiegu")
     problem = record_problem(record, pieces_sha256=pieces_sha256, model_sha256=manifest_model)
+    problem = problem or _queue_settings_problem(record, manifest)
     if problem is not None:
         raise ValueError(f"{out}: {problem}")
     return np.load(out, allow_pickle=False)

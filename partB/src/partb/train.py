@@ -18,7 +18,7 @@ import hashlib
 import logging
 import math
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -29,7 +29,7 @@ from torch.nn import functional
 from torch.utils.tensorboard import SummaryWriter
 
 from partb import determinism
-from partb.config import Config, TrainConfig
+from partb.config import Config, TrainConfig, with_overrides
 from partb.dataset import ProcessedData, batch_order, blank_removed_windows, window_weights
 from partb.fileio import file_sha256, write_atomic_with
 from partb.model import GPT, state_sha256
@@ -313,10 +313,7 @@ def _run_epochs(loop: _Loop, val_windows: torch.Tensor) -> _History:
 
 
 def _save_model(model: GPT, path: Path) -> str:
-    """Zapisuje state_dict z CPU atomowo, żeby plik nie zależał od urządzenia. Zwraca hash parametrów.
-
-    Po awarii w trakcie zapisu model.pt nie istnieje albo jest kompletny.
-    """
+    """Zapisuje state_dict z CPU atomowo: model.pt jest kompletny albo go nie ma. Zwraca hash parametrów."""
     cpu_model = model.to("cpu")
     state = cpu_model.state_dict()
     write_atomic_with(path, lambda handle: torch.save(state, handle))
@@ -337,6 +334,7 @@ def train(
     dev = resolve_device(device)
     tcfg = effective_train_config(cfg.train, dev)
     determinism.require_cublas_workspace(dev.type, tcfg.deterministic)
+    determinism.require_triton_fp_fusion(dev.type, tcfg.deterministic)
     weights = window_weights(data.train.unit_ids, frozenset(removed))
     plan = plan_steps(data.train.n_windows, tcfg.batch_size, tcfg.epochs, max_steps)
     out_dir = Path(run_dir)
@@ -362,6 +360,13 @@ def train(
     finally:
         writer.close()
     return _finish(model, history, out_dir, dev, started, tcfg.grad_clip)
+
+
+def train_run(
+    cfg: Config, data: ProcessedData, run_dir: Path, *, seed: int, removed: Iterable[int], device: str
+) -> TrainResult:
+    """Przebieg kolejki: seed zastępuje train.seed. Tu, nie w harness, bo harness nie wchodzi do hasha."""
+    return train(with_overrides(cfg, train={"seed": seed}), data, frozenset(removed), run_dir, device=device)
 
 
 def _finish(

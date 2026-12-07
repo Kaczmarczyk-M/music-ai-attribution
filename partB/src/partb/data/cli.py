@@ -22,7 +22,7 @@ from partb.data.stats import format_table
 logger = logging.getLogger("partb.data")
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
-MEGABYTE = 1 << 20
+MEBIBYTE = 1 << 20
 
 
 def _positive_int(text: str) -> int:
@@ -73,11 +73,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def format_registry(assets: Sequence[registry.Asset]) -> str:
+    """Rejestr jako tabela tekstowa. Rozmiary w MiB, kolumny bez ucinania tekstu."""
+    widths = [max(len(getattr(asset, key)) for asset in assets) for key in ("name", "license", "needed_for")]
+    return "\n".join(
+        f"{asset.name:<{widths[0]}}  {asset.size_bytes / MEBIBYTE:>8.1f} MiB  "
+        f"{asset.license:<{widths[1]}}  {asset.needed_for:<{widths[2]}}  {asset.dest}"
+        for asset in assets
+    )
+
+
 def _cmd_download(args: argparse.Namespace) -> int:
     if args.list:
-        for asset in registry.ASSETS:
-            size = f"{asset.size_bytes / MEGABYTE:>10.1f} MB"
-            print(f"{asset.name:<40} {size}  {asset.license:<16.16}  {asset.needed_for:<12}  {asset.dest}")
+        print(format_registry(registry.ASSETS))
         return 0
     for path in download_all(tuple(args.only) if args.only else None):
         print(path)

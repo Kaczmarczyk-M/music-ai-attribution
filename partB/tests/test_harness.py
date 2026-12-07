@@ -1,6 +1,8 @@
 """Testy przebiegów, manifestu i kolejki z wznawianiem."""
 
+import io
 import json
+import logging
 from datetime import datetime
 from pathlib import Path
 
@@ -11,8 +13,9 @@ import torch
 from partb import harness, logp_store
 from partb import manifest as run_manifest
 from partb.code_hash import code_sha256
-from partb.config import Config, config_hash, load_config
+from partb.config import Config, config_hash, config_to_dict, load_config
 from partb.fileio import write_json_atomic
+from partb.train import resolve_device
 from tests.helpers import PartbEnv, SyntheticProcessed, sha256_of, write_tiny_config, write_tiny_model
 
 
@@ -32,10 +35,13 @@ def _fake_manifest(
 ) -> dict[str, object]:
     """Manifest z bieżącym pochodzeniem i hashem model.pt, który musi już leżeć w katalogu przebiegu."""
     run_dir = harness.paths.runs_dir() / spec.run_id
+    cfg = load_config(config_path)
     return {
         "run_id": spec.run_id,
         "spec_hash": spec.spec_hash(),
-        **harness.current_provenance(load_config(config_path), device),
+        **harness.current_provenance(cfg, device),
+        "device": str(resolve_device(device)),
+        "config": config_to_dict(cfg),
         "model_sha256": sha256_of(run_dir / "model.pt"),
         **extra,
     }
@@ -161,7 +167,9 @@ def test_remove_partial_refuses_unsafe_targets(partb_env: PartbEnv, tmp_path: Pa
     assert inside.exists() and outside.exists()
 
 
-def test_queue_resumes_with_one_complete_and_one_partial_run(partb_env: PartbEnv, tmp_path: Path) -> None:
+def test_queue_resumes_with_one_complete_and_one_partial_run(
+    processed: SyntheticProcessed, tmp_path: Path
+) -> None:
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     specs = [_spec("done"), _spec("partial", removed=(7,)), _spec("fresh", seed=1)]
     queue = _write_queue(tmp_path / "queue.json", specs)
@@ -189,7 +197,7 @@ def test_queue_resumes_with_one_complete_and_one_partial_run(partb_env: PartbEnv
     assert second.skipped == ("done", "partial", "fresh")
 
 
-def test_queue_stops_at_first_failure_and_resumes(partb_env: PartbEnv, tmp_path: Path) -> None:
+def test_queue_stops_at_first_failure_and_resumes(processed: SyntheticProcessed, tmp_path: Path) -> None:
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     specs = [_spec("a"), _spec("b"), _spec("c")]
     queue = _write_queue(tmp_path / "queue.json", specs)
@@ -199,6 +207,8 @@ def test_queue_stops_at_first_failure_and_resumes(partb_env: PartbEnv, tmp_path:
     assert report.failed == "b"
     assert report.completed == ("a",)
     assert "b" in report.message and "3" in report.message
+    assert "kodem 3. Log:" in report.message and ". Ponowne uruchomienie" in report.message
+    assert ".." not in report.message
     assert [call[0] for call in failing.calls] == ["a", "b"]
 
     fixed = FakeRunner(config_path)
@@ -208,7 +218,9 @@ def test_queue_stops_at_first_failure_and_resumes(partb_env: PartbEnv, tmp_path:
     assert resumed.skipped == ("a",)
 
 
-def test_runner_exit_zero_without_manifest_is_a_failure(partb_env: PartbEnv, tmp_path: Path) -> None:
+def test_runner_exit_zero_without_manifest_is_a_failure(
+    processed: SyntheticProcessed, tmp_path: Path
+) -> None:
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     queue = _write_queue(tmp_path / "queue.json", [_spec("a")])
     report = harness.run_queue(queue, config_path=config_path, runner=lambda spec, spec_file: 0)
@@ -216,7 +228,7 @@ def test_runner_exit_zero_without_manifest_is_a_failure(partb_env: PartbEnv, tmp
     assert "manifest" in report.message
 
 
-def test_queue_refuses_conflicting_or_foreign_runs(partb_env: PartbEnv, tmp_path: Path) -> None:
+def test_queue_refuses_conflicting_or_foreign_runs(processed: SyntheticProcessed, tmp_path: Path) -> None:
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     spec = _spec("a")
     run_dir = _complete(_spec("a", seed=5), config_path)
@@ -234,7 +246,7 @@ def test_queue_refuses_conflicting_or_foreign_runs(partb_env: PartbEnv, tmp_path
     assert "config_hash" in report_b.message
 
 
-def test_queue_lock_blocks_a_second_queue(partb_env: PartbEnv, tmp_path: Path) -> None:
+def test_queue_lock_blocks_a_second_queue(processed: SyntheticProcessed, tmp_path: Path) -> None:
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     queue = _write_queue(tmp_path / "queue.json", [_spec("a")])
     with harness.queue_lock(harness.paths.runs_dir()), pytest.raises(harness.QueueLockedError):
@@ -285,7 +297,7 @@ def test_execute_run_writes_spec_first_and_full_manifest_last(
     run_dir = harness.paths.runs_dir() / "r1"
     pieces_path = tmp_path / "gen.npy"
     np.save(pieces_path, processed.tokens["heldout"][:, :16])
-    real_train = harness.train
+    real_train = harness.train_run
     writes: list[str] = []
     real_write = harness.write_json_atomic
 
@@ -301,7 +313,7 @@ def test_execute_run_writes_spec_first_and_full_manifest_last(
             assert [p for p in run_dir.glob("logp_*.json")]
         real_write(path, obj)
 
-    monkeypatch.setattr(harness, "train", checking_train)
+    monkeypatch.setattr(harness, "train_run", checking_train)
     monkeypatch.setattr(harness, "write_json_atomic", recording_write)
     manifest = harness.execute_run(spec, cfg, device="cpu", pieces=pieces_path)
 
@@ -324,7 +336,7 @@ def test_execute_run_without_pieces_has_null_logp_and_skips_when_done(
     def must_not_train(*args: object, **kwargs: object) -> None:
         raise AssertionError("gotowy przebieg nie powinien trenować ponownie")
 
-    monkeypatch.setattr(harness, "train", must_not_train)
+    monkeypatch.setattr(harness, "train_run", must_not_train)
     assert harness.execute_run(spec, cfg, device="cpu") == first
 
 
@@ -341,14 +353,23 @@ def test_execute_run_replaces_partial_dir(processed: SyntheticProcessed, tmp_pat
 def test_failed_run_logs_traceback_and_stays_partial(
     processed: SyntheticProcessed, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Pełny ślad trafia do train.log. Na konsolę idzie krótki komunikat, ślad tylko z -v."""
     cfg = load_config(write_tiny_config(tmp_path / "tiny.toml"))
 
     def exploding_train(*args: object, **kwargs: object) -> None:
         raise RuntimeError("awaria w trakcie treningu")
 
-    monkeypatch.setattr(harness, "train", exploding_train)
-    with pytest.raises(RuntimeError, match="awaria"):
-        harness.execute_run(_spec("boom"), cfg, device="cpu")
+    monkeypatch.setattr(harness, "train_run", exploding_train)
+    console = io.StringIO()
+    handler = logging.StreamHandler(console)
+    logging.getLogger().addHandler(handler)
+    try:
+        with pytest.raises(RuntimeError, match="awaria"):
+            harness.execute_run(_spec("boom"), cfg, device="cpu")
+    finally:
+        logging.getLogger().removeHandler(handler)
+    assert "awaria w trakcie treningu" in console.getvalue()
+    assert "Traceback" not in console.getvalue()
     run_dir = harness.paths.runs_dir() / "boom"
     log_text = (run_dir / "train.log").read_text(encoding="utf-8")
     assert "Traceback" in log_text and "awaria w trakcie treningu" in log_text
@@ -393,7 +414,7 @@ def test_queue_runs_real_subprocess_with_tiny_config(processed: SyntheticProcess
     ],
 )
 def test_queue_refuses_finished_run_from_other_code_or_environment(
-    partb_env: PartbEnv, tmp_path: Path, key: str, value: str
+    processed: SyntheticProcessed, tmp_path: Path, key: str, value: str
 ) -> None:
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     spec = _spec("base")
@@ -405,7 +426,7 @@ def test_queue_refuses_finished_run_from_other_code_or_environment(
     assert key in report.message
 
 
-def test_queue_refuses_old_manifest_without_code_hash(partb_env: PartbEnv, tmp_path: Path) -> None:
+def test_queue_refuses_old_manifest_without_code_hash(processed: SyntheticProcessed, tmp_path: Path) -> None:
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     spec = _spec("base")
     run_dir = _complete(spec, config_path)
@@ -417,7 +438,7 @@ def test_queue_refuses_old_manifest_without_code_hash(partb_env: PartbEnv, tmp_p
     assert report.failed == "base" and "code_sha256" in report.message
 
 
-def test_queue_detects_code_edit_during_the_queue(partb_env: PartbEnv, tmp_path: Path) -> None:
+def test_queue_detects_code_edit_during_the_queue(processed: SyntheticProcessed, tmp_path: Path) -> None:
     """Przebieg wykonany już po zmianie kodu na dysku zatrzymuje kolejkę."""
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     queue = _write_queue(tmp_path / "q.json", [_spec("r1")])
@@ -440,7 +461,9 @@ def test_execute_run_checks_provenance_of_finished_run(
         harness.execute_run(_spec("base"), cfg, device="cpu")
 
 
-def test_damaged_model_makes_run_unfinished_and_queue_retrains(partb_env: PartbEnv, tmp_path: Path) -> None:
+def test_damaged_model_makes_run_unfinished_and_queue_retrains(
+    processed: SyntheticProcessed, tmp_path: Path
+) -> None:
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     spec = _spec("base")
     run_dir = _complete(spec, config_path)

@@ -144,6 +144,18 @@ def test_batch_order_and_schedule_do_not_depend_on_removed(tmp_path: Path) -> No
     assert plain.params_sha256 != masked.params_sha256
 
 
+def test_train_run_takes_seed_and_removed_from_the_spec(tmp_path: Path) -> None:
+    cfg = tiny_config()
+    data = _data(_tokens(seed=0))
+    removed = [TRAIN_IDS[5], TRAIN_IDS[1]]
+    got = train.train_run(cfg, data, seed=9, removed=removed, run_dir=tmp_path / "a", device="cpu")
+    expected = train.train(
+        with_overrides(cfg, train={"seed": 9}), data, frozenset(removed), tmp_path / "b", device="cpu"
+    )
+    assert got.params_sha256 == expected.params_sha256
+    assert got.batches_sha256 == expected.batches_sha256
+
+
 def test_same_seed_is_bitwise_reproducible_and_seeds_differ(tmp_path: Path) -> None:
     cfg = tiny_config()
     data = _data(_tokens(seed=5))

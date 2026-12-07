@@ -10,16 +10,22 @@ from partb import logp_store
 from partb.evaluate import logp_per_piece
 from partb.fileio import file_sha256, write_json_atomic
 from partb.model import load_gpt
-from tests.helpers import BOS_ID, tiny_config, write_tiny_model
+from tests.helpers import BOS_ID, PAD_ID, tiny_config, write_tiny_model
 
 CFG = tiny_config()
+QUEUE_BATCH = 2
+
+
+def _run_manifest(model_sha: str, device: str = "cpu", batch_size: int = QUEUE_BATCH) -> dict[str, object]:
+    """Pola manifestu przebiegu, które czyta load_logp."""
+    return {"model_sha256": model_sha, "device": device, "config": {"eval": {"logp_batch_size": batch_size}}}
 
 
 def _run_dir(tmp_path: Path, seed: int = 0) -> Path:
     run_dir = tmp_path / f"run{seed}"
     run_dir.mkdir()
     model_sha = write_tiny_model(run_dir / "model.pt", seed=seed)
-    write_json_atomic(run_dir / "manifest.json", {"model_sha256": model_sha})
+    write_json_atomic(run_dir / "manifest.json", _run_manifest(model_sha))
     return run_dir
 
 
@@ -29,9 +35,15 @@ def _pieces(path: Path, seed: int) -> Path:
     return path
 
 
-def _ensure(run_dir: Path, pieces: Path, batch_size: int = 2) -> tuple[logp_store.LogpRecord, bool]:
+def _ensure(run_dir: Path, pieces: Path, batch_size: int = QUEUE_BATCH) -> tuple[logp_store.LogpRecord, bool]:
     return logp_store.ensure_logp(
-        run_dir, CFG.model, pieces, bos_id=BOS_ID, batch_size=batch_size, device=torch.device("cpu")
+        run_dir,
+        CFG.model,
+        pieces,
+        bos_id=BOS_ID,
+        pad_id=PAD_ID,
+        batch_size=batch_size,
+        device=torch.device("cpu"),
     )
 
 
@@ -49,7 +61,7 @@ def test_ensure_logp_names_file_by_pieces_hash_and_writes_record(tmp_path: Path)
     assert record.batch_size == 2 and record.device == "cpu"
     model = load_gpt(run_dir / "model.pt", CFG.model, torch.device("cpu"))
     tokens = torch.from_numpy(np.load(pieces).astype(np.int64))
-    expected = logp_per_piece(model, tokens, BOS_ID, 2)
+    expected = logp_per_piece(model, tokens, BOS_ID, 2, pad_id=PAD_ID)
     np.testing.assert_array_equal(logp_store.load_logp(run_dir, pieces), expected)
 
 
@@ -77,6 +89,31 @@ def test_ensure_logp_recomputes_damaged_or_other_batch(tmp_path: Path) -> None:
     assert computed and other_batch.batch_size == 5
 
 
+def test_ensure_logp_recomputes_result_from_other_device(tmp_path: Path) -> None:
+    run_dir = _run_dir(tmp_path)
+    pieces = _pieces(tmp_path / "gen.npy", seed=1)
+    record, _ = _ensure(run_dir, pieces)
+    write_json_atomic(logp_store.record_path(record.path), {**record.to_dict(), "device": "cuda"})
+    fixed, computed = _ensure(run_dir, pieces)
+    assert computed and fixed.device == "cpu"
+
+
+@pytest.mark.parametrize(
+    ("manifest_fields", "message"),
+    [({"device": "cuda"}, "device"), ({"batch_size": 3}, "batch_size")],
+)
+def test_load_logp_requires_device_and_batch_of_the_run(
+    tmp_path: Path, manifest_fields: dict[str, object], message: str
+) -> None:
+    run_dir = _run_dir(tmp_path)
+    pieces = _pieces(tmp_path / "gen.npy", seed=1)
+    _ensure(run_dir, pieces)
+    model_sha = file_sha256(run_dir / "model.pt")
+    write_json_atomic(run_dir / "manifest.json", _run_manifest(model_sha, **manifest_fields))
+    with pytest.raises(ValueError, match=message):
+        logp_store.load_logp(run_dir, pieces)
+
+
 def test_different_pieces_get_separate_files(tmp_path: Path) -> None:
     run_dir = _run_dir(tmp_path)
     first = _pieces(tmp_path / "a.npy", seed=1)
@@ -97,7 +134,7 @@ def test_load_logp_rejects_missing_or_stale_results(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="logp_sha256"):
         logp_store.load_logp(run_dir, pieces)
     _ensure(run_dir, pieces)
-    write_json_atomic(run_dir / "manifest.json", {"model_sha256": "0" * 64})
+    write_json_atomic(run_dir / "manifest.json", _run_manifest("0" * 64))
     with pytest.raises(ValueError, match="model_sha256"):
         logp_store.load_logp(run_dir, pieces)
 
@@ -107,7 +144,14 @@ def test_explicit_output_gets_record_next_to_it(tmp_path: Path) -> None:
     pieces = _pieces(tmp_path / "gen.npy", seed=1)
     out = tmp_path / "custom.npy"
     record = logp_store.compute_logp(
-        run_dir, CFG.model, pieces, out, bos_id=BOS_ID, batch_size=1, device=torch.device("cpu")
+        run_dir,
+        CFG.model,
+        pieces,
+        out,
+        bos_id=BOS_ID,
+        pad_id=PAD_ID,
+        batch_size=1,
+        device=torch.device("cpu"),
     )
     assert record.path == out
     assert logp_store.read_record(out) == record

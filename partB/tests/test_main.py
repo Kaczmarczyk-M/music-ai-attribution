@@ -16,7 +16,7 @@ from partb.__main__ import build_parser, main
 from partb.config import load_config
 from partb.evaluate import logp_per_piece
 from partb.model import load_gpt
-from tests.helpers import BOS_ID, PartbEnv, SyntheticProcessed, sha256_of, write_tiny_config
+from tests.helpers import BOS_ID, PAD_ID, PartbEnv, SyntheticProcessed, sha256_of, write_tiny_config
 
 
 def _spec_file(path: Path, run_id: str, **fields: object) -> Path:
@@ -81,11 +81,41 @@ def test_parser_knows_all_commands() -> None:
 
 def test_main_sets_cublas_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("CUBLAS_WORKSPACE_CONFIG", raising=False)
+    monkeypatch.delenv("TRITON_DEFAULT_FP_FUSION", raising=False)
     with pytest.raises(SystemExit):
         main(["--help"])
     import os
 
     assert os.environ["CUBLAS_WORKSPACE_CONFIG"] == ":4096:8"
+    assert os.environ["TRITON_DEFAULT_FP_FUSION"] == "1"
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["train", "-v", "--spec", "s.json"],
+        ["queue", "-v", "q.json"],
+        ["queue", "q.json", "--verbose"],
+        ["check-determinism", "-v"],
+        ["logp", "-v", "--run", "base", "--pieces", "p.npy"],
+        ["check-config", "-v"],
+    ],
+)
+def test_verbose_flag_after_core_command(argv: list[str]) -> None:
+    assert build_parser().parse_args(argv).verbose is True
+
+
+def test_verbose_is_off_by_default_for_core_commands() -> None:
+    assert build_parser().parse_args(["queue", "q.json"]).verbose is False
+    assert build_parser().parse_args(["-v", "queue", "q.json"]).verbose is True
+
+
+def test_check_determinism_help_describes_every_option(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["check-determinism", "--help"])
+    out = capsys.readouterr().out
+    assert "domyślnie 30" in out
+    assert out.count("experiment.toml") >= 4
 
 
 def test_train_command_runs_and_then_skips(
@@ -112,7 +142,10 @@ def test_train_command_reports_errors(
 
 
 def test_queue_command(
-    partb_env: PartbEnv, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    processed: SyntheticProcessed,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     config = write_tiny_config(tmp_path / "tiny.toml")
     queue = tmp_path / "queue.json"
@@ -146,7 +179,9 @@ def test_logp_command(
     cfg = load_config(config)
     model = load_gpt(run_dir / "model.pt", cfg.model, torch.device("cpu"))
     heldout = torch.from_numpy(processed.tokens["heldout"][:, :16].astype(np.int64))
-    expected = logp_per_piece(model, heldout, bos_id=BOS_ID, batch_size=cfg.eval.logp_batch_size)
+    expected = logp_per_piece(
+        model, heldout, bos_id=BOS_ID, pad_id=PAD_ID, batch_size=cfg.eval.logp_batch_size
+    )
     np.testing.assert_array_equal(values, expected)
     out = tmp_path / "custom.npy"
     argv = ["logp", "--run", str(run_dir), "--pieces", str(pieces), "--out", str(out), "--batch-size", "1"]
@@ -158,6 +193,52 @@ def test_logp_command(
     printed = capsys.readouterr().out
     assert f"log p {len(values)} utworów" in printed
     assert str(out) in printed
+
+
+def test_logp_command_keeps_default_file_for_queue_settings(
+    processed: SyntheticProcessed, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Inny batch bez --out nie nadpisuje domyślnego logp_<hash>.npy, który czyta kolejka."""
+    config = write_tiny_config(tmp_path / "tiny.toml")
+    common = ["--config", str(config), "--device", "cpu"]
+    assert main(["train", "--spec", str(_spec_file(tmp_path / "s.json", "lpb")), *common]) == 0
+    pieces = tmp_path / "gen.npy"
+    np.save(pieces, processed.tokens["heldout"][:, :16])
+    assert main(["logp", "--run", "lpb", "--pieces", str(pieces), "--batch-size", "1", *common]) == 1
+    assert "--out" in capsys.readouterr().err
+    assert not list((harness.paths.runs_dir() / "lpb").glob("logp_*.npy"))
+
+
+def test_train_command_with_pieces_on_finished_run_writes_logp(
+    processed: SyntheticProcessed, tmp_path: Path
+) -> None:
+    config = write_tiny_config(tmp_path / "tiny.toml")
+    common = ["--config", str(config), "--device", "cpu"]
+    spec = str(_spec_file(tmp_path / "s.json", "done"))
+    assert main(["train", "--spec", spec, *common]) == 0
+    pieces = tmp_path / "gen.npy"
+    np.save(pieces, processed.tokens["heldout"][:, :16])
+    assert main(["train", "--spec", spec, "--pieces", str(pieces), *common]) == 0
+    values = logp_store.load_logp(harness.paths.runs_dir() / "done", pieces)
+    assert values.shape == (processed.tokens["heldout"].shape[0],)
+
+
+@pytest.mark.parametrize("command", ["train", "queue"])
+def test_training_before_prepare_gives_short_error(
+    partb_env: PartbEnv, tmp_path: Path, capsys: pytest.CaptureFixture[str], command: str
+) -> None:
+    config = write_tiny_config(tmp_path / "tiny.toml")
+    if command == "train":
+        argv = ["train", "--spec", str(_spec_file(tmp_path / "s.json", "early"))]
+    else:
+        queue = tmp_path / "q.json"
+        queue.write_text(json.dumps([{"run_id": "early", "seed": 0}]), encoding="utf-8")
+        argv = ["queue", str(queue)]
+    assert main([*argv, "--config", str(config), "--device", "cpu"]) == 1
+    captured = capsys.readouterr()
+    assert "make prepare" in captured.err + captured.out
+    assert "Traceback" not in captured.err + captured.out
+    assert not (harness.paths.runs_dir() / "early").exists()
 
 
 def test_logp_command_refuses_model_that_differs_from_manifest(
@@ -195,8 +276,8 @@ def test_check_determinism_exits_1_when_runs_differ(
 ) -> None:
     results = iter(
         [
-            determinism_check.WorkerResult("a" * 64, "a" * 64, (-1.0,), "cpu", 2),
-            determinism_check.WorkerResult("b" * 64, "b" * 64, (-1.5,), "cpu", 2),
+            determinism_check.WorkerResult("a" * 64, "a" * 64, (-1.0,), "cpu", 2, "math", False),
+            determinism_check.WorkerResult("b" * 64, "b" * 64, (-1.5,), "cpu", 2, "math", False),
         ]
     )
     monkeypatch.setattr(determinism_check, "spawn_worker", lambda settings, out_dir: next(results))

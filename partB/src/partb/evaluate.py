@@ -3,6 +3,8 @@
 log p utworu to suma log-prawdopodobieństw jego L tokenów przy kontekście od BOS. Liczone w fp32,
 w trybie eval, bez gradientu, jednym przejściem na utwór. Sumowanie idzie w float64.
 Domyślny backend SDPA to math, bo flash nie obsługuje fp32.
+Utwór nie może zawierać BOS ani PAD. BOS dokleja ta funkcja, a utwór z własnym BOS dałby log p
+przesuniętych tokenów zamiast wielkości z kontraktu.
 """
 
 from __future__ import annotations
@@ -33,17 +35,33 @@ def load_pieces(path: Path) -> torch.Tensor:
     return torch.from_numpy(array.astype(np.int64))
 
 
-def _validate(model: GPT, pieces: torch.Tensor, bos_id: int, batch_size: int) -> None:
+def validate_pieces(
+    pieces: torch.Tensor, *, vocab_size: int, bos_id: int, pad_id: int, max_length: int
+) -> None:
+    """Utwory [N, L] z tokenami słownika, bez BOS i PAD, L najwyżej max_length. Inaczej ValueError."""
     if pieces.ndim != 2 or pieces.shape[1] == 0:
         raise ValueError(f"utwory muszą mieć kształt [N, L] z L > 0, jest {tuple(pieces.shape)}")
     if pieces.is_floating_point() or pieces.is_complex():
         raise ValueError(f"utwory muszą być liczbami całkowitymi, jest {pieces.dtype}")
-    if pieces.shape[1] > model.block_size:
-        raise ValueError(f"długość utworu {pieces.shape[1]} przekracza block_size={model.block_size}")
-    if pieces.numel() and (int(pieces.min()) < 0 or int(pieces.max()) >= model.vocab_size):
-        raise ValueError(f"tokeny utworów spoza słownika o rozmiarze {model.vocab_size}")
+    if pieces.shape[1] > max_length:
+        raise ValueError(f"długość utworu {pieces.shape[1]} przekracza block_size={max_length}")
+    if pieces.numel() and (int(pieces.min()) < 0 or int(pieces.max()) >= vocab_size):
+        raise ValueError(f"tokeny utworów spoza słownika o rozmiarze {vocab_size}")
+    for name, token in (("BOS", bos_id), ("PAD", pad_id)):
+        rows = torch.nonzero((pieces == token).any(dim=1)).flatten().tolist()
+        if rows:
+            raise ValueError(
+                f"utwory {rows[:5]} zawierają token {name}={token}. Utwory zapisuj bez BOS i PAD, "
+                "BOS dokleja obliczenie log p"
+            )
+
+
+def _validate(model: GPT, pieces: torch.Tensor, bos_id: int, pad_id: int, batch_size: int) -> None:
     if not 0 <= bos_id < model.vocab_size:
         raise ValueError(f"bos_id={bos_id} spoza słownika o rozmiarze {model.vocab_size}")
+    validate_pieces(
+        pieces, vocab_size=model.vocab_size, bos_id=bos_id, pad_id=pad_id, max_length=model.block_size
+    )
     if batch_size < 1:
         raise ValueError(f"batch_size musi być dodatnie, jest {batch_size}")
     if next(model.parameters()).dtype != torch.float32:
@@ -63,10 +81,16 @@ def _chunk_logp(model: GPT, chunk: torch.Tensor, bos_id: int, sdpa_backend: str)
 
 @torch.no_grad()
 def logp_per_piece(
-    model: GPT, pieces: torch.Tensor, bos_id: int, batch_size: int, *, sdpa_backend: str = "math"
+    model: GPT,
+    pieces: torch.Tensor,
+    bos_id: int,
+    batch_size: int,
+    *,
+    pad_id: int,
+    sdpa_backend: str = "math",
 ) -> np.ndarray:
     """log p każdego utworu jako float64 [N]. Tryb modelu wraca do stanu sprzed wywołania."""
-    _validate(model, pieces, bos_id, batch_size)
+    _validate(model, pieces, bos_id, pad_id, batch_size)
     was_training = model.training
     model.eval()
     try:
@@ -86,6 +110,7 @@ def logp_for_run(
     out_path: Path,
     *,
     bos_id: int,
+    pad_id: int,
     batch_size: int,
     device: torch.device,
 ) -> np.ndarray:
@@ -93,7 +118,7 @@ def logp_for_run(
     if Path(out_path).suffix != ".npy":
         raise ValueError(f"{out_path}: plik wyniku musi mieć rozszerzenie .npy")
     model = load_gpt(Path(run_dir) / "model.pt", model_cfg, device)
-    values = logp_per_piece(model, load_pieces(pieces_path), bos_id, batch_size)
+    values = logp_per_piece(model, load_pieces(pieces_path), bos_id, batch_size, pad_id=pad_id)
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     save_npy_atomic(out_path, values)
     logger.info("log p %d utworów zapisane w %s", values.shape[0], out_path)

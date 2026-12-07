@@ -25,6 +25,10 @@ def test_download_list(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["download", "--list"]) == 0
     out = capsys.readouterr().out
     assert "lakh_clean_midi" in out and "CC BY 4.0" in out
+    lines = {line.split()[0]: line for line in out.splitlines() if line.strip()}
+    assert "223.4 MiB" in lines["lakh_clean_midi"]
+    assert " MB " not in out
+    assert "CC BY-NC-SA 4.0" in lines["dattri_generated_music"]
 
 
 def test_download_only_passes_names(

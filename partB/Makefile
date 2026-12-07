@@ -13,7 +13,7 @@ PIECES ?=
 PIECES_ARG := $(if $(PIECES),--pieces $(PIECES),)
 
 .DEFAULT_GOAL := help
-.PHONY: help setup test cov lint format check-config download prepare stats check-determinism \
+.PHONY: help setup test test-gpu cov lint format check-config download prepare stats check-determinism \
 	train-base queue train logp
 
 help: ## lista celów
@@ -22,11 +22,14 @@ help: ## lista celów
 setup: ## venv zgodny z uv.lock
 	$(UV) sync --locked
 
-test: ## testy na CPU
-	$(RUN) pytest $(ARGS)
+test: ## testy na CPU, bez testów z markerem gpu
+	$(RUN) pytest -m "not gpu" $(ARGS)
 
-cov: ## testy z pokryciem pakietu partb
-	$(RUN) pytest --cov=partb --cov-report=term-missing $(ARGS)
+test-gpu: ## testy CUDA. Na wspólnej karcie: flock ~/code/siwy/scratch/gpu.lock make test-gpu
+	$(RUN) pytest -m gpu $(ARGS)
+
+cov: ## testy z pokryciem pakietu partb, bez testów z markerem gpu
+	$(RUN) pytest -m "not gpu" --cov=partb --cov-report=term-missing $(ARGS)
 
 lint: ## ruff check, ruff format --check i sprawdzenie plików w configs
 	$(RUN) ruff check src tests

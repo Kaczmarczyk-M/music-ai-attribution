@@ -4,6 +4,7 @@ Każdy proces trenuje model na danych syntetycznych z ustalonego ziarna i liczy 
 16 ustalonych sekwencji. Wynik jest poprawny tylko przy identycznym sha256 parametrów
 i zerowej różnicy log p. Domyślnie model jest mały i trening trwa sekundy na CPU.
 Opcja real_model bierze architekturę i batch z experiment.toml.
+Raport podaje backend SDPA i compile, z którymi trening naprawdę szedł. Na CPU to zawsze math bez compile.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from partb.dataset import ProcessedData, synthetic_data
 from partb.evaluate import logp_per_piece
 from partb.fileio import read_json_object, save_npy_atomic, write_json_atomic
 from partb.model import load_gpt
-from partb.train import resolve_device, train
+from partb.train import effective_train_config, resolve_device, train
 
 TINY_MODEL = MappingProxyType(
     {"d_model": 64, "n_layer": 2, "n_head": 4, "block_size": 64, "dropout": 0.0, "tie_embeddings": True}
@@ -57,6 +58,8 @@ class WorkerResult:
     logp: tuple[float, ...]
     device: str
     steps: int
+    sdpa_backend: str
+    compile: bool
 
 
 @dataclass(frozen=True)
@@ -123,9 +126,15 @@ def run_worker(settings: CheckSettings, out_dir: Path) -> WorkerResult:
     data = check_data(cfg, vocab_size)
     removed = frozenset({data.train.row_unit_ids[0]})
     result = train(cfg, data, removed, out_dir, device=settings.device, max_steps=settings.steps)
-    model = load_gpt(result.model_path, cfg.model, resolve_device(settings.device))
+    device = resolve_device(settings.device)
+    used = effective_train_config(cfg.train, device)
+    model = load_gpt(result.model_path, cfg.model, device)
     logp = logp_per_piece(
-        model, check_sequences(cfg, vocab_size), data.vocab.bos_id, cfg.eval.logp_batch_size
+        model,
+        check_sequences(cfg, vocab_size),
+        data.vocab.bos_id,
+        cfg.eval.logp_batch_size,
+        pad_id=data.vocab.pad_id,
     )
     save_npy_atomic(out_dir / "logp.npy", logp)
     summary = {
@@ -133,6 +142,8 @@ def run_worker(settings: CheckSettings, out_dir: Path) -> WorkerResult:
         "model_sha256": result.model_sha256,
         "device": result.device,
         "steps": result.steps,
+        "sdpa_backend": used.sdpa_backend,
+        "compile": used.compile,
     }
     write_json_atomic(out_dir / "result.json", summary)
     return read_worker_result(out_dir)
@@ -148,6 +159,8 @@ def read_worker_result(out_dir: Path) -> WorkerResult:
         logp=tuple(float(value) for value in logp),
         device=str(summary["device"]),
         steps=int(summary["steps"]),
+        sdpa_backend=str(summary["sdpa_backend"]),
+        compile=bool(summary["compile"]),
     )
 
 
@@ -186,13 +199,11 @@ def format_report(report: CheckReport, settings: CheckSettings) -> str:
     """Tekst raportu ze sprawdzenia determinizmu do wypisania w CLI."""
     verdict = "IDENTYCZNE" if report.identical else "RÓŻNE"
     model = "z experiment.toml" if settings.real_model else "mały"
-    backend = settings.sdpa_backend or "z konfiguracji"
-    compiled = "z konfiguracji" if settings.compile is None else str(settings.compile)
     return "\n".join(
         [
             f"check-determinism: {verdict}",
             f"urządzenie {report.first.device}, kroki {report.first.steps}, model {model}",
-            f"backend SDPA {backend}, compile {compiled}",
+            f"backend SDPA {report.first.sdpa_backend}, compile {report.first.compile}",
             f"sha256 parametrów: {report.first.params_sha256[:16]} i {report.second.params_sha256[:16]}",
             f"max różnica log p na {len(report.first.logp)} sekwencjach: {report.max_abs_logp_diff:.3e}",
         ]

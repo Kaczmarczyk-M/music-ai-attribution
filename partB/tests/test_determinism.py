@@ -52,7 +52,7 @@ def test_require_cublas_workspace_wrong_value_raises(monkeypatch: pytest.MonkeyP
 
 @pytest.mark.parametrize(
     ("device_type", "deterministic", "value"),
-    [("cpu", True, None), ("cuda", False, None), ("cuda", True, ":4096:8"), ("cuda", True, ":16:8")],
+    [("cpu", True, None), ("cuda", False, None), ("cuda", True, ":4096:8"), ("cpu", True, ":16:8")],
 )
 def test_require_cublas_workspace_ok(
     monkeypatch: pytest.MonkeyPatch, device_type: str, deterministic: bool, value: str | None
@@ -62,6 +62,52 @@ def test_require_cublas_workspace_ok(
     else:
         monkeypatch.setenv(determinism.CUBLAS_ENV, value)
     determinism.require_cublas_workspace(device_type, deterministic)
+
+
+def test_require_cublas_workspace_refuses_small_workspace_on_cuda(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tylko :4096:8. Inny rozmiar przestrzeni roboczej może zmienić wybór algorytmów cuBLAS."""
+    monkeypatch.setenv(determinism.CUBLAS_ENV, ":16:8")
+    with pytest.raises(RuntimeError, match=":16:8"):
+        determinism.require_cublas_workspace("cuda", deterministic=True)
+
+
+def test_ensure_triton_fp_fusion_env_sets_default_only_when_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(determinism.TRITON_FP_FUSION_ENV, raising=False)
+    assert determinism.ensure_triton_fp_fusion_env() == "1"
+    assert os.environ[determinism.TRITON_FP_FUSION_ENV] == "1"
+    monkeypatch.setenv(determinism.TRITON_FP_FUSION_ENV, "0")
+    assert determinism.ensure_triton_fp_fusion_env() == "0"
+
+
+@pytest.mark.parametrize(
+    ("device_type", "deterministic", "value", "ok"),
+    [
+        ("cuda", True, None, True),
+        ("cuda", True, "1", True),
+        ("cuda", True, "0", False),
+        ("cuda", False, "0", True),
+        ("cpu", True, "0", True),
+    ],
+)
+def test_require_triton_fp_fusion(
+    monkeypatch: pytest.MonkeyPatch, device_type: str, deterministic: bool, value: str | None, ok: bool
+) -> None:
+    if value is None:
+        monkeypatch.delenv(determinism.TRITON_FP_FUSION_ENV, raising=False)
+    else:
+        monkeypatch.setenv(determinism.TRITON_FP_FUSION_ENV, value)
+    if ok:
+        determinism.require_triton_fp_fusion(device_type, deterministic)
+    else:
+        with pytest.raises(RuntimeError, match="TRITON_DEFAULT_FP_FUSION"):
+            determinism.require_triton_fp_fusion(device_type, deterministic)
+
+
+def test_configure_sets_triton_fp_fusion_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Trening spoza CLI, np. pytest albo własny skrypt, też nie dostaje ostrzeżenia Tritona."""
+    monkeypatch.delenv(determinism.TRITON_FP_FUSION_ENV, raising=False)
+    determinism.configure(0, deterministic=True)
+    assert os.environ[determinism.TRITON_FP_FUSION_ENV] == "1"
 
 
 def test_ensure_cublas_env_sets_default_only_when_missing(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -106,8 +152,10 @@ def test_sdpa_context_math_matches_manual_attention() -> None:
 
 def test_settings_snapshot_describes_current_state(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(determinism.CUBLAS_ENV, ":4096:8")
+    monkeypatch.setenv(determinism.TRITON_FP_FUSION_ENV, "1")
     determinism.configure(0, deterministic=True)
     snapshot = determinism.settings()
+    assert snapshot["triton_default_fp_fusion"] == "1"
     assert snapshot["deterministic_algorithms"] is True
     assert snapshot["cudnn_deterministic"] is True
     assert snapshot["cudnn_benchmark"] is False

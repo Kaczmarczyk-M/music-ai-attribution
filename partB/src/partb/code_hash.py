@@ -4,6 +4,8 @@ Hash obejmuje moduły z TRAINING_MODULES. Liczy się z drzewa składni bez docst
 docstring albo formatowanie go nie zmieniają. Każda zmiana kodu go zmienia. Moduł partb importowany
 przez te moduły musi być w TRAINING_MODULES albo w NUMERIC_FREE_MODULES. Pilnuje tego test.
 harness nie wchodzi do hasha, bo jego zmiany w obsłudze kolejki i log p nie ruszają treningu.
+Dlatego ziarno i usunięte utwory przebiegu ustala train.train_run.
+harness przekazuje specyfikację bez zmian.
 """
 
 from __future__ import annotations
