@@ -164,6 +164,7 @@ make ngram
 flock ~/code/siwy/scratch/gpu.lock make gradcos ARGS="--device cuda"
 flock ~/code/siwy/scratch/gpu.lock make clamp3 ARGS="--device cuda"
 make audit
+make collapse
 make queues-top20
 flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/random.json PIECES=data/interim/generated.npy
 flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/top20.json PIECES=data/interim/generated.npy
@@ -304,6 +305,11 @@ Metody:
 - `make audit`, CPU, po trzech metodach. Zapisuje `results/b1/audit.json`: udział skopiowanych źródeł
   z B3 w top-20 każdej metody i w zbiorach R1..R20 na tych samych utworach, huby każdej metody
   i średnią część wspólną list dwóch metod.
+- `make collapse`, CPU, po czterech macierzach. Zapisuje `results/b1/collapse.json`: diagnostykę
+  zapaści z [ARIA26, arXiv 2605.16181] dla gradcos, graddot, clamp3 i ngram, sha256 każdego
+  `scores.npy` i jego kształt. Macierz S^seg to `scores.npy` po transpozycji: wiersze to 1000 utworów
+  train, kolumny to 30 zapytań. Przed liczeniem moduł sprawdza kształt i to, czy wyniki z `top20.json`
+  leżą w tych samych komórkach `scores.npy`.
 
 Stan z 7.12.2026 dla 30 utworów: średni cosinus top-1 wynosi 0,088 dla gradcos, 0,664 dla clamp3,
 a mediana top-1 dla ngram to 0,027. W kontroli gradcos i graddot własny utwór jest pierwszy w 30 z 30
@@ -316,6 +322,25 @@ clamp3 biorą się więc po części z różnicy długości: embedding train to 
 Retreningi clamp3 usuwają w dużej części ten sam zbiór, więc jego 30 wyników nie jest niezależnych.
 Audyt: żaden z 30 ocenianych utworów nie ma skopiowanego źródła, więc udział skopiowanych w top-20
 każdej metody i w R1..R20 wynosi 0.
+
+Definicje w `collapse.json` idą za rozdziałem 3.2 ARIA i kodem autorów. kappa to średnia wartość
+bezwzględna korelacji Pearsona między kolumnami S^seg, bez przekątnej. r_i to sigma_i^2 podzielone
+przez sumę kwadratów wartości osobliwych. SVD liczę na surowej macierzy, bez centrowania. ARIA nie pisze
+tego wprost, ale tak liczy kod autorów. r2:5 to suma r2..r5 bez r1, bo tylko ta wersja zgadza się
+z tabelą 1 ARIA. p to średni udział energii kolumny niesiony przez jej średnią. To nie jest p-wartość.
+ARIA nie ma progu zapaści. Jedyna liczba to r1 >= 0,5 z legendy rysunku 1, opisana jako dominacja jednej
+składowej. Pole `collapsed` to dokładnie ten próg. Obok jest `r1_centered`, czyli r1 po odjęciu średniej
+każdej kolumny. Tego pola nie ma w ARIA. Top-20 nie zależy od przesunięcia kolumny, więc to pole
+pokazuje, ile z r1 zostaje bez samego przesunięcia.
+
+Stan z 7.12.2026: gradcos ma kappa 0,118, r1 0,140, r2:5 0,311 i p 0,071. graddot ma 0,119, 0,151,
+0,324 i 0,071. To prawie te same kappa i r1 co GradCos i GradDot w tabeli 1 ARIA dla MusicTransformer
+na MAESTRO: kappa 0,123 i 0,129, r1 0,137 i 0,147. clamp3 ma r1 0,985, p 0,967 i kappa 0,527. Prawie
+cała energia to stały cosinus w kolumnie. Po centrowaniu r1 dalej wynosi 0,592, a pierwsza oś ma ten sam
+znak w 29 z 30 zapytań. To jedna oś po stronie train, wspólna dla zapytań, zgodna z hubami clamp3. ngram
+ma r1 0,938, p 0,433 i kappa 0,279, po centrowaniu r1 0,931. Tu r1 bierze się ze skali: jedna z 30
+kolumn niesie 67% energii po centrowaniu, a r_i zależy od skali kolumn. Flaga `collapsed` wychodzi
+dla clamp3 i ngram, dla gradcos i graddot nie.
 
 ### krok 19: verdict
 
@@ -478,6 +503,7 @@ Pełna lista z opisami: `make help`. Dodatkowe argumenty CLI podaje się przez `
 - `make gate`: bramka efektu i powtórzenie bazy, wynik w `results/gate/effect.json`.
 - `make ngram`, `make gradcos`, `make clamp3`: metody B1, wynik w `results/b1/<metoda>/`.
 - `make audit`: skopiowane źródła w top-20 i huby list, wynik w `results/b1/audit.json`.
+- `make collapse`: kappa, r1, r2:5 i p z ARIA dla czterech macierzy B1, wynik w `results/b1/collapse.json`.
 - `make verdict`: krok 19, wynik w `results/b2/verdict.json`.
 - `make b0-prepare`, `make b0-run`, `make b0-report`: B0 w `tools/b0`, wynik w `results/b0/b0.json`.
 - `make test-tools`: testy `tools/clamp3` i `tools/b0`, każde we własnym venv.
