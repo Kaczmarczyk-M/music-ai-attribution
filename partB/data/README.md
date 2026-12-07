@@ -1,6 +1,7 @@
-# dane części B
+# Dane części B
 
-Tu leżą dane części B. Kod przetwarzania jest w `src/partb/data/`, ustawienia w `configs/data.toml`.
+Tu leżą dane części B. Instalacja i kolejność pracy są w [README.md](../README.md) części B.
+Kod przetwarzania jest w `src/partb/data/`, ustawienia w `configs/data.toml`.
 Zmienna `PARTB_DATA_DIR` przenosi cały katalog danych w inne miejsce, na przykład na większy dysk.
 W repozytorium jest tylko ten plik. Katalogi niżej są w `.gitignore`.
 
@@ -15,7 +16,7 @@ W repozytorium jest tylko ten plik. Katalogi niżej są w `.gitignore`.
 Wszystkie polecenia uruchamia się z katalogu `partB/`.
 
 ```sh
-uv sync
+uv sync --locked
 uv run python -m partb download --list
 uv run python -m partb download --only lakh_clean_midi
 uv run python -m partb stats
@@ -31,7 +32,9 @@ uv run python -m partb download --only lakh_clean_midi
 uv run python -m partb prepare --workers 8
 ```
 
-- `download` bez `--only` pobiera cały rejestr, razem 8,8 GB. Do prepare wystarczy `lakh_clean_midi`, 223 MB.
+- `download` bez `--only` pobiera cały rejestr, razem 8 835 387 304 bajty. `du -sh data/raw` pokazuje 8,3G.
+  Do prepare wystarczy `lakh_clean_midi`, 234 283 029 bajtów. `download --list` podaje rozmiary w MiB,
+  więc ten plik ma tam 223,4 MiB.
   Plik, który już jest i ma dobre sha256, zostaje bez zmian. Przerwane pobieranie wznawia się z pliku
   `.part` przez nagłówek HTTP Range. Plik o złym rozmiarze albo złym sha256 nie trafia do `raw/`.
   Adresy w rejestrze muszą zaczynać się od https://, także po przekierowaniach. Wyjątek ma tylko
@@ -161,8 +164,9 @@ Grupy z reprezentantem są posortowane po numerze grupy. Ich kolejność wyznacz
 prepare idzie po tej kolejności i pomija grupę, której utwór jest bliskim duplikatem grupy już wybranej.
 Pierwsze `n_train` wybranych grup trafia do train, następne `n_val` do val, następne `n_heldout` do heldout.
 Domyślnie to 1000, 100 i 400. Reszta grup zostaje poza zbiorem. Tokenizuje się tylko tyle grup,
-ile potrzeba do zebrania 1500 utworów. Bez bliskich duplikatów podział jest taki sam jak bez tej reguły. Każda grupa jest w najwyżej jednym
-podziale, więc pliki z tymi samymi nutami nie trafiają jednocześnie do train i heldout.
+ile potrzeba do zebrania 1500 utworów. Bez bliskich duplikatów podział jest taki sam jak bez tej reguły.
+Każda grupa jest w najwyżej jednym podziale, więc pliki z tymi samymi nutami nie trafiają jednocześnie
+do train i heldout.
 
 ## pliki w processed/
 
@@ -189,11 +193,15 @@ z sha256 w manifeście, zanim go użyje.
 - `interim/` wolno usunąć w każdej chwili. prepare odtworzy go z `raw/`. Pliki z interim przed użyciem
   są porównywane z sumami ze znacznika rozpakowania.
 - `processed/` po prepare się nie zmienia. Pliki mają prawa 0444, a ich sha256 są w manifeście.
+  Wyjątek to `stats.json`. Każdy `stats` zapisuje go od nowa i nie ma go w manifeście.
   Przebieg treningowy zapisuje sha256 manifestu danych, na których się uczył. Nowy zbiór, na przykład
   z innym E, robi się w osobnym katalogu przez `PARTB_DATA_DIR`. `prepare --force` nadpisuje dane
   w miejscu i zmienia sha256 manifestu, więc stare przebiegi przestają pasować do danych.
-- To samo archiwum, ta sama konfiguracja i te same wersje bibliotek dają te same bajty w `processed/`.
-  Różni się tylko data utworzenia w manifeście. Dwa niezależne przebiegi z 2026-12-04 dały identyczne pliki.
+- To samo archiwum, ta sama konfiguracja i te same wersje bibliotek dają te same pliki danych
+  w `processed/`, z tymi samymi sha256. Dwa niezależne przebiegi z 2026-12-04 dały identyczne pliki.
+  W `manifest.json` różnią się `created_utc` oraz `git.commit` i `git.dirty`, gdy klony są w innym stanie.
+  sha256 samego manifestu różni się więc między klonami. Przebieg zapisuje właśnie ten hash, dlatego
+  przebiegi z danymi przygotowanymi w innym klonie nie mieszają się z Twoimi.
 
 ## przebieg na pełnym archiwum
 
