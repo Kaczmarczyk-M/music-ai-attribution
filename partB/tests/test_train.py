@@ -283,7 +283,7 @@ def test_grad_norm_is_logged_per_step_and_clipping_is_counted(tmp_path: Path) ->
 
     data = _data(_tokens(seed=11))
     run_dir = tmp_path / "run"
-    result = train.train(tiny_config(epochs=2), data, frozenset(), run_dir, device="cpu")
+    result = train.train(tiny_config(epochs=2, grad_clip=1.0), data, frozenset(), run_dir, device="cpu")
     accumulator = EventAccumulator(str(run_dir / "tb"))
     accumulator.Reload()
     norms = [event.value for event in accumulator.Scalars("train/grad_norm")]

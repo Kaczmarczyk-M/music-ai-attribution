@@ -275,10 +275,13 @@ Retrening ma powtórzyć przebieg bazowy co do bitu, poza usuniętymi utworami. 
 - `train.deterministic = true` włącza `torch.use_deterministic_algorithms`, wyłącza TF32
   i cudnn.benchmark. Przy `compile = true` Inductor dostaje flagi `deterministic`
   i `fallback_random`. Z nimi torch.compile z flash SDPA daje te same bity w osobnych procesach.
-- `train.grad_clip = 1.0` przycina gradient, gdy jego norma przekracza 1. Norma zależy też od okien
-  usuniętych utworów. W krokach z przycięciem wkład pozostałych utworów różni się więc od bazy.
-  Zdarza się to głównie w pierwszej epoce. Liczba przyciętych kroków jest w manifeście w polu
-  `grad_clip.clipped_steps`. W raporcie porównaj ją między bazą a retreningami.
+- `train.grad_clip = 0` wyłącza przycinanie gradientu. Z progiem 1,0 przycinany był co dwudziesty krok,
+  prawie tylko w pierwszej epoce, a próg sprawiał, że usunięte utwory zmieniały skalę kroku. Bez progu
+  trening jest stabilny i ma niższy val loss. AdamW nadal dzieli każdy krok przez średnią kwadratów
+  całego gradientu, więc wkład pozostałych utworów nie jest dokładnie taki jak w bazie. Tak samo
+  działa każdy retrening bez części danych.
+- `train.epochs = 20` wynika z próby na prawdziwych danych. Przy 10 epokach val loss jeszcze spadał,
+  przy 30 i 40 model się przeucza. Jeden trening trwa około minuty na RTX 5080.
 - Manifest przebiegu zapisuje hash konfiguracji, danych i kodu treningu, wersję torch i CUDA
   oraz nazwę karty. Kolejka nie pominie gotowego przebiegu z innym stanem. Staje z komunikatem,
   które pole się różni. Przebiegi z Maca i z serwera nie mieszają się.

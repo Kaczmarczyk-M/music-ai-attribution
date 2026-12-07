@@ -18,14 +18,14 @@ def test_shipped_toml_matches_experiment_design() -> None:
     )
     assert cfg.train == config.TrainConfig(
         seed=0,
-        epochs=10,
+        epochs=20,
         batch_size=16,
         lr=1e-3,
         min_lr=1e-4,
         warmup_steps=100,
         weight_decay=0.1,
         betas=(0.9, 0.95),
-        grad_clip=1.0,
+        grad_clip=0.0,
         precision="bf16",
         compile=True,
         sdpa_backend="flash",
