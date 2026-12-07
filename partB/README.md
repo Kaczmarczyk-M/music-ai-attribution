@@ -331,16 +331,30 @@ z tabelą 1 ARIA. p to średni udział energii kolumny niesiony przez jej średn
 ARIA nie ma progu zapaści. Jedyna liczba to r1 >= 0,5 z legendy rysunku 1, opisana jako dominacja jednej
 składowej. Pole `collapsed` to dokładnie ten próg. Obok jest `r1_centered`, czyli r1 po odjęciu średniej
 każdej kolumny. Tego pola nie ma w ARIA. Top-20 nie zależy od przesunięcia kolumny, więc to pole
-pokazuje, ile z r1 zostaje bez samego przesunięcia.
+pokazuje, ile z r1 zostaje bez samego przesunięcia. r_i zależy też od skali kolumn, więc jest jeszcze
+`r1_standardized`, r1 po sprowadzeniu każdej kolumny do średniej 0 i odchylenia 1. `v1_sign_share` to
+udział zapytań, w których pierwsza oś macierzy wycentrowanej ma znak większości. kappa bierze wartość
+bezwzględną korelacji, więc sama nie mówi, czy zapytania przesuwa ta sama oś. Mówi to dopiero znak.
 
 Stan z 7.12.2026: gradcos ma kappa 0,118, r1 0,140, r2:5 0,311 i p 0,071. graddot ma 0,119, 0,151,
-0,324 i 0,071. To prawie te same kappa i r1 co GradCos i GradDot w tabeli 1 ARIA dla MusicTransformer
-na MAESTRO: kappa 0,123 i 0,129, r1 0,137 i 0,147. clamp3 ma r1 0,985, p 0,967 i kappa 0,527. Prawie
-cała energia to stały cosinus w kolumnie. Po centrowaniu r1 dalej wynosi 0,592, a pierwsza oś ma ten sam
-znak w 29 z 30 zapytań. To jedna oś po stronie train, wspólna dla zapytań, zgodna z hubami clamp3. ngram
-ma r1 0,938, p 0,433 i kappa 0,279, po centrowaniu r1 0,931. Tu r1 bierze się ze skali: jedna z 30
-kolumn niesie 67% energii po centrowaniu, a r_i zależy od skali kolumn. Flaga `collapsed` wychodzi
-dla clamp3 i ngram, dla gradcos i graddot nie.
+0,324 i 0,071. Liczbowo to prawie kappa i r1 GradCos i GradDot z tabeli 1 ARIA dla MusicTransformer
+na MAESTRO: kappa 0,123 i 0,129, r1 0,137 i 0,147. Dno szumu zależy jednak od kształtu macierzy.
+Dla macierzy iid 1000 x 30 r1 wynosi ok. 0,045 i kappa 0,026, dla 5000 x 178 z ARIA 0,008 i 0,011.
+Zgodność liczb nie znaczy więc tej samej odległości od szumu. Pierwsza oś gradcos i graddot ma znak
+większości tylko w 16 z 30 zapytań.
+
+clamp3 ma r1 0,985, p 0,967 i kappa 0,527. Prawie cała energia to stały cosinus w kolumnie. Po centrowaniu
+r1 wynosi 0,592, po standaryzacji 0,572, a pierwsza oś ma ten sam znak w 29 z 30 zapytań. To jedna oś
+po stronie train, wspólna dla zapytań, zgodna z hubami clamp3. ngram ma r1 0,938, p 0,433 i kappa 0,279,
+po centrowaniu r1 0,931. Tu r1 bierze się ze skali: kolumna utworu 73 niesie 67% energii po centrowaniu.
+Po standaryzacji r1 ngram spada do 0,382, a znak pierwszej osi zgadza się w 25 z 30 zapytań. Flaga
+`collapsed` wychodzi dla clamp3 i ngram, dla gradcos i graddot nie.
+
+Decyzja dla B2. clamp3 wypada z rankingu metod, zgodnie z regułą z planu: metoda zapadnięta wypada
+niezależnie od testu top-20. Przekracza 0,5 w r1 surowym, po centrowaniu i po standaryzacji, a jego
+pierwsza oś jest wspólna dla 29 z 30 zapytań. ngram zostaje w rankingu z adnotacją. Jego flaga
+pochodzi ze skali jednej kolumny, a po standaryzacji r1 jest poniżej 0,5. Wyniki clamp3 z retreningów
+raportuję dalej jako opis, bez miejsca w rankingu.
 
 ### krok 19: verdict
 
@@ -378,7 +392,31 @@ samo jak losowy. Metoda z hubami albo z utworami o dużej normie gradientu może
 i wygrać w `raw` na wielu utworach bez atrybucji. Spadek swoisty to wychwytuje. Jego odchylenie po
 6 R ma medianę 22,4 nata, prawie tyle samo co spadek surowy, więc kontrola nie zabiera mocy testu.
 
-Stan z 7.12.2026: przebiegów top-20 jeszcze nie ma, więc `results/b2/verdict.json` nie istnieje.
+Wynik z 7.12.2026, 30 utworów, 20 losowych, k = 2,351, `provisional` false. Wariant `raw`: na 26 z 30
+utworów żadna metoda nie wygrywa, udział 0,867, przedział bootstrapu 0,667 do 0,967. Warunek obalający
+wymaga 0,9, więc formalnie nie zachodzi, ale 0,9 leży w przedziale. Wygrane: gradcos na utworach 72 i 11,
+ngram na 11, 7 i 88, clamp3 nigdzie. Wariant `specific`: 25 z 30 bez zwycięzcy, wygrane gradcos na 72,
+clamp3 na 9 i 86, ngram na 11 i 88. Utwory 72, 11 i 88 wygrywają w obu wariantach.
+
+Średnia nadwyżka spadku nad losowymi w `raw`: gradcos 10,9 nata, przedział od -0,4 do 22,0, ngram 8,0,
+od -2,1 do 18,3, clamp3 -3,2, od -14,3 do 8,1. Wspólny spadek po usunięciu 20 utworów to ok. 313 natów
+na utwór, 0,31 nata na token, więc nadwyżka gradcos to ok. 3,5% tego spadku. Wszystkie przedziały
+obejmują zero i żadna para metod się nie różni. Kolejność po średniej to gradcos, ngram, clamp3 w obu
+wariantach. clamp3 wypada z rankingu przez zapaść, opis przy `collapse.json`, więc zostaje para gradcos
+i ngram bez rozstrzygnięcia: różnica 3,0 nata, przedział od -11,6 do 16,9.
+
+Ile wygranych daje sam przypadek. Test ma poziom 0,05/3 na metodę, więc przy 3 niezależnych metodach
+utwór ma zwycięzcę z prawdopodobieństwem 0,049. Na 30 utworach to średnio 1,5 utworu. P(co najmniej
+4) wynosi 0,058, P(co najmniej 5) 0,015. Korelacja nadwyżek między metodami na utworach jest bliska
+zera, od -0,10 do 0,07, więc prawie tego nie zmienia. Kalibrację reguły sprawdziłem na samych
+przebiegach losowych: każdy R_j przeciw pozostałym 19 wygrywa w 9 z 600 testów `raw`, 0,015, przy
+nominalnym 1/60. W `raw` 4 utwory ze zwycięzcą to wynik na granicy przypadku. Wygrane rozkładają się
+na różne utwory i różne metody, a off-target poza utworem przekracza k tylko raz, gradcos na utworze 1.
+
+B3 flaguje 2 ze 100 wygenerowanych utworów, 64 i 96. Żaden nie jest wśród 30 ocenianych, więc podział
+`by_copy_flag` ma 0 utworów z flagą. Werdykt przeliczyłem drugi raz osobnym skryptem numpy, bez kodu
+`verdict`: z, nadwyżki i wygrane zgadzają się co do bitu, listy usuniętych w manifestach są równe
+`top20.json`, a sha256 modeli i log p zgadzają się z manifestami we wszystkich 113 przebiegach.
 
 ### B0: kontrola kodu gradientów
 
