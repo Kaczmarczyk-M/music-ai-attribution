@@ -65,13 +65,11 @@ make prepare
 make check-determinism ARGS="--device cuda --real-model"
 make train-base
 make generate
-make queue QUEUE=configs/runs/random.json PIECES=data/interim/generated.npy
 make logp RUN_ID=base PIECES=data/interim/generated.npy
 ```
 
-Plik `configs/runs/random.json` nie istnieje w repozytorium. Utwórz go przed ostatnim poleceniem,
-format jest niżej. Na wspólnym serwerze GPU polecenia z treningiem opakuj we wspólną blokadę,
-opis w części Problemy.
+Dalsze kroki, czyli B3, bramka, B1, B0 i retreningi, są w części Eksperyment. Na wspólnym serwerze
+GPU polecenia z treningiem opakuj we wspólną blokadę, opis w części Problemy.
 
 1. `download` pobiera archiwum Lakh MIDI `clean_midi` do `data/raw/` i sprawdza sha256.
    Bez `--only` pobiera cały rejestr, razem z plikami dla innych etapów projektu.
@@ -89,8 +87,9 @@ opis w części Problemy.
    Bez `PIECES` tylko trenuje.
 6. `generate` losuje utwory eksperymentu z modelu przebiegu `base`, opis w części Generowanie utworów.
    Wynik trafia do `data/interim/generated.npy`. Dopiero z nim liczy się log p bazy i retreningów.
-7. `queue` wykonuje listę retreningów z pliku JSON. Kolejkę wolno przerwać i uruchomić ponownie.
-   Gotowe przebiegi są pomijane, przerwane trenują się od nowa.
+7. `logp` liczy log p utworów pod gotowym przebiegiem. Retreningi idą przez `queue`, która wykonuje
+   listę przebiegów z pliku JSON. Kolejkę wolno przerwać i uruchomić ponownie. Gotowe przebiegi
+   są pomijane, przerwane trenują się od nowa.
 
 `PIECES` to plik `.npy` z utworami do log p: liczby całkowite o kształcie `[N, L]`.
 `L` musi być równe `experiment.gen_length`, czyli 1024. Utwory nie mogą zawierać tokenów BOS ani PAD,
@@ -135,6 +134,9 @@ Plik kolejki to lista specyfikacji. `run_id` jest nazwą katalogu przebiegu, `se
 ]
 ```
 
+Kolejki eksperymentu nie pisze się ręcznie. Robią je `make queues-baseline` i `make queues-top20`,
+opis w części Eksperyment.
+
 Przed długą kolejką sprawdź plik: `uv run python -m partb check-config configs/runs/random.json`.
 Bez argumentów `check-config` sprawdza `configs/experiment.toml` i wszystkie `configs/runs/*.json`.
 
@@ -145,10 +147,252 @@ Jeden przebieg bez kolejki: `make train SPEC=spec.json`, gdzie `spec.json` to je
 w formacie jak wyżej. Gotowego przebiegu `train` nie trenuje drugi raz. Z `PIECES` dolicza tylko
 brakujący log p.
 
+## Eksperyment
+
+Po `make generate` eksperyment idzie w kolejności z kroków 14-19 planu. Każdy cel make woła
+`uv run python -m partb <komenda>`. Opcje modułu przechodzą bez zmian przez `ARGS="..."`,
+a `uv run python -m partb <komenda> --help` je wypisuje. Polecenia z GPU opakuj w blokadę
+`flock ~/code/siwy/scratch/gpu.lock`. Na serwerze najpierw `export PATH=$HOME/.local/bin:$PATH`.
+
+```sh
+make pieces
+make b3
+make queues-baseline
+flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/gate.json PIECES=data/interim/generated.npy
+flock ~/code/siwy/scratch/gpu.lock make gate ARGS="--device cuda"
+make ngram
+flock ~/code/siwy/scratch/gpu.lock make gradcos ARGS="--device cuda"
+flock ~/code/siwy/scratch/gpu.lock make clamp3 ARGS="--device cuda"
+make audit
+make queues-top20
+flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/random.json PIECES=data/interim/generated.npy
+flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/top20.json PIECES=data/interim/generated.npy
+make verdict
+```
+
+Czasy z RTX 5080 dla pełnych danych: `pieces`, `b3` z `ARGS="--workers 16"`, `ngram` i `audit` po kilka
+sekund na CPU, `gradcos` 30 s, `clamp3` 146 s z diagnostyką okien, 65 s z `--no-windows`, jeden
+retrening 62-66 s. Kolejka `random.json` pomija R1..R6
+wytrenowane w bramce, bo specyfikacje są identyczne.
+
+### wybrane utwory
+
+`make pieces` losuje 30 ze 100 wygenerowanych utworów: `default_rng(20261204).permutation(100)[:30]`.
+Ziarno to `experiment.bootstrap_seed` z `configs/experiment.toml`. Wynik to `results/b1/pieces.json`:
+
+```json
+{"seed": 20261204, "source": "data/interim/generated.npy", "source_sha256": "8042d1d5...", "indices": [43, 63, 12]}
+```
+
+`indices` ma 30 pozycji i jest kolejnością oceny. Ten plik commituję przed B1. Drugie `make pieces`
+z tymi samymi utworami nic nie zmienia. Inne `generated.npy` daje błąd zamiast nadpisania.
+
+Metody B1, `queues top20`, `audit` i `verdict` czytają ten plik przez `load_verified_selection`.
+Brak pliku kończy je błędem. `source_sha256` musi być sha256 `generated.npy`, a `indices` muszą być
+pierwszymi pozycjami permutacji z zapisanym ziarnem. Ziarno wyboru to to samo
+`experiment.bootstrap_seed`, którego używa bootstrap w `verdict`. Osobnego pola w konfiguracji nie
+dodaję, bo zmiana `experiment.toml` unieważnia gotowe przebiegi. Bootstrap bierze więc osobny strumień:
+pierwsze dziecko `SeedSequence(20261204)`, niezależne od strumienia `default_rng(20261204)` z wyboru.
+
+### B3: flaga kopii
+
+`make b3` sprawdza, czy model kopiuje fragmenty utworów treningowych. Melodia utworu to najwyższa
+nuta w każdym momencie startu nut, ze wszystkich ścieżek. Z melodii biorę ciąg interwałów.
+Dla każdego ze 100 utworów liczę najdłuższy wspólny spójny ciąg interwałów z dowolnym utworem train.
+Próg to 95. percentyl tej samej liczby dla 400 utworów heldout, uciętych do 1024 tokenów jak utwory
+wygenerowane. Utwór dostaje flagę, gdy jego wynik przekracza próg.
+
+Wyniki w `results/b3/`:
+
+- `copies.csv`: `piece,max_len,unit_id,flagged`. `max_len` liczę w interwałach, czyli L interwałów
+  to L+1 kolejnych nut. `unit_id` to utwór train z tym fragmentem, przy remisie niższy wiersz.
+- `heldout.csv`: `unit_id,max_len,train_unit_id` dla 400 utworów heldout, z nich jest próg.
+- `pair_max_len.npy`: `int16` o kształcie `[100, 1000]`, ta sama statystyka dla każdej pary utwór
+  i utwór train. Wiersz to utwór z `generated.npy`, kolumna to wiersz `train.npy`. Maksimum wiersza
+  równa się `max_len` z `copies.csv`, polecenie to sprawdza.
+- `summary.json`: próg, liczby utworów z flagą, opis macierzy par, sha256 plików danych i ustawienia.
+
+`b3` porównuje sha256 `train.npy`, `heldout.npy`, `units.csv` i `tokenizer.json` z manifestem danych.
+`ARGS="--workers 16"` liczy macierz par w 16 procesach.
+
+Stan z 7.12.2026: próg 21 interwałów, flagę mają 2 ze 100 utworów, 96 i 64. Żaden z nich nie jest
+wśród 30 ocenianych. Macierz par ma 116 par powyżej progu i oba utwory z flagą mają po kilka źródeł,
+więc jedno `unit_id` z `copies.csv` nie wystarcza do audytu. Wyniki retreningów podaję osobno
+dla utworów z flagą.
+
+### kolejki
+
+`make queues-baseline` pisze trzy pliki do `configs/runs/`:
+
+- `random.json`: R1..R20. Każdy usuwa 20 utworów losowanych bez zwracania z 1000 utworów train.
+  Losowanie idzie z jednego `default_rng(20261205)` po kolei, więc R1..R6 nie zależą od liczby przebiegów.
+- `seed1.json`: s1, model z ziarnem `experiment.seed_alt` bez usuniętych utworów.
+- `gate.json`: osiem treningów bramki, czyli base-repeat, s1 i R1..R6.
+
+`make queues-top20` zamienia `results/b1/<metoda>/top20.json` trzech metod na jedną kolejkę
+`configs/runs/top20.json` z 90 przebiegami. Przebieg `top20-gradcos-p43` usuwa 20 utworów, które metoda
+wskazała dla utworu 43. Przebiegi idą utwór po utworze w kolejności z `pieces.json`, w każdej trójce
+gradcos, clamp3 i ngram, jak w kroku 18 planu. Każde trzy przebiegi kończą jeden utwór. Przerwana
+kolejka zostawia więc pierwsze utwory ze wszystkimi metodami, a `verdict` może iść na pierwszych
+ukończonych utworach. Polecenie sprawdza `pieces.json` wobec `generated.npy`, nazwę metody, kolejność
+utworów, 20 różnych `unit_id` z train i `pieces_sha256`, który musi być sha256 `pieces.json`.
+`ARGS="--methods gradcos ngram"` wybiera metody, dozwolone są tylko te trzy. Każdy retrening ma ziarno
+bazy i tę samą kolejność batchy. Usunięte utwory zostają w batchu z wagą straty 0.
+
+GradDot to tylko diagnostyka i nie dostaje retreningów.
+
+### bramka efektu
+
+Bramka sprawdza przed B1, czy usunięcie 20 utworów widać ponad szumem treningu. Po kolejce `gate.json`
+`make gate` liczy średni log p tokenu każdego z 1000 utworów train pod base, s1 i R1..R6. Szum to s1
+minus base. Spadek utworu to base minus R. Bramka przechodzi, gdy mediana spadku usuniętych utworów
+przekracza medianę spadku zostawionych o co najmniej 2 odchylenia szumu, licząc razem wszystkie
+przebiegi R. Druga część to dokładne powtórzenie: log p 100 utworów pod base i base-repeat różni się
+najwyżej o 1e-4 nata. Kod wyjścia 1 znaczy, że bramka nie przeszła.
+
+Przed liczeniem `gate` sprawdza specyfikację z manifestu każdego przebiegu. base i base-repeat mają
+ziarno `train.seed` i nic nie usuwają, s1 ma ziarno `experiment.seed_alt` i nic nie usuwa, każdy R ma
+ziarno `train.seed` i `experiment.units_removed` usuniętych. Wszystkie, razem z base-repeat, muszą mieć
+tę samą konfigurację, dane, kod treningu i urządzenie. Inny rodzaj przebiegu kończy polecenie błędem.
+
+Wynik w `results/gate/effect.json`: `passed` dla całej bramki, `repeat.max_abs_diff`, `effect.pooled`
+dla wszystkich R razem, `effect.random_runs` dla każdego R i `effect.all_runs_passed`. Log p utworów
+train zapisuje się w `data/interim/unit_logp/<run_id>.npy` z opisem `.json`, drugi przebieg go czyta.
+
+Stan z 7.12.2026: bramka przeszła. Powtórzenie daje różnicę 0. Odchylenie szumu to 0,0209 nata
+na token. Usunięte tracą w medianie 0,3464 nata na token, zostawione 0,0096, czyli 16,09 odchylenia
+przy progu 2. Każdy z sześciu R przechodzi osobno, od 13,94 do 18,53 odchylenia.
+
+### B1: trzy metody
+
+Każda metoda liczy dla 30 utworów z `pieces.json` wynik względem 1000 utworów train i zapisuje
+`results/b1/<metoda>/`:
+
+- `scores.npy`: `float32` o kształcie `[30, 1000]`. Wiersz i to utwór `indices[i]`, kolumna j to
+  wiersz j w `train.npy`. Wyższy wynik znaczy większy wpływ albo podobieństwo.
+- `top20.json`: `{"method", "pieces_sha256", "pieces": [{"piece", "unit_ids", "scores"}]}`. `unit_ids`
+  to 20 `unit_id` z `units.csv` od najlepszego. Remis wygrywa niższy wiersz train. `pieces_sha256`
+  to sha256 pliku `results/b1/pieces.json`, więc każda zmiana tego pliku unieważnia top-20.
+- `meta.json` albo `run.json`: ustawienia, hashe wejść, czasy, podsumowanie i huby, czyli ile różnych
+  utworów train zajmuje 600 miejsc list top-20.
+
+Każda metoda wymaga `results/b1/pieces.json` i porównuje sha256 plików danych z manifestem.
+`meta.json` ngram i `run.json` clamp3 zapisują sha256 `train.npy`, `units.csv` i `tokenizer.json`.
+
+Metody:
+
+- `make ngram`, metoda ngram, CPU. Cechy to n-gramy interwałów melodii dla n od 3 do 6 w jednym
+  worku, waga to liczba wystąpień razy wygładzone IDF z 1000 utworów train, wynik to cosinus.
+  Interwały nie zależą od transpozycji.
+- `make gradcos`, metody gradcos i graddot, GPU. Gradient utworu to gradient -log p jego 1024
+  tokenów od BOS pod modelem base. Gradient utworu train to gradient sumy CE po jego 4 oknach
+  treningowych. Gradienty są pełne, 5 073 664 wymiarów, bez projekcji, w fp32 z deterministycznymi
+  kernelami. GradCos to cosinus, GradDot to iloczyn skalarny. Wynik ląduje w `results/b1/gradcos/`
+  i `results/b1/graddot/`. Opcja `--run` wybiera inny przebieg niż base. `meta.json` ma kontrolę sensu
+  w polu `sanity`: początki 30 utworów train po 1024 tokeny idą jako zapytania tą samą drogą co utwory
+  wygenerowane, zapisane jest miejsce własnego utworu w rankingu.
+- `make clamp3`, metoda clamp3, GPU. Tokeny idą do MIDI ze 480 tickami na ćwierćnutę i tempem 120,
+  potem do globalnego embeddingu CLaMP 3 C2 o wymiarze 768. Wynik to cosinus. Embeddingi liczy osobny
+  projekt uv w `tools/clamp3`, wołany jako podproces przez `uv run --project tools/clamp3 --locked`.
+  Pierwsze uruchomienie tworzy `tools/clamp3/.venv` i potrzebuje sieci. Kod i wagi CLaMP 3 bierze
+  z `data/raw/clamp3/`, czyli z pełnego `download`. MIDI i embeddingi zostają w `data/interim/clamp3/`.
+  `run.json` ma kontrolę sensu: początki 30 utworów train po 1024 tokeny i ranga ich własnego utworu.
+  Pole `windows` to diagnostyka hubów: każdy utwór train dzielę na 4 okna po 1024 tokeny i biorę
+  największy cosinus po oknach. Ten wariant nie zmienia `scores.npy` ani `top20.json`, jego macierz
+  leży w `data/interim/clamp3/scores_windows.npy`. `--no-windows` go pomija. Każde wywołanie narzędzia
+  ma limit czasu `--timeout`, domyślnie 3600 s. Opis narzędzia jest w [tools/clamp3/README.md](tools/clamp3/README.md).
+- `make audit`, CPU, po trzech metodach. Zapisuje `results/b1/audit.json`: udział skopiowanych źródeł
+  z B3 w top-20 każdej metody i w zbiorach R1..R20 na tych samych utworach, huby każdej metody
+  i średnią część wspólną list dwóch metod.
+
+Stan z 7.12.2026 dla 30 utworów: średni cosinus top-1 wynosi 0,088 dla gradcos, 0,664 dla clamp3,
+a mediana top-1 dla ngram to 0,027. W kontroli gradcos i graddot własny utwór jest pierwszy w 30 z 30
+początków, w kontroli clamp3 w 26 z 30. 600 miejsc list top-20 zajmuje 430 różnych utworów w gradcos,
+326 w ngram i tylko 243 w clamp3. W clamp3 utwór 2513 jest w 21 z 30 list, 8429 w 20. W ngram
+najczęstszy utwór 7221 jest w 10 listach, w gradcos utwór 1559 w 6. Listy dwóch metod mają średnio
+od 0,33 do 0,7 wspólnych utworów na 20. Wariant clamp3 z oknami train po 1024 tokeny ma 305 różnych
+utworów, najczęstszy jest w 12 listach, a z wynikiem głównym dzieli średnio 7,7 utworu na 20. Huby
+clamp3 biorą się więc po części z różnicy długości: embedding train to średnia z 4096 tokenów.
+Retreningi clamp3 usuwają w dużej części ten sam zbiór, więc jego 30 wyników nie jest niezależnych.
+Audyt: żaden z 30 ocenianych utworów nie ma skopiowanego źródła, więc udział skopiowanych w top-20
+każdej metody i w R1..R20 wynosi 0.
+
+### krok 19: verdict
+
+Kolejka z `PIECES=data/interim/generated.npy` zapisuje log p 100 utworów pod każdym przebiegiem
+w `runs/<run_id>/logp_<hash>.npy`. `make verdict` czyta je przez `partb.logp_store.load_logp`
+i zapisuje `results/b2/verdict.json`. Dla utworu `p = indices[i]` i metody m spadek to log p pod base
+minus log p pod `top20-m-p<p>`. Ten sam spadek liczę dla każdego ukończonego R z `random.json`.
+Specyfikacja z manifestu każdego przebiegu musi być taka sama jak w kolejce.
+
+- Reguła na utwór: metoda wygrywa, gdy jej spadek przekracza średnią z n losowych o więcej niż k ich
+  odchyleń, liczonych z ddof=1. `k = t_{n-1, 1-0,05/3} * sqrt(1 + 1/n)`, czyli jednostronny przedział
+  predykcji na poziomie 0,05/3. Przy n=20 to 2,2944 * 1,0247 = 2,351, czyli `pi_threshold` 2,35
+  z konfiguracji. Polecenie liczy k z n i przy n=20 sprawdza zgodność z `pi_threshold`. Przy 6
+  losowych k wynosi 3,145, więc wynik z części losowych nie używa stałej 2,35.
+- Bootstrap losuje naraz utwory i przebiegi losowe, `experiment.bootstrap_resamples` razy. Daje
+  przedziały 95% średniej nadwyżki spadku nad losowymi, udziału wygranych, różnic par metod
+  i udziału utworów bez zwycięzcy. Ranking idzie po średniej nadwyżce. Dwie metody różnią się tylko
+  wtedy, gdy przedział ich różnicy nie zawiera zera.
+- Wariant `raw` to reguła z planu. Wariant `specific` to ta sama reguła na spadku swoistym: spadek na
+  utworze minus średni spadek na pozostałych 99 utworach w tym samym przebiegu, tak samo dla R.
+  `off_target` podaje, o ile odchyleń losowych spadek poza utworem przekracza losowe. Wygrana tylko
+  w `raw` znaczy, że retrening obniżył log p wszystkich utworów, a nie tego jednego.
+- `refuting_result_holds` to warunek obalający z planu: na co najmniej 90% utworów żadna metoda
+  nie wygrywa. `by_copy_flag` dzieli liczby na utwory z flagą B3 i bez niej.
+- Utwory biorę w kolejności oceny, najdłuższy początek z przebiegami wszystkich metod. Wynik z mniej
+  niż 20 utworów albo z mniej niż 20 losowych jest wstępny. Zapisuje się tylko z
+  `ARGS="--allow-provisional"` i ma `"provisional": true`.
+
+Dlaczego wariant `specific`. Każdy retrening obniża log p utworów base. Policzyłem to na 100 utworach
+pod R1..R6: średni spadek przebiegu wynosi od 302 do 324 natów, średnio 312, a pod s1 z innym ziarnem
+342. Spadki pod R korelują ze spadkiem pod s1 po utworach na 0,88 do 0,94, a między sobą na 0,89
+do 0,92. Odchylenie po 6 R na utwór ma medianę 23,1 nata, zakres od 8,4 do 46,9. Reguła odejmuje
+średnią z losowych, więc wspólny spadek znika tylko wtedy, gdy zbiór top-20 przesuwa trening tak
+samo jak losowy. Metoda z hubami albo z utworami o dużej normie gradientu może przesunąć go mocniej
+i wygrać w `raw` na wielu utworach bez atrybucji. Spadek swoisty to wychwytuje. Jego odchylenie po
+6 R ma medianę 22,4 nata, prawie tyle samo co spadek surowy, więc kontrola nie zabiera mocy testu.
+
+Stan z 7.12.2026: przebiegów top-20 jeszcze nie ma, więc `results/b2/verdict.json` nie istnieje.
+
+### B0: kontrola kodu gradientów
+
+B0 liczy GradDot i GradCos z dattri 0.3.0 na benchmarku MAESTRO i porównuje LDS z tabelą 1 w ARIA.
+B0 sprawdza kod dattri, a nie `partb.analysis.gradients`: liczy `TracInAttributor` dattri na
+MusicTransformer. Zgodność z ARIA nie przenosi się więc sama na GradCos części B. Kod części B ma
+własną kontrolę zapisaną w `results/b1/gradcos/meta.json`, opis w części B1.
+To osobny projekt uv w `tools/b0` z dattri. Dane to `data/raw/dattri_benchmark` z pełnego `download`,
+licencja CC BY-NC-SA 4.0. Katalog benchmarku i przebiegi lądują w `data/interim/b0/`, wynik
+w `results/b0/b0.json`.
+
+```sh
+make b0-prepare
+flock ~/code/siwy/scratch/gpu.lock make b0-run B0_METHOD=GradCos B0_PROJECTION=identity
+flock ~/code/siwy/scratch/gpu.lock make b0-run B0_METHOD=GradDot B0_PROJECTION=identity
+CUDA_VISIBLE_DEVICES= make b0-run B0_METHOD=GradCos B0_PROJECTION=default ARGS="--single-pass --device cpu"
+make b0-report
+```
+
+`b0-prepare` trwa ok. 1,5 min. Przebieg `identity` to pełne gradienty, ok. 750 s na metodę i 14,55 GiB
+pamięci GPU przy batchu 32. Batch 64 ze skryptu dattri nie mieści się w 16 GB. Projekcja `default`
+to 512 wymiarów jak w skrypcie dattri, na CPU bez blokady GPU. Z `--single-pass` liczy obie metody
+w jednym przejściu, 6985 s i 18,9 GB RAM. `b0-report` zbiera wszystkie przebiegi z `data/interim/b0/runs`.
+
+W `b0.json` tabela `summary` ma `lds_mean`, `lds_sem` i `diff_vs_aria` dla każdej pary metody
+i projekcji. Stan z 7.12.2026: projekcja 512 wymiarów daje GradDot 0,0870 i GradCos 0,1092 przy 0,089
+i 0,112 w ARIA. Pełne gradienty, czyli `identity` z kroku 6 planu, dają 0,1226 i 0,1566, więc
+nie odtwarzają ARIA. Liczby ARIA pochodzą z wersji z projekcją. Błąd standardowy średniej to ok. 0,011.
+Opis jest w [tools/b0/README.md](tools/b0/README.md).
+
 ## Gdzie są wyniki
 
 Dane leżą w `data/`, przebiegi w `runs/`. Oba katalogi są w `.gitignore`. Zmienne `PARTB_DATA_DIR`
 i `PARTB_RUNS_DIR` przenoszą je gdzie indziej, na przykład na większy dysk.
+
+Małe wyniki eksperymentu leżą w `results/` i idą do repozytorium, razem z `scores.npy` po 120 KB.
+Opis plików jest w części Eksperyment. `results/b1/pieces.json` i `results/b1/<metoda>/top20.json`
+commituję przed pierwszym retreningiem top-20. Duże pliki pośrednie, czyli MIDI i embeddingi CLaMP 3,
+log p utworów train z bramki i przebiegi B0, leżą w `data/interim/`.
 
 - `data/raw/`: pobrane pliki w oryginale, po sprawdzeniu sha256 tylko do odczytu. Nie usuwaj ich.
 - `data/interim/`: rozpakowane archiwum i cache wyników na plik MIDI, ok. 830 MB. Wolno go usunąć,
@@ -227,6 +471,16 @@ Pełna lista z opisami: `make help`. Dodatkowe argumenty CLI podaje się przez `
 - `make train`: jeden przebieg z `SPEC=plik.json`, opcjonalnie `PIECES=...`.
 - `make logp`: log p utworów pod gotowym przebiegiem, `RUN_ID=... PIECES=...`.
 - `make generate`: utwory eksperymentu, `RUN_ID=base OUT=data/interim/generated.npy`.
+- `make pieces`: 30 ocenianych utworów do `results/b1/pieces.json`.
+- `make b3`: flaga kopii, wynik w `results/b3/`.
+- `make queues-baseline`: `configs/runs/random.json`, `seed1.json` i `gate.json`.
+- `make queues-top20`: `configs/runs/top20.json`, 90 przebiegów utwór po utworze.
+- `make gate`: bramka efektu i powtórzenie bazy, wynik w `results/gate/effect.json`.
+- `make ngram`, `make gradcos`, `make clamp3`: metody B1, wynik w `results/b1/<metoda>/`.
+- `make audit`: skopiowane źródła w top-20 i huby list, wynik w `results/b1/audit.json`.
+- `make verdict`: krok 19, wynik w `results/b2/verdict.json`.
+- `make b0-prepare`, `make b0-run`, `make b0-report`: B0 w `tools/b0`, wynik w `results/b0/b0.json`.
+- `make test-tools`: testy `tools/clamp3` i `tools/b0`, każde we własnym venv.
 
 Przykłady z `ARGS`:
 
@@ -246,7 +500,7 @@ make format
 ```
 
 `make test` działa na CPU i bez internetu, także na maszynie z kartą. Pomija testy z markerem `gpu`.
-Na Macu 547 testów trwa ok. 30 s. Testy CUDA zajmują kartę, więc na wspólnym serwerze uruchom je
+Na Macu 818 testów trwa ok. 55 s. Testy CUDA zajmują kartę, więc na wspólnym serwerze uruchom je
 pod wspólną blokadą:
 
 ```sh
@@ -254,6 +508,10 @@ flock ~/code/siwy/scratch/gpu.lock make test-gpu
 ```
 
 Samo `uv run pytest` bez `-m` uruchamia wszystkie testy, na maszynie z CUDA także testy `gpu`.
+
+`tools/clamp3` i `tools/b0` mają własne testy i własne venv. Uruchamia je `make test-tools`.
+Pierwsze uruchomienie tworzy oba venv przez `uv sync`, więc potrzebuje sieci. Test CLaMP 3
+na prawdziwych wagach dochodzi z `CLAMP3_RAW_DIR`, opis w [tools/clamp3/README.md](tools/clamp3/README.md).
 
 `make lint` musi przejść przed każdym commitem.
 
@@ -290,21 +548,8 @@ Retrening ma powtórzyć przebieg bazowy co do bitu, poza usuniętymi utworami. 
 
 Bramka przed eksperymentem: dokładne powtórzenie przebiegu bazowego ma odtworzyć log p każdego utworu
 z dokładnością do 1e-4 nata. `check-determinism` sprawdza to na danych syntetycznych. Na prawdziwych
-danych zrób kolejkę z kopią bazy pod inną nazwą, na przykład `configs/runs/gate.json`:
-
-```json
-[
-  {"run_id": "base-repeat", "seed": 0, "removed": [], "tags": ["gate"]}
-]
-```
-
-```sh
-flock ~/code/siwy/scratch/gpu.lock make train-base PIECES=data/interim/generated.npy
-flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/gate.json PIECES=data/interim/generated.npy
-uv run python -c "import numpy as np; from pathlib import Path; from partb.logp_store import load_logp; p = Path('data/interim/generated.npy'); print(np.abs(load_logp(Path('runs/base'), p) - load_logp(Path('runs/base-repeat'), p)).max())"
-```
-
-Wypisana liczba musi być najwyżej 1e-4. Przy deterministycznym treningu wychodzi 0.
+danych przebieg base-repeat jest w `configs/runs/gate.json`, a różnicę log p liczy `make gate`.
+Opis jest w części Eksperyment. Przy deterministycznym treningu różnica wychodzi 0.
 
 ## Licencje danych
 

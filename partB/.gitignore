@@ -9,3 +9,6 @@
 .coverage
 htmlcov/
 *.pt
+# Małe wyniki w results/ idą do repo, także scores.npy, które .gitignore repozytorium wyklucza.
+# Duże pliki pośrednie leżą w data/interim/ albo w katalogu roboczym na serwerze.
+!/results/**/*.npy

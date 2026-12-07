@@ -3,6 +3,9 @@
 download, prepare i stats idą do partb.data.cli.main. Moduł danych ładowany jest dopiero wtedy,
 więc te komendy nie importują torch. train, queue, check-determinism, logp, generate
 i check-config obsługuje core.
+Komendy analizy z ANALYSIS_COMMANDS idą do main(argv) modułu z partb.analysis, importowanego dopiero
+w chwili wywołania. Moduł dostaje argumenty bez nazwy komendy. -v przed komendą włącza logi DEBUG,
+a modułom z własną opcją -v przekazuję ją na końcu argumentów.
 Przed pierwszym użyciem CUDA CLI ustawia CUBLAS_WORKSPACE_CONFIG=:4096:8 i TRITON_DEFAULT_FP_FUSION=1,
 jeśli zmiennych nie ma. Opcja -v działa przed komendą i po niej.
 """
@@ -16,6 +19,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType, ModuleType
 
 from partb.config import SDPA_BACKENDS
 
@@ -24,8 +28,40 @@ DATA_CLI = "partb.data.cli"
 DEVICES = ("auto", "cpu", "cuda")
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 DEFAULT_CHECK_STEPS = 30
+VERBOSE_FLAGS = ("-v", "--verbose")
 
 logger = logging.getLogger("partb")
+
+
+@dataclass(frozen=True)
+class AnalysisCommand:
+    """Komenda analizy: moduł z main(argv), opis do --help i potrzeby środowiska."""
+
+    module: str
+    help: str
+    torch_env: bool = False
+    verbose_flag: bool = False
+
+
+PKG = "partb.analysis."
+ANALYSIS_COMMANDS = MappingProxyType(
+    {
+        "pieces": AnalysisCommand(PKG + "pieces", "B1: wybór ocenianych utworów do results/b1/pieces.json"),
+        "queues": AnalysisCommand(PKG + "queues", "kolejki retreningów: baseline albo top20"),
+        "gate": AnalysisCommand(PKG + "gate", "bramka efektu i powtórzenie bazy, kod 1 przy porażce", True),
+        "b3": AnalysisCommand(PKG + "copies", "B3: najdłuższy wspólny ciąg interwałów z train", False, True),
+        "ngram": AnalysisCommand(
+            PKG + "ngrams", "B1: metoda ngram, n-gramy interwałów z TF-IDF", False, True
+        ),
+        "gradcos": AnalysisCommand(
+            PKG + "gradients", "B1: GradCos i GradDot na dokładnych gradientach", True, True
+        ),
+        "clamp3": AnalysisCommand(PKG + "clamp3_embed", "B1: cosinus embeddingów CLaMP 3", False, True),
+        "audit": AnalysisCommand(PKG + "audit", "B1: udział skopiowanych źródeł w top-20 i huby list"),
+        "verdict": AnalysisCommand(PKG + "verdict", "krok 19: reguła na utwór, bootstrap i swoistość"),
+    }
+)
+FORWARDED_COMMANDS = (*DATA_COMMANDS, *ANALYSIS_COMMANDS)
 
 
 def _positive_int(text: str) -> int:
@@ -144,11 +180,15 @@ def _add_check_config_parser(commands: argparse._SubParsersAction) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     """Parser argumentów CLI ze wszystkimi komendami części B."""
-    parser = argparse.ArgumentParser(prog="python -m partb", description="X5 część B: dane, trening i log p.")
+    parser = argparse.ArgumentParser(
+        prog="python -m partb", description="X5 część B: dane, trening, log p i analiza."
+    )
     _add_verbose(parser, False)
     commands = parser.add_subparsers(dest="command", required=True, metavar="KOMENDA")
     for name in DATA_COMMANDS:
         commands.add_parser(name, help="przekazywane do partb.data.cli", add_help=False)
+    for name, command in ANALYSIS_COMMANDS.items():
+        commands.add_parser(name, help=command.help, add_help=False)
     _add_train_parsers(commands)
     _add_check_parser(commands)
     _add_logp_parser(commands)
@@ -284,36 +324,63 @@ def _cmd_check_config(args: argparse.Namespace) -> int:
     return 0
 
 
-VERBOSE_FLAGS = ("-v", "--verbose")
-
-
-def _data_command(arguments: Sequence[str]) -> str | None:
-    """Komenda danych po pominięciu początkowych -v i --verbose. None, gdy to inna komenda."""
-    for item in arguments:
+def _forwarded_command(arguments: Sequence[str]) -> tuple[int, str] | None:
+    """Pozycja i nazwa komendy przekazywanej do modułu, po pominięciu początkowych -v. None dla core."""
+    for position, item in enumerate(arguments):
         if item in VERBOSE_FLAGS:
             continue
-        return item if item in DATA_COMMANDS else None
+        return (position, item) if item in FORWARDED_COMMANDS else None
     return None
 
 
-def _run_data_command(command: str, arguments: list[str]) -> int:
-    """Przekazuje pełną listę argumentów do modułu danych. Brak modułu daje czytelny błąd zamiast śladu."""
+def _import_command_module(module_name: str, command: str) -> ModuleType | None:
+    """Moduł komendy. Brak modułu daje czytelny błąd zamiast śladu i None."""
     try:
-        module = importlib.import_module(DATA_CLI)
+        return importlib.import_module(module_name)
     except ModuleNotFoundError as err:
-        if err.name != DATA_CLI:
+        if err.name != module_name:
             raise
-        print(f"Błąd: brak modułu {DATA_CLI}, który obsługuje komendę {command}", file=sys.stderr)
+        print(f"Błąd: brak modułu {module_name}, który obsługuje komendę {command}", file=sys.stderr)
+        return None
+
+
+def _run_data_command(command: str, arguments: list[str]) -> int:
+    """Przekazuje pełną listę argumentów do modułu danych."""
+    module = _import_command_module(DATA_CLI, command)
+    return 1 if module is None else int(module.main(arguments))
+
+
+def _run_analysis_command(name: str, verbose: bool, rest: list[str]) -> int:
+    """Woła main(argv) modułu analizy z argumentami po nazwie komendy. Błędy dają kod 1."""
+    command = ANALYSIS_COMMANDS[name]
+    if verbose:
+        logging.basicConfig(level=logging.DEBUG, format=LOG_FORMAT)
+    if command.torch_env:
+        from partb.determinism import ensure_cublas_workspace_env, ensure_triton_fp_fusion_env
+
+        ensure_cublas_workspace_env()
+        ensure_triton_fp_fusion_env()
+    module = _import_command_module(command.module, name)
+    if module is None:
         return 1
-    return int(module.main(arguments))
+    argv = [*rest, "-v"] if verbose and command.verbose_flag else rest
+    try:
+        return int(module.main(argv))
+    except (ValueError, OSError, RuntimeError) as err:
+        logger.debug("pełny ślad błędu", exc_info=True)
+        print(f"Błąd: {err}", file=sys.stderr)
+        return 1
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Punkt wejścia CLI. Zwraca kod wyjścia procesu."""
     arguments = list(sys.argv[1:] if argv is None else argv)
-    command = _data_command(arguments)
-    if command is not None:
-        return _run_data_command(command, arguments)
+    forwarded = _forwarded_command(arguments)
+    if forwarded is not None:
+        position, command = forwarded
+        if command in DATA_COMMANDS:
+            return _run_data_command(command, arguments)
+        return _run_analysis_command(command, position > 0, arguments[position + 1 :])
     from partb.determinism import ensure_cublas_workspace_env, ensure_triton_fp_fusion_env
 
     ensure_cublas_workspace_env()
