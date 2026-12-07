@@ -8,13 +8,14 @@ ARGS ?=
 BASE_QUEUE ?= configs/runs/base.json
 QUEUE ?= $(BASE_QUEUE)
 SPEC ?=
-RUN_ID ?=
+RUN_ID ?= base
 PIECES ?=
+OUT ?= data/interim/generated.npy
 PIECES_ARG := $(if $(PIECES),--pieces $(PIECES),)
 
 .DEFAULT_GOAL := help
 .PHONY: help setup test test-gpu cov lint format check-config download prepare stats check-determinism \
-	train-base queue train logp
+	train-base queue train logp generate
 
 help: ## lista celów
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -68,3 +69,6 @@ train: ## jeden przebieg: SPEC=plik.json, opcjonalnie PIECES=...
 logp: ## log p utworów: RUN_ID=base PIECES=utwory.npy
 	@test -n "$(RUN_ID)" -a -n "$(PIECES)" || { echo "Podaj RUN_ID=... i PIECES=..." >&2; exit 2; }
 	$(RUN) python -m partb logp --run $(RUN_ID) --pieces $(PIECES) $(ARGS)
+
+generate: ## 100 utworów od BOS: RUN_ID=base OUT=data/interim/generated.npy
+	$(RUN) python -m partb generate --run $(RUN_ID) --out $(OUT) $(ARGS)

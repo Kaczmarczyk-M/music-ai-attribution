@@ -1,7 +1,8 @@
 """CLI części B: python -m partb <komenda>.
 
 download, prepare i stats idą do partb.data.cli.main. Moduł danych ładowany jest dopiero wtedy,
-więc te komendy nie importują torch. train, queue, check-determinism, logp i check-config obsługuje core.
+więc te komendy nie importują torch. train, queue, check-determinism, logp, generate
+i check-config obsługuje core.
 Przed pierwszym użyciem CUDA CLI ustawia CUBLAS_WORKSPACE_CONFIG=:4096:8 i TRITON_DEFAULT_FP_FUSION=1,
 jeśli zmiennych nie ma. Opcja -v działa przed komendą i po niej.
 """
@@ -109,6 +110,28 @@ def _add_logp_parser(commands: argparse._SubParsersAction) -> None:
     logp.set_defaults(handler=_cmd_logp)
 
 
+def _add_generate_parser(commands: argparse._SubParsersAction) -> None:
+    from partb.generate import DEFAULT_BATCH_SIZE, DEFAULT_SEED
+
+    gen = commands.add_parser(
+        "generate", help="utwory eksperymentu od BOS pod modelem gotowego przebiegu, zapis .npy i .json"
+    )
+    gen.add_argument("--run", default="base", help="run_id albo ścieżka katalogu przebiegu, domyślnie base")
+    gen.add_argument("--out", type=Path, default=None, help="plik .npy, domyślnie data/interim/generated.npy")
+    gen.add_argument(
+        "--seed", type=int, default=DEFAULT_SEED, help=f"ziarno losowania, domyślnie {DEFAULT_SEED}"
+    )
+    gen.add_argument(
+        "--batch-size",
+        type=_positive_int,
+        default=DEFAULT_BATCH_SIZE,
+        help=f"utwory generowane naraz, domyślnie {DEFAULT_BATCH_SIZE}. Wpływa na wynik",
+    )
+    gen.add_argument("--force", action="store_true", help="nadpisuje istniejący plik wyniku")
+    _add_common(gen)
+    gen.set_defaults(handler=_cmd_generate)
+
+
 def _add_check_config_parser(commands: argparse._SubParsersAction) -> None:
     check = commands.add_parser("check-config", help="sprawdza experiment.toml i pliki kolejek")
     check.add_argument("queue_files", type=Path, nargs="*", help="domyślnie wszystkie configs/runs/*.json")
@@ -129,6 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_train_parsers(commands)
     _add_check_parser(commands)
     _add_logp_parser(commands)
+    _add_generate_parser(commands)
     _add_check_config_parser(commands)
     return parser
 
@@ -174,17 +198,9 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
 def _complete_run_dir(run: str) -> Path:
     """Katalog ukończonego przebiegu, którego model.pt ma sha256 z manifestu."""
-    from partb import paths
-    from partb.fileio import file_sha256, read_json_object
+    from partb.generate import complete_run_dir
 
-    run_dir = Path(run) if ("/" in run or Path(run).is_absolute()) else paths.runs_dir() / run
-    if not (run_dir / "manifest.json").is_file():
-        raise FileNotFoundError(f"{run_dir}: brak manifest.json, przebieg nie jest ukończony")
-    expected = read_json_object(run_dir / "manifest.json").get("model_sha256")
-    model_path = run_dir / "model.pt"
-    if not model_path.is_file() or file_sha256(model_path) != expected:
-        raise ValueError(f"{model_path}: model_sha256 pliku różni się od manifestu, przebieg jest uszkodzony")
-    return run_dir
+    return complete_run_dir(run)
 
 
 @dataclass(frozen=True)
@@ -235,6 +251,23 @@ def _cmd_logp(args: argparse.Namespace) -> int:
     )
     values = np.load(record.path, allow_pickle=False)
     print(f"log p {values.shape[0]} utworów, średnia {values.mean():.4f}, zapis: {out} i opis .json obok")
+    return 0
+
+
+def _cmd_generate(args: argparse.Namespace) -> int:
+    from partb.config import load_config
+    from partb.generate import GenerateOptions, default_out_path, generate_for_run
+    from partb.train import resolve_device
+
+    out = args.out or default_out_path()
+    options = GenerateOptions(
+        seed=args.seed, batch_size=args.batch_size, device=resolve_device(args.device), force=args.force
+    )
+    record = generate_for_run(args.run, load_config(args.config), out, options=options)
+    print(
+        f"wygenerowano {record['count']} utworów po {record['length']} tokenów, "
+        f"ziarno {record['seed']}, zapis: {out} i opis .json obok"
+    )
     return 0
 
 

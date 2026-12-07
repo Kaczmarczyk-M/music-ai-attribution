@@ -63,9 +63,10 @@ make download ARGS="--only lakh_clean_midi"
 make stats
 make prepare
 make check-determinism ARGS="--device cuda --real-model"
-uv run python -c "import numpy as np; np.save('data/interim/heldout_1024.npy', np.load('data/processed/heldout.npy')[:, :1024])"
-make train-base PIECES=data/interim/heldout_1024.npy
-make queue QUEUE=configs/runs/random.json PIECES=data/interim/heldout_1024.npy
+make train-base
+make generate
+make queue QUEUE=configs/runs/random.json PIECES=data/interim/generated.npy
+make logp RUN_ID=base PIECES=data/interim/generated.npy
 ```
 
 Plik `configs/runs/random.json` nie istnieje w repozytorium. Utwórz go przed ostatnim poleceniem,
@@ -85,16 +86,45 @@ opis w części Problemy.
    kodem 1. Wtedy nie trenuj dalej, bo retreningi nie miałyby sensu.
    Bez `--real-model` model jest mały i test trwa sekundy także na CPU.
 5. `train-base` uruchamia kolejkę z `configs/runs/base.json`, czyli jeden przebieg bazowy.
-   Przed nim polecenie `uv run python -c ...` zapisuje próbne utwory, opis niżej.
-6. `queue` wykonuje listę retreningów z pliku JSON. Kolejkę wolno przerwać i uruchomić ponownie.
+   Bez `PIECES` tylko trenuje.
+6. `generate` losuje utwory eksperymentu z modelu przebiegu `base`, opis w części Generowanie utworów.
+   Wynik trafia do `data/interim/generated.npy`. Dopiero z nim liczy się log p bazy i retreningów.
+7. `queue` wykonuje listę retreningów z pliku JSON. Kolejkę wolno przerwać i uruchomić ponownie.
    Gotowe przebiegi są pomijane, przerwane trenują się od nowa.
 
 `PIECES` to plik `.npy` z utworami do log p: liczby całkowite o kształcie `[N, L]`.
 `L` musi być równe `experiment.gen_length`, czyli 1024. Utwory nie mogą zawierać tokenów BOS ani PAD,
 bo BOS dokleja samo liczenie log p. Kolejka i `train` sprawdzają to przed treningiem.
 Z `PIECES` każdy przebieg kolejki zapisuje log p tych utworów. Bez `PIECES` kolejka tylko trenuje.
-CLI nie ma jeszcze komendy do generowania 100 utworów. Do próby wystarczy początek utworów heldout,
-który zapisuje polecenie `uv run python -c ...` z bloku wyżej.
+Utwory eksperymentu robi `make generate`. Do samego testu log p wystarczy początek utworów heldout:
+
+```sh
+uv run python -c "import numpy as np; np.save('data/interim/heldout_1024.npy', np.load('data/processed/heldout.npy')[:, :1024])"
+```
+
+## Generowanie utworów
+
+`make generate` robi 100 utworów po 1024 tokeny od BOS z temperaturą 1. Liczby biorę z `[experiment]`
+w `configs/experiment.toml`: `n_generated`, `gen_length` i `temperature`. Model to `runs/<RUN_ID>/model.pt`
+ukończonego przebiegu, domyślnie `RUN_ID=base`. Przebieg bez `manifest.json` albo z modelem o innym
+sha256 niż w manifeście kończy komendę błędem.
+
+```sh
+make generate RUN_ID=base OUT=data/interim/generated.npy ARGS="--seed 7"
+```
+
+- Wynik to `.npy` typu `uint16` o kształcie `[100, 1024]`, bez BOS. Ten format przyjmują `logp --pieces`
+  i `queue --pieces`.
+- Obok `.npy` leży `.json` z polami: `run_id`, `model_sha256`, `seed`, `temperature`, `count`, `length`,
+  `batch_size`, `pieces_sha256`, `torch_version`, `device`.
+- Logity PAD, BOS i EOS są ustawione na minus nieskończoność. EOS maskuję, żeby każdy utwór miał dokładnie
+  1024 tokeny, bo log p liczy się na stałych oknach.
+- Model nie ma pamięci podręcznej kluczy i wartości. Każdy krok liczy cały prefiks od BOS. Ostatni token
+  powstaje z okna 1024 tokenów, czyli równego `block_size`.
+- Losowanie idzie przez własny `torch.Generator` z ziarnem `--seed`, domyślnie 20261207. Generowanie jest
+  w fp32 bez autocast. Wynik zależy też od `--batch-size`, domyślnie 25, i od urządzenia. Obie wartości
+  są w `.json`. Te same trzy ustawienia dają ten sam plik.
+- Istniejący plik wyniku chroni `--force`. Bez niego komenda się zatrzymuje.
 
 Plik kolejki to lista specyfikacji. `run_id` jest nazwą katalogu przebiegu, `seed` ziarnem,
 `removed` posortowaną listą `unit_id` usuniętych utworów z `units.csv`, `tags` tylko opisem:
@@ -108,7 +138,7 @@ Plik kolejki to lista specyfikacji. `run_id` jest nazwą katalogu przebiegu, `se
 Przed długą kolejką sprawdź plik: `uv run python -m partb check-config configs/runs/random.json`.
 Bez argumentów `check-config` sprawdza `configs/experiment.toml` i wszystkie `configs/runs/*.json`.
 
-Log p jednego gotowego przebiegu liczy `make logp RUN_ID=base PIECES=data/interim/heldout_1024.npy`.
+Log p jednego gotowego przebiegu liczy `make logp RUN_ID=base PIECES=data/interim/generated.npy`.
 Wynik trafia do `runs/base/logp_<hash>.npy`, tego samego pliku, który czyta kolejka. Dlatego inny
 `--batch-size` albo inne urządzenie niż w przebiegu wymaga własnej ścieżki w `--out`.
 Jeden przebieg bez kolejki: `make train SPEC=spec.json`, gdzie `spec.json` to jeden obiekt
@@ -196,6 +226,7 @@ Pełna lista z opisami: `make help`. Dodatkowe argumenty CLI podaje się przez `
 - `make queue`: kolejka z `QUEUE=plik.json`, opcjonalnie `PIECES=...`.
 - `make train`: jeden przebieg z `SPEC=plik.json`, opcjonalnie `PIECES=...`.
 - `make logp`: log p utworów pod gotowym przebiegiem, `RUN_ID=... PIECES=...`.
+- `make generate`: utwory eksperymentu, `RUN_ID=base OUT=data/interim/generated.npy`.
 
 Przykłady z `ARGS`:
 
@@ -265,9 +296,9 @@ danych zrób kolejkę z kopią bazy pod inną nazwą, na przykład `configs/runs
 ```
 
 ```sh
-flock ~/code/siwy/scratch/gpu.lock make train-base PIECES=data/interim/heldout_1024.npy
-flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/gate.json PIECES=data/interim/heldout_1024.npy
-uv run python -c "import numpy as np; from pathlib import Path; from partb.logp_store import load_logp; p = Path('data/interim/heldout_1024.npy'); print(np.abs(load_logp(Path('runs/base'), p) - load_logp(Path('runs/base-repeat'), p)).max())"
+flock ~/code/siwy/scratch/gpu.lock make train-base PIECES=data/interim/generated.npy
+flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/gate.json PIECES=data/interim/generated.npy
+uv run python -c "import numpy as np; from pathlib import Path; from partb.logp_store import load_logp; p = Path('data/interim/generated.npy'); print(np.abs(load_logp(Path('runs/base'), p) - load_logp(Path('runs/base-repeat'), p)).max())"
 ```
 
 Wypisana liczba musi być najwyżej 1e-4. Przy deterministycznym treningu wychodzi 0.
@@ -312,7 +343,7 @@ Tabela z adresami, rozmiarami i sha256 każdego pliku jest w [data/README.md](da
   screen -S partb
   export PATH=$HOME/.local/bin:$PATH
   cd ~/code/siwy/music-ai-attribution/partB
-  flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/random.json PIECES=data/interim/heldout_1024.npy
+  flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/random.json PIECES=data/interim/generated.npy
   ```
 
   Odłącz się przez Ctrl-a, potem d. Wróć przez `screen -r partb`, listę sesji pokazuje `screen -ls`.
