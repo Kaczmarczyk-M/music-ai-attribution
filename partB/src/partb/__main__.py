@@ -58,6 +58,7 @@ ANALYSIS_COMMANDS = MappingProxyType(
         ),
         "clamp3": AnalysisCommand(PKG + "clamp3_embed", "B1: cosinus embeddingów CLaMP 3", False, True),
         "audit": AnalysisCommand(PKG + "audit", "B1: udział skopiowanych źródeł w top-20 i huby list"),
+        "collapse": AnalysisCommand(PKG + "collapse", "B1: diagnostyka zapaści ARIA, kappa, r1, r2:5 i p"),
         "verdict": AnalysisCommand(PKG + "verdict", "krok 19: reguła na utwór, bootstrap i swoistość"),
     }
 )

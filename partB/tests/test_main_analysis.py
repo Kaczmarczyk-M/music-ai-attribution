@@ -24,6 +24,7 @@ EXPECTED = {
     "gradcos": "partb.analysis.gradients",
     "clamp3": "partb.analysis.clamp3_embed",
     "audit": "partb.analysis.audit",
+    "collapse": "partb.analysis.collapse",
     "verdict": "partb.analysis.verdict",
 }
 
@@ -137,6 +138,7 @@ def test_help_lists_analysis_commands() -> None:
         ("gradcos", "python -m partb gradcos"),
         ("clamp3", "python -m partb clamp3"),
         ("audit", "python -m partb audit"),
+        ("collapse", "python -m partb collapse"),
         ("verdict", "python -m partb verdict"),
     ],
 )

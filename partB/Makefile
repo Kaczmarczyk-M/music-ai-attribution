@@ -23,7 +23,7 @@ B0 := $(UV) run --project tools/b0 --locked python -m b0
 .DEFAULT_GOAL := help
 .PHONY: help setup test test-gpu cov lint format check-config download prepare stats check-determinism \
 	train-base queue train logp generate pieces queues-baseline queues-top20 gate b3 ngram gradcos clamp3 \
-	audit verdict b0-prepare b0-run b0-report test-tools
+	audit collapse verdict b0-prepare b0-run b0-report test-tools
 
 help: ## lista celów
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -107,6 +107,9 @@ clamp3: ## B1: embeddingi CLaMP 3 przez tools/clamp3, wynik w results/b1/clamp3
 
 audit: ## B1: skopiowane źródła w top-20 i huby list, wynik w results/b1/audit.json
 	$(RUN) python -m partb audit $(ARGS)
+
+collapse: ## B1: diagnostyka zapaści ARIA macierzy scores.npy, wynik w results/b1/collapse.json
+	$(RUN) python -m partb collapse $(ARGS)
 
 verdict: ## krok 19: reguła na utwór, bootstrap i swoistość, wynik w results/b2/verdict.json
 	$(RUN) python -m partb verdict $(ARGS)
