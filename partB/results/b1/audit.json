@@ -1,0 +1,230 @@
+{
+  "copies": {
+    "copied_sources_per_piece": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "methods": {
+      "clamp3": {
+        "mean_copied_share": 0.0,
+        "pieces_with_copied_in_top": 0
+      },
+      "gradcos": {
+        "mean_copied_share": 0.0,
+        "pieces_with_copied_in_top": 0
+      },
+      "ngram": {
+        "mean_copied_share": 0.0,
+        "pieces_with_copied_in_top": 0
+      }
+    },
+    "pieces_with_copied_source": 0,
+    "random": {
+      "max_copied_share": 0.0,
+      "mean_copied_share": 0.0,
+      "runs": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20"
+      ]
+    },
+    "threshold": 21.0
+  },
+  "hubs": {
+    "clamp3": {
+      "distinct_units": 243,
+      "n_lists": 30,
+      "n_slots": 600,
+      "top_units": [
+        {
+          "lists": 21,
+          "unit_id": "2513"
+        },
+        {
+          "lists": 20,
+          "unit_id": "8429"
+        },
+        {
+          "lists": 14,
+          "unit_id": "8279"
+        },
+        {
+          "lists": 13,
+          "unit_id": "4086"
+        },
+        {
+          "lists": 12,
+          "unit_id": "7904"
+        },
+        {
+          "lists": 12,
+          "unit_id": "9543"
+        },
+        {
+          "lists": 10,
+          "unit_id": "1325"
+        },
+        {
+          "lists": 10,
+          "unit_id": "1665"
+        },
+        {
+          "lists": 10,
+          "unit_id": "2966"
+        },
+        {
+          "lists": 10,
+          "unit_id": "8526"
+        }
+      ],
+      "units_in_half_or_more_lists": 2
+    },
+    "gradcos": {
+      "distinct_units": 430,
+      "n_lists": 30,
+      "n_slots": 600,
+      "top_units": [
+        {
+          "lists": 6,
+          "unit_id": "1559"
+        },
+        {
+          "lists": 5,
+          "unit_id": "6344"
+        },
+        {
+          "lists": 4,
+          "unit_id": "2083"
+        },
+        {
+          "lists": 4,
+          "unit_id": "4116"
+        },
+        {
+          "lists": 4,
+          "unit_id": "4202"
+        },
+        {
+          "lists": 4,
+          "unit_id": "6290"
+        },
+        {
+          "lists": 4,
+          "unit_id": "7158"
+        },
+        {
+          "lists": 4,
+          "unit_id": "9542"
+        },
+        {
+          "lists": 3,
+          "unit_id": "96"
+        },
+        {
+          "lists": 3,
+          "unit_id": "764"
+        }
+      ],
+      "units_in_half_or_more_lists": 0
+    },
+    "ngram": {
+      "distinct_units": 326,
+      "n_lists": 30,
+      "n_slots": 600,
+      "top_units": [
+        {
+          "lists": 10,
+          "unit_id": "7221"
+        },
+        {
+          "lists": 9,
+          "unit_id": "916"
+        },
+        {
+          "lists": 8,
+          "unit_id": "3006"
+        },
+        {
+          "lists": 8,
+          "unit_id": "3428"
+        },
+        {
+          "lists": 8,
+          "unit_id": "4393"
+        },
+        {
+          "lists": 8,
+          "unit_id": "5888"
+        },
+        {
+          "lists": 8,
+          "unit_id": "8337"
+        },
+        {
+          "lists": 7,
+          "unit_id": "3830"
+        },
+        {
+          "lists": 7,
+          "unit_id": "7460"
+        },
+        {
+          "lists": 6,
+          "unit_id": "361"
+        }
+      ],
+      "units_in_half_or_more_lists": 0
+    }
+  },
+  "overlap": {
+    "clamp3-ngram": 0.3333333333333333,
+    "gradcos-clamp3": 0.7,
+    "gradcos-ngram": 0.4666666666666667
+  },
+  "pieces_sha256": "b8140ad390323bf4ae946d5f25a49a5ff40d2ce92483d14ac774e482e30fa01b"
+}
