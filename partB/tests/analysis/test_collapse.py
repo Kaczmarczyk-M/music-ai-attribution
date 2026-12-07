@@ -71,6 +71,33 @@ def test_spectrum_is_uncentered_and_centered_r1_is_separate() -> None:
     assert diag.r1_centered < 0.5
 
 
+def test_standardized_r1_removes_column_scale() -> None:
+    seg = np.random.default_rng(4).standard_normal((400, 10))
+    scaled = seg * np.array([100.0] + [1.0] * 9)
+    diag = collapse.diagnose(scaled, n_train=400, n_queries=10)
+    assert diag.r1_centered > 0.9
+    assert diag.r1_standardized < 0.3
+
+
+def test_standardized_r1_and_sign_share_on_shared_axis() -> None:
+    rng = np.random.default_rng(5)
+    axis = rng.standard_normal(300)
+    weights = rng.uniform(0.5, 2.0, 12)
+    seg = np.outer(axis, weights) + 0.1 * rng.standard_normal((300, 12))
+    diag = collapse.diagnose(seg, n_train=300, n_queries=12)
+    assert diag.r1_standardized > 0.9
+    assert diag.v1_sign_share == pytest.approx(1.0)
+
+
+def test_sign_share_counts_majority_sign_of_first_axis() -> None:
+    seg = _rank1(n_train=200, n_queries=10, seed=6) + 1e-3 * np.random.default_rng(7).standard_normal(
+        (200, 10)
+    )
+    v = np.sign(np.linalg.svd(seg - seg.mean(axis=0), full_matrices=False)[2][0])
+    expected = max((v > 0).sum(), (v < 0).sum()) / 10
+    assert collapse.diagnose(seg, n_train=200, n_queries=10).v1_sign_share == pytest.approx(expected)
+
+
 def test_kappa_and_p_ignore_column_sign_and_scale() -> None:
     seg = np.random.default_rng(3).standard_normal((100, 6)) + 0.3
     scaled = seg * np.array([1.0, -2.0, 5.0, 1.0, -0.1, 3.0])
@@ -178,7 +205,17 @@ def test_main_writes_collapse_json(tmp_path: Path, processed: SyntheticProcessed
     assert gradcos["scores_sha256"] == file_sha256(files["b1"] / "gradcos" / "scores.npy")
     assert gradcos["scores_shape"] == [3, 8]
     assert gradcos["seg_shape"] == [8, 3]
-    assert set(gradcos) >= {"kappa", "r1", "r2_5", "p", "energy_top5", "r1_centered", "collapsed"}
+    assert set(gradcos) >= {
+        "kappa",
+        "r1",
+        "r2_5",
+        "p",
+        "energy_top5",
+        "r1_centered",
+        "r1_standardized",
+        "v1_sign_share",
+        "collapsed",
+    }
     assert result["methods"]["clamp3"]["collapsed"] is True
     assert result["methods"]["clamp3"]["p"] > 0.9
 
@@ -195,4 +232,21 @@ def test_main_rejects_scores_that_do_not_match_top20(tmp_path: Path, processed: 
     files = _write_b1(tmp_path, processed.unit_ids["train"])
     path = files["b1"] / "graddot" / "scores.npy"
     np.save(path, np.load(path)[::-1].copy())
+    assert collapse.main(_argv(files, tmp_path / "c.json")) == 1
+
+
+def test_main_rejects_top20_for_other_pieces(tmp_path: Path, processed: SyntheticProcessed) -> None:
+    files = _write_b1(tmp_path, processed.unit_ids["train"])
+    path = files["b1"] / "ngram" / "top20.json"
+    top = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**top, "pieces_sha256": "0" * 64}), encoding="utf-8")
+    assert collapse.main(_argv(files, tmp_path / "c.json")) == 1
+    assert not (tmp_path / "c.json").exists()
+
+
+def test_main_rejects_top20_with_reordered_pieces(tmp_path: Path, processed: SyntheticProcessed) -> None:
+    files = _write_b1(tmp_path, processed.unit_ids["train"])
+    path = files["b1"] / "gradcos" / "top20.json"
+    top = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**top, "pieces": top["pieces"][::-1]}), encoding="utf-8")
     assert collapse.main(_argv(files, tmp_path / "c.json")) == 1

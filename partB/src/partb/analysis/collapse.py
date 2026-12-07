@@ -7,8 +7,9 @@ i nie uśredniam, ARIA liczy wszystkie trzy diagnostyki na surowym S^seg. Oblicz
 
 - kappa, równanie 2: średnia |C_jj'| po parach j != j', gdzie C to macierz korelacji Pearsona między
   kolumnami S^seg. Odchylenie jest populacyjne. Kolumna o zerowej wariancji dostaje mianownik 1,
-  tak jak w kodzie autorów, więc jej korelacje wychodzą 0. kappa bliskie 1 znaczy, że ranking
-  prawie nie zależy od zapytania.
+  tak jak w kodzie autorów, więc jej korelacje wychodzą 0. kappa bliskie 1 znaczy, że kolumny są
+  prawie współliniowe z dokładnością do znaku i skali. kappa bierze |C|, więc kolumna przeciwna do
+  reszty też daje 1. O rankingu niezależnym od zapytania mówi dopiero wspólny znak osi, v1_sign_share.
 - r_i, równanie 3: sigma_i^2 / suma sigma_l^2 z SVD surowego S^seg, bez centrowania. Kwadraty wartości
   osobliwych, nie same wartości. Stała przesunięcia kolumny ląduje w pierwszej składowej, więc r1
   rośnie razem z p. ARIA nie pisze wprost o centrowaniu, wybieram wersję z kodu autorów, bez niego.
@@ -21,6 +22,10 @@ rank-1 dominant. Pole collapsed w wyniku to właśnie r1 >= 0.5. Tekst ARIA stos
 niekonsekwentnie, więc collapsed to etykieta dominacji jednej składowej, a nie dowód zapaści.
 Poza ARIA dodaję r1_centered: r1 po odjęciu średniej każdej kolumny. Ranking top-k nie zależy od
 przesunięcia kolumny, więc r1_centered mówi, ile z r1 zostaje po usunięciu samego przesunięcia.
+r_i zależy też od skali kolumn: jedna kolumna o dużym rozrzucie sama daje wysokie r1_centered.
+Dlatego dodaję r1_standardized, r1 po standaryzacji każdej kolumny do średniej 0 i odchylenia 1,
+oraz v1_sign_share: udział zapytań, w których pierwszy prawy wektor osobliwy macierzy wycentrowanej
+ma znak większości. Wartość bliska 1 znaczy, że wszystkie zapytania przesuwa ta sama oś train.
 
 Przed liczeniem sprawdzam orientację: kształt scores.npy musi być [liczba utworów z pieces.json,
 liczba utworów train], a wyniki z top20.json każdej metody muszą się zgadzać z scores.npy w tych
@@ -71,6 +76,8 @@ class CollapseDiagnostics:
     p: float
     energy_top5: tuple[float, ...]
     r1_centered: float
+    r1_standardized: float
+    v1_sign_share: float
 
     @property
     def rank1_dominant(self) -> bool:
@@ -86,6 +93,8 @@ class CollapseDiagnostics:
             "p": self.p,
             "energy_top5": list(self.energy_top5),
             "r1_centered": self.r1_centered,
+            "r1_standardized": self.r1_standardized,
+            "v1_sign_share": self.v1_sign_share,
             "collapsed": self.rank1_dominant,
         }
 
@@ -141,6 +150,23 @@ def concentration_ratios(seg: np.ndarray) -> np.ndarray:
     return values.shape[0] * means**2 / (values**2).sum(axis=0)
 
 
+def standardized(seg: np.ndarray) -> np.ndarray:
+    """Kolumny do średniej 0 i odchylenia populacyjnego 1. Kolumna stała zostaje zerowa."""
+    values = np.asarray(seg, dtype=np.float64)
+    centered = values - values.mean(axis=0)
+    spread = centered.std(axis=0)
+    return centered / np.where(spread > 0, spread, 1.0)
+
+
+def first_axis_sign_share(seg: np.ndarray) -> float:
+    """Udział kolumn ze znakiem większości w pierwszym prawym wektorze osobliwym wycentrowanej macierzy."""
+    values = np.asarray(seg, dtype=np.float64)
+    v1 = np.linalg.svd(values - values.mean(axis=0), full_matrices=False)[2][0]
+    positive = int((v1 > 0).sum())
+    negative = int((v1 < 0).sum())
+    return max(positive, negative) / v1.size
+
+
 def diagnose(seg: np.ndarray, *, n_train: int, n_queries: int) -> CollapseDiagnostics:
     """kappa, r1, r2:5 i p dla S^seg [n_train, n_queries]. Inny kształt, NaN albo kolumna zerowa to błąd."""
     values = _checked(seg, n_train, n_queries)
@@ -155,6 +181,8 @@ def diagnose(seg: np.ndarray, *, n_train: int, n_queries: int) -> CollapseDiagno
         p=float(concentration_ratios(values).mean()),
         energy_top5=tuple(float(r) for r in ratios[:TOP_ENERGY]),
         r1_centered=float(centered[0]),
+        r1_standardized=float(energy_ratios(standardized(values))[0]),
+        v1_sign_share=first_axis_sign_share(values),
     )
 
 
@@ -230,7 +258,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     for method, part in result["methods"].items():
         print(
             f"{method}: kappa {part['kappa']:.3f}, r1 {part['r1']:.3f}, r2:5 {part['r2_5']:.3f}, "
-            f"p {part['p']:.4f}, r1 po centrowaniu {part['r1_centered']:.3f}, collapsed {part['collapsed']}"
+            f"p {part['p']:.4f}, r1 po centrowaniu {part['r1_centered']:.3f}, "
+            f"r1 po standaryzacji {part['r1_standardized']:.3f}, znak v1 {part['v1_sign_share']:.2f}, "
+            f"collapsed {part['collapsed']}"
         )
     print(f"Zapisano {args.out}")
     return 0
