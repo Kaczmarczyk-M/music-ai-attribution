@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from partb.data import registry
-from partb.data.fsio import file_sha256
+from partb.fileio import file_sha256
 from tests.data.helpers import lakh_corpus, make_tar_gz
 
 RANGE_PATTERN = re.compile(r"bytes=(\d+)-$")

@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from partb.data.fsio import file_sha256, read_json, write_json_atomic
+from partb.fileio import file_sha256, read_json, write_json_atomic
 
 logger = logging.getLogger(__name__)
 

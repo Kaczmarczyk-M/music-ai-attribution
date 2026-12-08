@@ -25,7 +25,8 @@ from typing import Any
 
 import numpy as np
 
-from partb.data.fsio import (
+from partb.data.settings import SplitSettings
+from partb.fileio import (
     READ_ONLY,
     file_sha256,
     fsync_directory,
@@ -34,7 +35,6 @@ from partb.data.fsio import (
     write_json_atomic,
     write_text_atomic,
 )
-from partb.data.settings import SplitSettings
 
 logger = logging.getLogger(__name__)
 

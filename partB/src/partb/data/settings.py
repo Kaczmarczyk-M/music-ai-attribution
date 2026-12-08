@@ -16,7 +16,6 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from partb.data.frozen import FrozenMap
-from partb.data.fsio import sha256_json
 from partb.data.registry import asset_names
 from partb.data.tokenizer_fields import (
     NONE_TEXT,
@@ -24,6 +23,7 @@ from partb.data.tokenizer_fields import (
     build_tokenizer_config,
     to_miditok_kwargs,
 )
+from partb.fileio import sha256_json
 from partb.paths import CONFIGS_DIR
 
 DEFAULT_SETTINGS_PATH = CONFIGS_DIR / "data.toml"

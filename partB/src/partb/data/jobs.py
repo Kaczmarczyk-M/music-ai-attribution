@@ -20,9 +20,9 @@ from typing import Any, TypeVar
 import numpy as np
 
 from partb.data.dedup import analyze_bytes
-from partb.data.fsio import sha256_bytes
 from partb.data.settings import DataSettings
 from partb.data.tokenize import build_tokenizer, count_tokens_bytes, first_tokens_bytes
+from partb.fileio import sha256_bytes
 
 logger = logging.getLogger(__name__)
 

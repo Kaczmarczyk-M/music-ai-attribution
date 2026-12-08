@@ -20,8 +20,8 @@ import requests
 
 from partb import paths
 from partb.data import registry
-from partb.data.fsio import file_sha256, fsync_directory
 from partb.data.registry import Asset, get_asset
+from partb.fileio import file_sha256, fsync_directory
 
 logger = logging.getLogger(__name__)
 

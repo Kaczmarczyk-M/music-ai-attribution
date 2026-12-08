@@ -13,10 +13,10 @@ from symusic import Score
 
 from partb.data import jobs, pipeline, split
 from partb.data.dedup import Group, Grouping
-from partb.data.fsio import file_sha256, read_json
 from partb.data.lakh import MidiFile
 from partb.data.settings import DataSettings, settings_from_dict, settings_hash, settings_to_dict
 from partb.data.tokenize import TokenCount, build_tokenizer, token_ids
+from partb.fileio import file_sha256, read_json
 from tests.data.conftest import DataEnv, install_lakh_archive
 from tests.data.helpers import (
     TrackSpec,

@@ -22,7 +22,6 @@ from partb import paths
 from partb.data.cache import append_records, read_records
 from partb.data.dedup import HASH_VERSION, ContentInfo, Grouping, group_files
 from partb.data.download import verify_file
-from partb.data.fsio import write_json_atomic
 from partb.data.jobs import KIND_CONTENT, KIND_COUNT, Job, progress, run_jobs
 from partb.data.lakh import MidiFile, ScanResult, read_marker, safe_extract, scan, verify_against_marker
 from partb.data.near_dup import HASH_VERSION as NGRAM_HASH_VERSION
@@ -51,6 +50,7 @@ from partb.data.tokenize import (
     tokenizer_json_text,
     vocab_info,
 )
+from partb.fileio import write_json_atomic
 
 logger = logging.getLogger(__name__)
 

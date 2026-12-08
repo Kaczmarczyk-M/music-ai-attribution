@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from partb.data import fsio, split
+from partb import fileio
+from partb.data import split
 from partb.data.settings import SplitSettings
 
 VOCAB = {"vocab_size": 50, "pad_id": 0, "bos_id": 1, "eos_id": 2}
@@ -126,18 +127,18 @@ def test_units_csv_has_contract_columns_in_split_order() -> None:
 def test_write_processed_files_and_manifest(tmp_path: Path) -> None:
     units = split.assign_splits(_candidates(12), SMALL)
     manifest = split.write_processed(tmp_path, _output(units), {"settings_hash": "abc"})
-    assert fsio.read_json(tmp_path / "manifest.json") == manifest
+    assert fileio.read_json(tmp_path / "manifest.json") == manifest
     for name, entry in manifest["files"].items():
-        assert fsio.file_sha256(tmp_path / name) == entry["sha256"]
+        assert fileio.file_sha256(tmp_path / name) == entry["sha256"]
     train = np.load(tmp_path / "train.npy", allow_pickle=False)
     assert train.dtype == np.uint16 and train.shape == (4, 8)
     assert manifest["files"]["heldout.npy"]["shape"] == [3, 8]
     assert manifest["units"] == {"train": 4, "val": 2, "heldout": 3, "tokens_per_unit": 8}
-    assert fsio.read_json(tmp_path / "vocab.json") == VOCAB
+    assert fileio.read_json(tmp_path / "vocab.json") == VOCAB
     assert manifest["settings_hash"] == "abc"
     assert set(manifest["files"]) == {*split.CONTRACT_FILES, "sources.csv"}
     for name in (*manifest["files"], "manifest.json"):
-        assert stat.S_IMODE((tmp_path / name).stat().st_mode) == fsio.READ_ONLY
+        assert stat.S_IMODE((tmp_path / name).stat().st_mode) == fileio.READ_ONLY
 
 
 @pytest.mark.parametrize(
@@ -180,7 +181,7 @@ def test_crash_while_writing_leaves_no_manifest(tmp_path: Path, monkeypatch: pyt
         calls.append(path)
         if len(calls) == 2:
             raise OSError("dysk pełny")
-        fsio.save_npy_atomic(path, array, mode=mode)
+        fileio.save_npy_atomic(path, array, mode=mode)
 
     monkeypatch.setattr(split, "save_npy_atomic", failing_save)
     with pytest.raises(OSError, match="dysk"):

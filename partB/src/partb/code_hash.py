@@ -17,7 +17,7 @@ from partb.fileio import sha256_json
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 TRAINING_MODULES = ("config", "dataset", "determinism", "evaluate", "model", "train")
-NUMERIC_FREE_MODULES = ("_io", "fileio", "paths")
+NUMERIC_FREE_MODULES = ("fileio", "paths")
 
 _DOCSTRING_OWNERS = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
 

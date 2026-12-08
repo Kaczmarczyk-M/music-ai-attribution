@@ -14,7 +14,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from partb.data.fsio import canonical_json
+from partb.fileio import canonical_json
 
 logger = logging.getLogger(__name__)
 

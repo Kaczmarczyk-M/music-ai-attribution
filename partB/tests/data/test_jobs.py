@@ -11,8 +11,8 @@ import pytest
 
 from partb.data import jobs
 from partb.data.dedup import STATUS_LOAD_ERROR, STATUS_OK, analyze_bytes
-from partb.data.fsio import sha256_bytes
 from partb.data.settings import DataSettings, settings_from_dict
+from partb.fileio import sha256_bytes
 from tests.data.helpers import small_settings_dict, song
 
 
