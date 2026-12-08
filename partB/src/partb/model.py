@@ -1,7 +1,7 @@
 """GPT dla tokenów REMI.
 
 Architektura jak w nanoGPT: wyuczone pozycje, pre-LayerNorm, MLP 4x z GELU i wagi wyjścia
-związane z embeddingiem tokenów. Uwaga przyczynowa idzie przez functional.scaled_dot_product_attention
+związane z embeddingiem tokenów. Causal self-attention idzie przez functional.scaled_dot_product_attention
 z is_causal=True. Backend tej funkcji wybiera determinism.sdpa_context.
 """
 
@@ -22,7 +22,7 @@ INIT_STD = 0.02
 
 
 class CausalSelfAttention(nn.Module):
-    """Wielogłowicowa uwaga przyczynowa."""
+    """Multi-head causal self-attention."""
 
     def __init__(self, cfg: ModelConfig) -> None:
         super().__init__()
@@ -33,7 +33,7 @@ class CausalSelfAttention(nn.Module):
         self.resid_drop = nn.Dropout(cfg.dropout)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Samouważność z maską przyczynową dla wejścia o kształcie batch, długość, szerokość."""
+        """Self-attention z causal mask dla wejścia o kształcie batch, długość, szerokość."""
         batch, length, width = x.shape
         q, k, v = self.qkv(x).split(width, dim=2)
         heads = (batch, length, self.n_head, width // self.n_head)
@@ -56,7 +56,7 @@ class MLP(nn.Module):
         self.drop = nn.Dropout(cfg.dropout)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Przepuszcza wejście przez dwie warstwy liniowe z aktywacją."""
+        """Przepuszcza wejście przez dwie linear layers z aktywacją."""
         return self.drop(self.proj(self.act(self.fc(x))))
 
 
@@ -98,7 +98,7 @@ class GPT(nn.Module):
     def _init_weights(self, n_layer: int) -> None:
         """Inicjalizacja GPT-2: wagi z rozkładu normalnego o std 0,02, biasy zerowe.
 
-        Projekcje rezydualne mają std 0,02 podzielone przez pierwiastek z 2L, L to liczba warstw.
+        Residual projections mają std 0,02 podzielone przez pierwiastek z 2L, L to liczba warstw.
         """
         for module in self.modules():
             if isinstance(module, nn.Linear | nn.Embedding):

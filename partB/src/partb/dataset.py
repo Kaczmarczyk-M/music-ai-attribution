@@ -244,7 +244,7 @@ def _epoch_seed(seed: int, epoch: int) -> int:
 
 
 def batch_order(n_windows: int, seed: int, epoch: int) -> torch.Tensor:
-    """Permutacja okien w epoce. Zależy tylko od ziarna i numeru epoki, nie od usuniętych utworów."""
+    """Permutacja okien w epoce. Zależy tylko od seedu i numeru epoki, nie od usuniętych utworów."""
     if n_windows <= 0 or seed < 0 or epoch < 0:
         raise ValueError(f"batch_order: n_windows={n_windows}, seed={seed}, epoch={epoch}")
     generator = torch.Generator(device="cpu")

@@ -39,7 +39,7 @@ def non_negative(value: float) -> str | None:
 
 
 def seed_range(value: int) -> str | None:
-    """Sprawdza, że ziarno mieści się w zakresie od 0 do MAX_SEED."""
+    """Sprawdza, że seed mieści się w zakresie od 0 do MAX_SEED."""
     return None if 0 <= value <= MAX_SEED else f"musi spełniać 0 <= ziarno <= {MAX_SEED}"
 
 
@@ -108,7 +108,7 @@ class EvalConfig:
 
 @dataclass(frozen=True)
 class ExperimentConfig:
-    """Liczby z projektu eksperymentu: retreningi, generowanie i statystyka."""
+    """Liczby z projektu eksperymentu: retrainingi, generowanie i statystyka."""
 
     seed_alt: int = _param(seed_range)
     n_random: int = _param(positive)

@@ -1,4 +1,4 @@
-"""Testy treningu: maskowanie usuniętych utworów, strata, kolejność batchy i determinizm."""
+"""Testy treningu: maskowanie usuniętych utworów, loss, kolejność batchy i determinizm."""
 
 import dataclasses
 import math

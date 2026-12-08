@@ -23,7 +23,7 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--device", default="cuda")
     run.add_argument("--train-batch-size", type=int, default=64)
     run.add_argument("--test-batch-size", type=int, default=64)
-    run.add_argument("--seed", type=int, default=0, help="ziarno random, numpy i torch przed load_benchmark")
+    run.add_argument("--seed", type=int, default=0, help="seed random, numpy i torch przed load_benchmark")
     run.add_argument(
         "--single-pass",
         action="store_true",

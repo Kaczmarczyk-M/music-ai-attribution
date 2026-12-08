@@ -52,7 +52,7 @@ class ContentInfo:
     error: str | None
 
     def to_dict(self) -> dict[str, Any]:
-        """Słownik pól do zapisu w pamięci podręcznej JSONL."""
+        """Słownik pól do zapisu w cache JSONL."""
         return asdict(self)
 
     @classmethod

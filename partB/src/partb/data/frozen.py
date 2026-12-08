@@ -1,6 +1,6 @@
 """Niezmienne odwzorowanie dla konfiguracji danych.
 
-MappingProxyType nie da się zapiklować, a konfiguracja trafia do procesów roboczych.
+MappingProxyType nie da się zapiklować, a konfiguracja trafia do workerów.
 FrozenMap da się zapiklować, zahashować i porównać ze zwykłym słownikiem.
 """
 

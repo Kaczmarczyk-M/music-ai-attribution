@@ -1,8 +1,8 @@
 # X5 część B
 
-Część B sprawdza, która metoda atrybucji danych treningowych wskazuje te same utwory co retrening.
+Część B sprawdza, która metoda atrybucji danych treningowych wskazuje te same utwory co retraining.
 Uczę mały GPT na tokenach REMI z Lakh MIDI, potem trenuję go od nowa bez wybranych utworów i mierzę,
-o ile spada log p utworów wygenerowanych przez model bazowy.
+o ile spada log p utworów wygenerowanych przez model z base run.
 
 Część B to osobny projekt uv w katalogu `partB/`. Nie korzysta ze środowiska części A z `x5/`.
 Każde polecenie z tego pliku uruchamiaj z katalogu `partB/`. Szczegóły danych są w
@@ -68,7 +68,7 @@ make generate
 make logp RUN_ID=base PIECES=data/interim/generated.npy
 ```
 
-Dalsze kroki, czyli B3, bramka, B1, B0 i retreningi, są w części Eksperyment. Na wspólnym serwerze
+Dalsze kroki, czyli B3, gate, B1, B0 i retrainingi, są w części Eksperyment. Na wspólnym serwerze
 GPU polecenia z treningiem opakuj we wspólną blokadę, opis w części Problemy.
 
 1. `download` pobiera archiwum Lakh MIDI `clean_midi` do `data/raw/` i sprawdza sha256.
@@ -81,13 +81,13 @@ GPU polecenia z treningiem opakuj we wspólną blokadę, opis w części Problem
    bo dane już są. `--force` nadpisuje je i unieważnia stare przebiegi.
 4. `check-determinism` trenuje ten sam krótki model dwa razy w osobnych procesach. Wynik musi
    zawierać linię `check-determinism: IDENTYCZNE` i różnicę log p 0. Przy `RÓŻNE` polecenie kończy się
-   kodem 1. Wtedy nie trenuj dalej, bo retreningi nie miałyby sensu.
+   kodem 1. Wtedy nie trenuj dalej, bo retrainingi nie miałyby sensu.
    Bez `--real-model` model jest mały i test trwa sekundy także na CPU.
-5. `train-base` uruchamia kolejkę z `configs/runs/base.json`, czyli jeden przebieg bazowy.
+5. `train-base` uruchamia kolejkę z `configs/runs/base.json`, czyli jeden base run.
    Bez `PIECES` tylko trenuje.
 6. `generate` losuje utwory eksperymentu z modelu przebiegu `base`, opis w części Generowanie utworów.
-   Wynik trafia do `data/interim/generated.npy`. Dopiero z nim liczy się log p bazy i retreningów.
-7. `logp` liczy log p utworów pod gotowym przebiegiem. Retreningi idą przez `queue`, która wykonuje
+   Wynik trafia do `data/interim/generated.npy`. Dopiero z nim liczy się log p base run i retrainingów.
+7. `logp` liczy log p utworów pod gotowym przebiegiem. Retrainingi idą przez `queue`, która wykonuje
    listę przebiegów z pliku JSON. Kolejkę wolno przerwać i uruchomić ponownie. Gotowe przebiegi
    są pomijane, przerwane trenują się od nowa.
 
@@ -118,14 +118,14 @@ make generate RUN_ID=base OUT=data/interim/generated.npy ARGS="--seed 7"
   `batch_size`, `pieces_sha256`, `torch_version`, `device`.
 - Logity PAD, BOS i EOS są ustawione na minus nieskończoność. EOS maskuję, żeby każdy utwór miał dokładnie
   1024 tokeny, bo log p liczy się na stałych oknach.
-- Model nie ma pamięci podręcznej kluczy i wartości. Każdy krok liczy cały prefiks od BOS. Ostatni token
+- Model nie ma KV cache. Każdy krok liczy cały prefiks od BOS. Ostatni token
   powstaje z okna 1024 tokenów, czyli równego `block_size`.
-- Losowanie idzie przez własny `torch.Generator` z ziarnem `--seed`, domyślnie 20261207. Generowanie jest
+- Losowanie idzie przez własny `torch.Generator` z seedem `--seed`, domyślnie 20261207. Generowanie jest
   w fp32 bez autocast. Wynik zależy też od `--batch-size`, domyślnie 25, i od urządzenia. Obie wartości
   są w `.json`. Te same trzy ustawienia dają ten sam plik.
 - Istniejący plik wyniku chroni `--force`. Bez niego komenda się zatrzymuje.
 
-Plik kolejki to lista specyfikacji. `run_id` jest nazwą katalogu przebiegu, `seed` ziarnem,
+Plik kolejki to lista specyfikacji. `run_id` jest nazwą katalogu przebiegu, `seed` seedem treningu,
 `removed` posortowaną listą `unit_id` usuniętych utworów z `units.csv`, `tags` tylko opisem:
 
 ```json
@@ -173,13 +173,13 @@ make verdict
 
 Czasy z RTX 5080 dla pełnych danych: `pieces`, `b3` z `ARGS="--workers 16"`, `ngram` i `audit` po kilka
 sekund na CPU, `gradcos` 30 s, `clamp3` 146 s z diagnostyką okien, 65 s z `--no-windows`, jeden
-retrening 62-66 s. Kolejka `random.json` pomija R1..R6
-wytrenowane w bramce, bo specyfikacje są identyczne.
+retraining 62-66 s. Kolejka `random.json` pomija R1..R6
+wytrenowane w gate, bo specyfikacje są identyczne.
 
 ### wybrane utwory
 
 `make pieces` losuje 30 ze 100 wygenerowanych utworów: `default_rng(20261204).permutation(100)[:30]`.
-Ziarno to `experiment.bootstrap_seed` z `configs/experiment.toml`. Wynik to `results/b1/pieces.json`:
+Seed to `experiment.bootstrap_seed` z `configs/experiment.toml`. Wynik to `results/b1/pieces.json`:
 
 ```json
 {"seed": 20261204, "source": "data/interim/generated.npy", "source_sha256": "8042d1d5...", "indices": [43, 63, 12]}
@@ -190,7 +190,7 @@ z tymi samymi utworami nic nie zmienia. Inne `generated.npy` daje błąd zamiast
 
 Metody B1, `queues top20`, `audit` i `verdict` czytają ten plik przez `load_verified_selection`.
 Brak pliku kończy je błędem. `source_sha256` musi być sha256 `generated.npy`, a `indices` muszą być
-pierwszymi pozycjami permutacji z zapisanym ziarnem. Ziarno wyboru to to samo
+pierwszymi pozycjami permutacji z zapisanym seedem. Seed wyboru to ten sam
 `experiment.bootstrap_seed`, którego używa bootstrap w `verdict`. Osobnego pola w konfiguracji nie
 dodaję, bo zmiana `experiment.toml` unieważnia gotowe przebiegi. Bootstrap bierze więc osobny strumień:
 pierwsze dziecko `SeedSequence(20261204)`, niezależne od strumienia `default_rng(20261204)` z wyboru.
@@ -218,7 +218,7 @@ Wyniki w `results/b3/`:
 
 Stan z 7.12.2026: próg 21 interwałów, flagę mają 2 ze 100 utworów, 96 i 64. Żaden z nich nie jest
 wśród 30 ocenianych. Macierz par ma 116 par powyżej progu i oba utwory z flagą mają po kilka źródeł,
-więc jedno `unit_id` z `copies.csv` nie wystarcza do audytu. Wyniki retreningów podaję osobno
+więc jedno `unit_id` z `copies.csv` nie wystarcza do audytu. Wyniki retrainingów podaję osobno
 dla utworów z flagą.
 
 ### kolejki
@@ -227,8 +227,8 @@ dla utworów z flagą.
 
 - `random.json`: R1..R20. Każdy usuwa 20 utworów losowanych bez zwracania z 1000 utworów train.
   Losowanie idzie z jednego `default_rng(20261205)` po kolei, więc R1..R6 nie zależą od liczby przebiegów.
-- `seed1.json`: s1, model z ziarnem `experiment.seed_alt` bez usuniętych utworów.
-- `gate.json`: osiem treningów bramki, czyli base-repeat, s1 i R1..R6.
+- `seed1.json`: s1, model z seedem `experiment.seed_alt` bez usuniętych utworów.
+- `gate.json`: osiem treningów gate, czyli base-repeat, s1 i R1..R6.
 
 `make queues-top20` zamienia `results/b1/<metoda>/top20.json` trzech metod na jedną kolejkę
 `configs/runs/top20.json` z 90 przebiegami. Przebieg `top20-gradcos-p43` usuwa 20 utworów, które metoda
@@ -237,30 +237,30 @@ gradcos, clamp3 i ngram, jak w kroku 18 planu. Każde trzy przebiegi kończą je
 kolejka zostawia więc pierwsze utwory ze wszystkimi metodami, a `verdict` może iść na pierwszych
 ukończonych utworach. Polecenie sprawdza `pieces.json` wobec `generated.npy`, nazwę metody, kolejność
 utworów, 20 różnych `unit_id` z train i `pieces_sha256`, który musi być sha256 `pieces.json`.
-`ARGS="--methods gradcos ngram"` wybiera metody, dozwolone są tylko te trzy. Każdy retrening ma ziarno
-bazy i tę samą kolejność batchy. Usunięte utwory zostają w batchu z wagą straty 0.
+`ARGS="--methods gradcos ngram"` wybiera metody, dozwolone są tylko te trzy. Każdy retraining ma seed
+base run i tę samą kolejność batchy. Usunięte utwory zostają w batchu z wagą 0 w loss.
 
-GradDot to tylko diagnostyka i nie dostaje retreningów.
+GradDot to tylko diagnostyka i nie dostaje retrainingów.
 
-### bramka efektu
+### gate efektu
 
-Bramka sprawdza przed B1, czy usunięcie 20 utworów widać ponad szumem treningu. Po kolejce `gate.json`
+Gate sprawdza przed B1, czy usunięcie 20 utworów widać ponad szumem treningu. Po kolejce `gate.json`
 `make gate` liczy średni log p tokenu każdego z 1000 utworów train pod base, s1 i R1..R6. Szum to s1
-minus base. Spadek utworu to base minus R. Bramka przechodzi, gdy mediana spadku usuniętych utworów
+minus base. Spadek utworu to base minus R. Gate przechodzi, gdy mediana spadku usuniętych utworów
 przekracza medianę spadku zostawionych o co najmniej 2 odchylenia szumu, licząc razem wszystkie
 przebiegi R. Druga część to dokładne powtórzenie: log p 100 utworów pod base i base-repeat różni się
-najwyżej o 1e-4 nata. Kod wyjścia 1 znaczy, że bramka nie przeszła.
+najwyżej o 1e-4 nata. Kod wyjścia 1 znaczy, że gate nie przeszedł.
 
 Przed liczeniem `gate` sprawdza specyfikację z manifestu każdego przebiegu. base i base-repeat mają
-ziarno `train.seed` i nic nie usuwają, s1 ma ziarno `experiment.seed_alt` i nic nie usuwa, każdy R ma
-ziarno `train.seed` i `experiment.units_removed` usuniętych. Wszystkie, razem z base-repeat, muszą mieć
+seed `train.seed` i nic nie usuwają, s1 ma seed `experiment.seed_alt` i nic nie usuwa, każdy R ma
+seed `train.seed` i `experiment.units_removed` usuniętych. Wszystkie, razem z base-repeat, muszą mieć
 tę samą konfigurację, dane, kod treningu i urządzenie. Inny rodzaj przebiegu kończy polecenie błędem.
 
-Wynik w `results/gate/effect.json`: `passed` dla całej bramki, `repeat.max_abs_diff`, `effect.pooled`
+Wynik w `results/gate/effect.json`: `passed` dla całego gate, `repeat.max_abs_diff`, `effect.pooled`
 dla wszystkich R razem, `effect.random_runs` dla każdego R i `effect.all_runs_passed`. Log p utworów
 train zapisuje się w `data/interim/unit_logp/<run_id>.npy` z opisem `.json`, drugi przebieg go czyta.
 
-Stan z 7.12.2026: bramka przeszła. Powtórzenie daje różnicę 0. Odchylenie szumu to 0,0209 nata
+Stan z 7.12.2026: gate przeszedł. Powtórzenie daje różnicę 0. Odchylenie szumu to 0,0209 nata
 na token. Usunięte tracą w medianie 0,3464 nata na token, zostawione 0,0096, czyli 16,09 odchylenia
 przy progu 2. Każdy z sześciu R przechodzi osobno, od 13,94 do 18,53 odchylenia.
 
@@ -289,7 +289,7 @@ Metody:
   tokenów od BOS pod modelem base. Gradient utworu train to gradient sumy CE po jego 4 oknach
   treningowych. Gradienty są pełne, 5 073 664 wymiarów, bez projekcji, w fp32 z deterministycznymi
   kernelami. GradCos to cosinus, GradDot to iloczyn skalarny. Wynik ląduje w `results/b1/gradcos/`
-  i `results/b1/graddot/`. Opcja `--run` wybiera inny przebieg niż base. `meta.json` ma kontrolę sensu
+  i `results/b1/graddot/`. Opcja `--run` wybiera inny przebieg niż base. `meta.json` ma sanity check
   w polu `sanity`: początki 30 utworów train po 1024 tokeny idą jako zapytania tą samą drogą co utwory
   wygenerowane, zapisane jest miejsce własnego utworu w rankingu.
 - `make clamp3`, metoda clamp3, GPU. Tokeny idą do MIDI ze 480 tickami na ćwierćnutę i tempem 120,
@@ -306,7 +306,7 @@ Metody:
   z B3 w top-20 każdej metody i w zbiorach R1..R20 na tych samych utworach, huby każdej metody
   i średnią część wspólną list dwóch metod.
 - `make collapse`, CPU, po czterech macierzach. Zapisuje `results/b1/collapse.json`: diagnostykę
-  zapaści z [ARIA26, arXiv 2605.16181] dla gradcos, graddot, clamp3 i ngram, sha256 każdego
+  collapse z [ARIA26, arXiv 2605.16181] dla gradcos, graddot, clamp3 i ngram, sha256 każdego
   `scores.npy` i jego kształt. Macierz S^seg to `scores.npy` po transpozycji: wiersze to 1000 utworów
   train, kolumny to 30 zapytań. Przed liczeniem moduł sprawdza kształt i to, czy wyniki z `top20.json`
   leżą w tych samych komórkach `scores.npy`.
@@ -319,7 +319,7 @@ najczęstszy utwór 7221 jest w 10 listach, w gradcos utwór 1559 w 6. Listy dw�
 od 0,33 do 0,7 wspólnych utworów na 20. Wariant clamp3 z oknami train po 1024 tokeny ma 305 różnych
 utworów, najczęstszy jest w 12 listach, a z wynikiem głównym dzieli średnio 7,7 utworu na 20. Huby
 clamp3 biorą się więc po części z różnicy długości: embedding train to średnia z 4096 tokenów.
-Retreningi clamp3 usuwają w dużej części ten sam zbiór, więc jego 30 wyników nie jest niezależnych.
+Retrainingi clamp3 usuwają w dużej części ten sam zbiór, więc jego 30 wyników nie jest niezależnych.
 Audyt: żaden z 30 ocenianych utworów nie ma skopiowanego źródła, więc udział skopiowanych w top-20
 każdej metody i w R1..R20 wynosi 0.
 
@@ -328,7 +328,7 @@ bezwzględna korelacji Pearsona między kolumnami S^seg, bez przekątnej. r_i to
 przez sumę kwadratów wartości osobliwych. SVD liczę na surowej macierzy, bez centrowania. ARIA nie pisze
 tego wprost, ale tak liczy kod autorów. r2:5 to suma r2..r5 bez r1, bo tylko ta wersja zgadza się
 z tabelą 1 ARIA. p to średni udział energii kolumny niesiony przez jej średnią. To nie jest p-wartość.
-ARIA nie ma progu zapaści. Jedyna liczba to r1 >= 0,5 z legendy rysunku 1, opisana jako dominacja jednej
+ARIA nie ma progu collapse. Jedyna liczba to r1 >= 0,5 z legendy rysunku 1, opisana jako dominacja jednej
 składowej. Pole `collapsed` to dokładnie ten próg. Obok jest `r1_centered`, czyli r1 po odjęciu średniej
 każdej kolumny. Tego pola nie ma w ARIA. Top-20 nie zależy od przesunięcia kolumny, więc to pole
 pokazuje, ile z r1 zostaje bez samego przesunięcia. r_i zależy też od skali kolumn, więc jest jeszcze
@@ -350,10 +350,10 @@ po centrowaniu r1 0,931. Tu r1 bierze się ze skali: kolumna utworu 73 niesie 67
 Po standaryzacji r1 ngram spada do 0,382, a znak pierwszej osi zgadza się w 25 z 30 zapytań. Flaga
 `collapsed` wychodzi dla clamp3 i ngram, dla gradcos i graddot nie.
 
-Decyzja dla B2. clamp3 wypada z rankingu metod, zgodnie z regułą z planu: metoda zapadnięta wypada
+Decyzja dla B2. clamp3 wypada z rankingu metod, zgodnie z regułą z planu: metoda z collapse wypada
 niezależnie od testu top-20. Przekracza 0,5 w r1 surowym, po centrowaniu i po standaryzacji, a jego
 pierwsza oś jest wspólna dla 29 z 30 zapytań. ngram zostaje w rankingu z adnotacją. Jego flaga
-pochodzi ze skali jednej kolumny, a po standaryzacji r1 jest poniżej 0,5. Wyniki clamp3 z retreningów
+pochodzi ze skali jednej kolumny, a po standaryzacji r1 jest poniżej 0,5. Wyniki clamp3 z retrainingów
 raportuję dalej jako opis, bez miejsca w rankingu.
 
 ### krok 19: verdict
@@ -376,15 +376,15 @@ Specyfikacja z manifestu każdego przebiegu musi być taka sama jak w kolejce.
 - Wariant `raw` to reguła z planu. Wariant `specific` to ta sama reguła na spadku swoistym: spadek na
   utworze minus średni spadek na pozostałych 99 utworach w tym samym przebiegu, tak samo dla R.
   `off_target` podaje, o ile odchyleń losowych spadek poza utworem przekracza losowe. Wygrana tylko
-  w `raw` znaczy, że retrening obniżył log p wszystkich utworów, a nie tego jednego.
+  w `raw` znaczy, że retraining obniżył log p wszystkich utworów, a nie tego jednego.
 - `refuting_result_holds` to warunek obalający z planu: na co najmniej 90% utworów żadna metoda
   nie wygrywa. `by_copy_flag` dzieli liczby na utwory z flagą B3 i bez niej.
 - Utwory biorę w kolejności oceny, najdłuższy początek z przebiegami wszystkich metod. Wynik z mniej
   niż 20 utworów albo z mniej niż 20 losowych jest wstępny. Zapisuje się tylko z
   `ARGS="--allow-provisional"` i ma `"provisional": true`.
 
-Dlaczego wariant `specific`. Każdy retrening obniża log p utworów base. Policzyłem to na 100 utworach
-pod R1..R6: średni spadek przebiegu wynosi od 302 do 324 natów, średnio 312, a pod s1 z innym ziarnem
+Dlaczego wariant `specific`. Każdy retraining obniża log p utworów base. Policzyłem to na 100 utworach
+pod R1..R6: średni spadek przebiegu wynosi od 302 do 324 natów, średnio 312, a pod s1 z innym seedem
 342. Spadki pod R korelują ze spadkiem pod s1 po utworach na 0,88 do 0,94, a między sobą na 0,89
 do 0,92. Odchylenie po 6 R na utwór ma medianę 23,1 nata, zakres od 8,4 do 46,9. Reguła odejmuje
 średnią z losowych, więc wspólny spadek znika tylko wtedy, gdy zbiór top-20 przesuwa trening tak
@@ -454,8 +454,8 @@ i `PARTB_RUNS_DIR` przenoszą je gdzie indziej, na przykład na większy dysk.
 
 Małe wyniki eksperymentu leżą w `results/` i idą do repozytorium, razem z `scores.npy` po 120 KB.
 Opis plików jest w części Eksperyment. `results/b1/pieces.json` i `results/b1/<metoda>/top20.json`
-commituję przed pierwszym retreningiem top-20. Duże pliki pośrednie, czyli MIDI i embeddingi CLaMP 3,
-log p utworów train z bramki i przebiegi B0, leżą w `data/interim/`.
+commituję przed pierwszym retrainingiem top-20. Duże pliki pośrednie, czyli MIDI i embeddingi CLaMP 3,
+log p utworów train z gate i przebiegi B0, leżą w `data/interim/`.
 
 - `data/raw/`: pobrane pliki w oryginale, po sprawdzeniu sha256 tylko do odczytu. Nie usuwaj ich.
 - `data/interim/`: rozpakowane archiwum i cache wyników na plik MIDI, ok. 830 MB. Wolno go usunąć,
@@ -480,7 +480,7 @@ Każdy przebieg ma katalog `runs/<run_id>/`:
 
 - `spec.json`: specyfikacja przebiegu, powstaje pierwsza.
 - `model.pt`: same wagi modelu, ok. 20 MB, zapis atomowy.
-- `manifest.json`: hashe konfiguracji, danych i kodu, wersje torch i CUDA, nazwa karty, straty
+- `manifest.json`: hashe konfiguracji, danych i kodu, wersje torch i CUDA, nazwa karty, loss
   z każdej epoki, czas. Powstaje ostatni. Katalog bez niego to przebieg przerwany.
 - `logp_<hash>.npy` i `logp_<hash>.json`: log p utworów i opis, z jakich utworów i jakiego modelu
   pochodzi. `<hash>` to 12 pierwszych znaków sha256 pliku utworów.
@@ -538,7 +538,7 @@ Pełna lista z opisami: `make help`. Dodatkowe argumenty CLI podaje się przez `
 - `make b3`: flaga kopii, wynik w `results/b3/`.
 - `make queues-baseline`: `configs/runs/random.json`, `seed1.json` i `gate.json`.
 - `make queues-top20`: `configs/runs/top20.json`, 90 przebiegów utwór po utworze.
-- `make gate`: bramka efektu i powtórzenie bazy, wynik w `results/gate/effect.json`.
+- `make gate`: gate efektu i powtórzenie base run, wynik w `results/gate/effect.json`.
 - `make ngram`, `make gradcos`, `make clamp3`: metody B1, wynik w `results/b1/<metoda>/`.
 - `make audit`: skopiowane źródła w top-20 i huby list, wynik w `results/b1/audit.json`.
 - `make collapse`: kappa, r1, r2:5 i p z ARIA dla czterech macierzy B1, wynik w `results/b1/collapse.json`.
@@ -581,27 +581,27 @@ na prawdziwych wagach dochodzi z `CLAMP3_RAW_DIR`, opis w [tools/clamp3/README.m
 
 ## Powtarzalność
 
-Retrening ma powtórzyć przebieg bazowy co do bitu, poza usuniętymi utworami. Dlatego:
+Retraining ma powtórzyć base run co do bitu, poza usuniętymi utworami. Dlatego:
 
 - `uv.lock` przypina wersje wszystkich bibliotek. Instaluj tylko przez `uv sync --locked`.
   Nie aktualizuj locka bez zgody zespołu, bo zmiana torch zmienia wyniki.
-- Ziarna są w konfiguracji: `train.seed` w `configs/experiment.toml`, `seed` każdego przebiegu
-  w pliku kolejki, `split.seed` w `configs/data.toml`. Kolejność batchy zależy tylko od ziarna
-  i numeru epoki, nie od listy usuniętych utworów. Usunięte utwory zostają w batchu z wagą straty 0.
+- Seedy są w konfiguracji: `train.seed` w `configs/experiment.toml`, `seed` każdego przebiegu
+  w pliku kolejki, `split.seed` w `configs/data.toml`. Kolejność batchy zależy tylko od seedu
+  i numeru epoki, nie od listy usuniętych utworów. Usunięte utwory zostają w batchu z wagą 0 w loss.
 - `CUBLAS_WORKSPACE_CONFIG=:4096:8` jest potrzebne do deterministycznego cuBLAS. `python -m partb`
   ustawia tę zmienną sam, gdy jej brak. Nie musisz jej eksportować. Trening na CUDA przyjmuje tylko
-  tę wartość, bo inny rozmiar przestrzeni roboczej może zmienić algorytmy cuBLAS.
+  tę wartość, bo inny rozmiar workspace może zmienić algorytmy cuBLAS.
 - `TRITON_DEFAULT_FP_FUSION=1` utrwala zachowanie Tritona 3.9, z którym zmierzyłem determinizm.
   `python -m partb` i sam trening ustawiają tę zmienną, gdy jej brak. Wartość 0 zmienia kernele,
   więc trening na CUDA jej nie przyjmuje.
 - `train.deterministic = true` włącza `torch.use_deterministic_algorithms`, wyłącza TF32
   i cudnn.benchmark. Przy `compile = true` Inductor dostaje flagi `deterministic`
   i `fallback_random`. Z nimi torch.compile z flash SDPA daje te same bity w osobnych procesach.
-- `train.grad_clip = 0` wyłącza przycinanie gradientu. Z progiem 1,0 przycinany był co dwudziesty krok,
+- `train.grad_clip = 0` wyłącza gradient clipping. Z progiem 1,0 clipping działał co dwudziesty krok,
   prawie tylko w pierwszej epoce, a próg sprawiał, że usunięte utwory zmieniały skalę kroku. Bez progu
   trening jest stabilny i ma niższy val loss. AdamW nadal dzieli każdy krok przez średnią kwadratów
-  całego gradientu, więc wkład pozostałych utworów nie jest dokładnie taki jak w bazie. Tak samo
-  działa każdy retrening bez części danych.
+  całego gradientu, więc wkład pozostałych utworów nie jest dokładnie taki jak w base run. Tak samo
+  działa każdy retraining bez części danych.
 - `train.epochs = 20` wynika z próby na prawdziwych danych. Przy 10 epokach val loss jeszcze spadał,
   przy 30 i 40 model się przeucza. Jeden trening trwa około minuty na RTX 5080.
 - Manifest przebiegu zapisuje hash konfiguracji, danych i kodu treningu, wersję torch i CUDA
@@ -610,7 +610,7 @@ Retrening ma powtórzyć przebieg bazowy co do bitu, poza usuniętymi utworami. 
 - Konfiguracja i dane są zamrożone po commicie. Nowy zbiór danych rób w osobnym katalogu przez
   `PARTB_DATA_DIR`, nie przez `prepare --force`.
 
-Bramka przed eksperymentem: dokładne powtórzenie przebiegu bazowego ma odtworzyć log p każdego utworu
+Gate przed eksperymentem: dokładne powtórzenie base run ma odtworzyć log p każdego utworu
 z dokładnością do 1e-4 nata. `check-determinism` sprawdza to na danych syntetycznych. Na prawdziwych
 danych przebieg base-repeat jest w `configs/runs/gate.json`, a różnicę log p liczy `make gate`.
 Opis jest w części Eksperyment. Przy deterministycznym treningu różnica wychodzi 0.

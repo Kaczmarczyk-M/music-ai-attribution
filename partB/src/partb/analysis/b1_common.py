@@ -1,9 +1,9 @@
-"""Wspólne części metod B1: dane sprawdzone z manifestem, top-k, kontrola sensu i huby.
+"""Wspólne części metod B1: dane sprawdzone z manifestem, top-k, sanity check i huby.
 
 Każda metoda czyta pliki processed przez verified_files albo verified_unit_ids. Oba porównują sha256
 pliku z manifest.json danych, więc wynik nie powstanie po cichu na innych danych.
 Ranking top-k idzie po wartościach malejąco, remis wygrywa niższy wiersz train.npy.
-Kontrola sensu bierze początki utworów train z wierszy crop_rows i liczy, na którym miejscu rankingu
+Sanity check bierze początki utworów train z wierszy crop_rows i liczy, na którym miejscu rankingu
 jest utwór, z którego pochodzi zapytanie.
 Huby to utwory train obecne w wielu listach top-k jednej metody.
 """
@@ -51,7 +51,7 @@ def train_unit_ids(processed: Path) -> tuple[str, ...]:
 
 
 def crop_rows(n_units: int, count: int) -> tuple[int, ...]:
-    """Wiersze train do kontroli sensu: count wierszy równo rozłożonych od 0 do n_units-1."""
+    """Wiersze train do sanity checku: count wierszy równo rozłożonych od 0 do n_units-1."""
     count = min(count, n_units)
     if count <= 0:
         return ()

@@ -64,7 +64,7 @@ class QueueLockedError(RuntimeError):
 
 @dataclass(frozen=True)
 class RunSpec:
-    """Jeden przebieg: ziarno i posortowane unit_id usuniętych utworów. Tagi tylko go opisują."""
+    """Jeden przebieg: seed i posortowane unit_id usuniętych utworów. Tagi tylko go opisują."""
 
     run_id: str
     seed: int

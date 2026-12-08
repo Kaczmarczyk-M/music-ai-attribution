@@ -1,13 +1,13 @@
 """Wybór utworów ocenianych w B1 i zapis results/b1/pieces.json.
 
 Z experiment.n_generated wygenerowanych utworów biorę experiment.n_eval_pieces pierwszych pozycji
-permutacji `numpy.random.default_rng(seed).permutation`. Ziarno to experiment.bootstrap_seed z
+permutacji `numpy.random.default_rng(seed).permutation`. Seed to experiment.bootstrap_seed z
 configs/experiment.toml, czyli 20261204. Kolejność w indices jest kolejnością oceny.
 Plik zawiera sha256 generated.npy, więc wybór da się sprawdzić na innej maszynie.
 Istniejący plik o innej treści zatrzymuje zapis. Ten sam plik drugi raz niczego nie zmienia.
 
 Metody B1, kolejki i analiza czytają wybór przez load_verified_selection. Brak pliku to błąd, a indices
-muszą być prefiksem permutacji z zapisanym ziarnem. Ziarno wyboru jest tym samym experiment.bootstrap_seed,
+muszą być prefiksem permutacji z zapisanym seedem. Seed wyboru jest tym samym experiment.bootstrap_seed,
 którego używa bootstrap. Pola pieces_seed w konfiguracji nie dodaję, bo zmiana experiment.toml
 unieważnia gotowe przebiegi. Bootstrap bierze więc osobny strumień z bootstrap_rng: pierwsze dziecko
 `numpy.random.SeedSequence(seed).spawn`, niezależne od strumienia `default_rng(seed)` z wyboru utworów.
@@ -131,7 +131,7 @@ def load_selection(path: Path) -> PiecesSelection:
 
 
 def verify_selection(selection: PiecesSelection, generated: Path) -> PiecesSelection:
-    """Wybór musi pochodzić z pliku generated i być prefiksem permutacji z zapisanym ziarnem."""
+    """Wybór musi pochodzić z pliku generated i być prefiksem permutacji z zapisanym seedem."""
     actual = file_sha256(generated)
     if actual != selection.source_sha256:
         expected = selection.source_sha256
@@ -143,7 +143,7 @@ def verify_selection(selection: PiecesSelection, generated: Path) -> PiecesSelec
     if selection.indices != expected:
         raise ValueError(
             f"indices z pieces.json nie są pierwszymi {len(expected)} pozycjami permutacji "
-            f"z ziarnem {selection.seed}: oczekiwano {list(expected[:5])}..."
+            f"z seedem {selection.seed}: oczekiwano {list(expected[:5])}..."
         )
     return selection
 
@@ -182,7 +182,7 @@ def _run(args: argparse.Namespace) -> int:
     )
     written = write_record(record, args.out)
     state = "zapisany" if written else "bez zmian"
-    print(f"{args.out}: {state}, {len(record['indices'])} utworów, ziarno {record['seed']}")
+    print(f"{args.out}: {state}, {len(record['indices'])} utworów, seed {record['seed']}")
     print(f"indices: {record['indices']}")
     return 0
 

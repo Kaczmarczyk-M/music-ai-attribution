@@ -1,4 +1,4 @@
-"""Testy wspólnych funkcji metod B1: dane z manifestu, top-k, kontrola sensu i huby."""
+"""Testy wspólnych funkcji metod B1: dane z manifestu, top-k, sanity check i huby."""
 
 from __future__ import annotations
 

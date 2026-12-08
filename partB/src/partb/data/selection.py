@@ -116,7 +116,7 @@ def token_arrays(units: Sequence[Unit], heads: Mapping[str, HeadResult]) -> dict
             if heads[unit.source_sha256].n_tokens_full != unit.n_tokens_full:
                 raise ValueError(
                     f"{unit.source_relpath}: teraz {heads[unit.source_sha256].n_tokens_full} tokenów, "
-                    f"w pamięci podręcznej {unit.n_tokens_full}. Usuń interim/cache i uruchom ponownie"
+                    f"w cache {unit.n_tokens_full}. Usuń interim/cache i uruchom ponownie"
                 )
         arrays[name] = np.stack([heads[unit.source_sha256].tokens for unit in rows])
     return arrays

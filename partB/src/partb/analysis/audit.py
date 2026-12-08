@@ -1,4 +1,4 @@
-"""Audyt memoryzacji i hubów list top-20, przed retreningami top-20.
+"""Audyt memoryzacji i hubów list top-20, przed retrainingami top-20.
 
 Skopiowane źródło utworu to utwór train, z którym utwór ma wspólny ciąg interwałów dłuższy niż próg B3.
 Długości par biorę z results/b3/pair_max_len.npy, próg z results/b3/summary.json. Dla każdej metody
@@ -7,7 +7,7 @@ zbiorów losowych R1..R20 z configs/runs/random.json wobec tych samych utworów.
 losowe tylko na utworach ze skopiowanym źródłem, znajduje kopie, a nie wpływ.
 
 Huby: ile różnych utworów train zajmuje miejsca w listach każdej metody i które wracają najczęściej.
-Retreningi metody z silnymi hubami usuwają w dużej części ten sam zbiór, więc wyniki na utworach
+Retrainingi metody z silnymi hubami usuwają w dużej części ten sam zbiór, więc wyniki na utworach
 nie są od siebie niezależne. Obok jest średnia część wspólna list dwóch metod na utwór.
 
 Polecenie: uv run python -m partb audit

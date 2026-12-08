@@ -3,7 +3,7 @@
 read_run czyta manifest przez runs.verified_manifest, więc model.pt musi mieć sha256 z manifestu.
 check_same_provenance pilnuje, żeby porównywane przebiegi miały tę samą konfigurację, dane,
 kod treningu i urządzenie.
-check_specs sprawdza rodzaj przebiegów bramki: ziarno i liczbę usuniętych utworów.
+check_specs sprawdza rodzaj przebiegów gate: seed i liczbę usuniętych utworów.
 """
 
 from __future__ import annotations
@@ -61,8 +61,8 @@ def check_same_provenance(runs: Sequence[RunInfo]) -> None:
 def _expect(run: RunInfo, seed: int, n_removed: int) -> None:
     if run.seed != seed or len(run.removed) != n_removed:
         raise ValueError(
-            f"{run.run_id}: ziarno {run.seed} i {len(run.removed)} usuniętych utworów, "
-            f"oczekiwano ziarna {seed} i {n_removed} usuniętych"
+            f"{run.run_id}: seed {run.seed} i {len(run.removed)} usuniętych utworów, "
+            f"oczekiwano seedu {seed} i {n_removed} usuniętych"
         )
 
 
@@ -76,9 +76,9 @@ def check_specs(
     seed_alt: int,
     k: int,
 ) -> None:
-    """Każdy przebieg bramki ma specyfikację swojego rodzaju, opis w docstringu modułu."""
+    """Każdy przebieg gate ma specyfikację swojego rodzaju, opis w docstringu modułu."""
     if seed_alt == train_seed:
-        raise ValueError(f"seed_alt {seed_alt} jest równe train.seed, s1 nie mierzy szumu ziarna")
+        raise ValueError(f"seed_alt {seed_alt} jest równe train.seed, s1 nie mierzy szumu seedu")
     _expect(base, train_seed, 0)
     _expect(repeat, train_seed, 0)
     _expect(alt, seed_alt, 0)

@@ -1,7 +1,7 @@
 """Podział grup na train, val i heldout oraz zapis plików processed według kontraktu.
 
 Reguła podziału: grupy z reprezentantem o co najmniej E tokenach sortujemy po numerze grupy.
-Kolejność wyznacza permutacja z numpy.random.default_rng z ziarnem [split].seed. Pierwsze n_train grup
+Kolejność wyznacza permutacja z numpy.random.default_rng z seedem [split].seed. Pierwsze n_train grup
 trafia do train, następne n_val do val, następne n_heldout do heldout. Reszta zostaje poza zbiorem.
 Przebieg prepare idzie po tej samej permutacji, ale pomija bliskie duplikaty utworów już wybranych,
 opis w partb.data.near_dup. Bez bliskich duplikatów wynik jest ten sam co z assign_splits.

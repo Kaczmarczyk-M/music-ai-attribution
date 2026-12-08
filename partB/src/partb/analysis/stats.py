@@ -1,6 +1,6 @@
 """Statystyka kroku 19: reguła przedziału predykcji na utwór, swoistość i wspólny bootstrap.
 
-Reguła na utwór. Spadek log p metody to d, spadki z n losowych retreningów to r_1..r_n. Metoda wygrywa,
+Reguła na utwór. Spadek log p metody to d, spadki z n losowych retrainingów to r_1..r_n. Metoda wygrywa,
 gdy `d > mean(r) + k * sd(r)`, gdzie sd liczę z ddof=1. Czynnik k to górna granica jednostronnego
 przedziału predykcji dla jednej nowej obserwacji z rozkładu normalnego:
 
@@ -10,7 +10,7 @@ Przy alpha=0,05, m=3 metodach i n=20 daje to 2,2944 * 1,0247 = 2,351, czyli 2,35
 Przy innym n czynnik jest inny, np. przy n=6 ok. 3,15, więc liczę go z n zamiast brać stałą.
 Kwantyl t liczę sam z regularyzowanej funkcji beta, bo scipy nie jest zależnością projektu.
 
-Swoistość. Retrening top-20 może odsunąć cały model od bazy mocniej niż losowy i obniżyć log p
+Swoistość. Retraining top-20 może odsunąć cały model od base run mocniej niż losowy i obniżyć log p
 wszystkich utworów. Spadek swoisty utworu p to spadek na p minus średni spadek na pozostałych
 utworach wygenerowanych w tym samym przebiegu. Wspólne przesunięcie przebiegu znika z tej różnicy.
 Tę samą wielkość liczę dla przebiegów losowych i stosuję tę samą regułę.
@@ -92,9 +92,9 @@ def student_t_ppf(q: float, df: int) -> float:
 
 
 def prediction_factor(n_random: int, *, alpha: float = ALPHA, n_tests: int = N_TESTS) -> float:
-    """Czynnik k reguły na utwór dla n_random losowych retreningów, wzór w docstringu modułu."""
+    """Czynnik k reguły na utwór dla n_random losowych retrainingów, wzór w docstringu modułu."""
     if n_random < 3:
-        raise ValueError(f"n_random={n_random}: reguła wymaga co najmniej 3 losowych retreningów")
+        raise ValueError(f"n_random={n_random}: reguła wymaga co najmniej 3 losowych retrainingów")
     return student_t_ppf(1.0 - alpha / n_tests, n_random - 1) * math.sqrt(1.0 + 1.0 / n_random)
 
 

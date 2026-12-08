@@ -1,4 +1,4 @@
-"""Testy pamięci podręcznej JSONL, z której prepare wznawia pracę."""
+"""Testy cache JSONL, z którego prepare wznawia pracę."""
 
 from __future__ import annotations
 

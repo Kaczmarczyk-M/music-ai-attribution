@@ -1,4 +1,4 @@
-"""Testy diagnostyki zapaści ARIA: kappa, r1, r2:5 i p na macierzy S^seg [train, zapytania]."""
+"""Testy diagnostyki collapse z ARIA: kappa, r1, r2:5 i p na macierzy S^seg [train, zapytania]."""
 
 from __future__ import annotations
 

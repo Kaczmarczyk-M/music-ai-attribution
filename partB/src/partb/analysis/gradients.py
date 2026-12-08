@@ -1,14 +1,14 @@
-"""GradCos i GradDot na dokładnych gradientach, bez projekcji: liczenie, kontrola sensu i zapis wyników.
+"""GradCos i GradDot na dokładnych gradientach, bez projekcji: liczenie, sanity check i zapis wyników.
 
 Rdzeń liczenia jest w partb.analysis.grad_core. Ten moduł wczytuje model przebiegu, wybór utworów
 z results/b1/pieces.json i dane processed sprawdzone z manifestem, a potem zapisuje
 results/b1/gradcos i results/b1/graddot: scores.npy, top20.json i meta.json.
 Remis w top-20 rozstrzyga niższy wiersz train.npy.
 
-Kontrola sensu kodu gradientów części B: początki kilku utworów train o długości utworu wygenerowanego
+Sanity check kodu gradientów części B: początki kilku utworów train o długości utworu wygenerowanego
 idą jako zapytania tą samą drogą co utwory wygenerowane. meta.json zapisuje, na którym miejscu
 rankingu jest utwór, z którego pochodzi początek. B0 sprawdza kod dattri, a nie ten moduł, więc
-zgodność ARIA nie przenosi się tu sama. Ta kontrola jest zapisana przy wyniku.
+zgodność ARIA nie przenosi się tu sama. Ten sanity check jest zapisany przy wyniku.
 
 Polecenie: uv run python -m partb gradcos [--device cuda]
 """
@@ -184,7 +184,7 @@ def _now(device: torch.device) -> float:
 
 
 def _sanity(crop_scores: Any, rows: Sequence[int]) -> dict[str, Any]:
-    """Kontrola sensu: miejsce własnego utworu dla początków utworów train, osobno GradCos i GradDot."""
+    """Sanity check: miejsce własnego utworu dla początków utworów train, osobno GradCos i GradDot."""
     if not rows:
         return {}
     return {

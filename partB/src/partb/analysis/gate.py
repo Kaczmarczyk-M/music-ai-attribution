@@ -1,23 +1,23 @@
-"""Bramka przed B1, krok 15 raportu: czy usunięcie 20 utworów widać ponad szumem treningu.
+"""Gate przed B1, krok 15 raportu: czy usunięcie 20 utworów widać ponad szumem treningu.
 
 Dla każdego utworu treningowego liczę średni log p tokenu na jego oknach z treningu, opis
-i pamięć wyniku w data/interim/unit_logp są w partb.analysis.unit_logp.
-Szum utworu to s1 minus base, czyli różnica dwóch treningów z innym ziarnem. noise_sd to jego
+i cache wyniku w data/interim/unit_logp są w partb.analysis.unit_logp.
+Szum utworu to s1 minus base, czyli różnica dwóch treningów z innym seedem. noise_sd to jego
 odchylenie standardowe po 1000 utworach, z ddof=1. Spadek utworu w przebiegu R to base minus R.
 Przebieg R przechodzi, gdy mediana spadku usuniętych przekracza medianę spadku zostawionych
-o co najmniej threshold_sd razy noise_sd. Bramka efektu patrzy na wszystkie przebiegi R razem:
+o co najmniej threshold_sd razy noise_sd. Gate efektu patrzy na wszystkie przebiegi R razem:
 mediana spadku po wszystkich parach przebieg i usunięty utwór kontra ta sama mediana dla
 zostawionych. Wynik każdego przebiegu R jest w pliku obok.
 Druga część to dokładne powtórzenie: log p wygenerowanych utworów pod base i base-repeat różni
-się najwyżej o 1e-4 nata. Cała bramka przechodzi, gdy przechodzą obie części.
-Przed liczeniem sprawdzam specyfikację z manifestu każdego przebiegu. base i base-repeat mają ziarno
-train.seed i nic nie usuwają, s1 ma ziarno experiment.seed_alt i nic nie usuwa, każdy R ma ziarno
+się najwyżej o 1e-4 nata. Cały gate przechodzi, gdy przechodzą obie części.
+Przed liczeniem sprawdzam specyfikację z manifestu każdego przebiegu. base i base-repeat mają seed
+train.seed i nic nie usuwają, s1 ma seed experiment.seed_alt i nic nie usuwa, każdy R ma seed
 train.seed i dokładnie experiment.units_removed usuniętych utworów. Wszystkie, razem z base-repeat,
 mają tę samą konfigurację, dane, kod treningu i urządzenie.
 
 Polecenie, na wspólnej karcie pod flock ~/code/siwy/scratch/gpu.lock:
 uv run python -m partb gate --pieces data/interim/generated.npy --device cuda
-Kod wyjścia 0, gdy bramka przechodzi, 1 przy niezdanej bramce albo błędzie.
+Kod wyjścia 0, gdy gate przechodzi, 1 przy niezdanym gate albo błędzie.
 """
 
 from __future__ import annotations
@@ -80,11 +80,11 @@ def _removed_mask(units: np.ndarray, run: RandomRun) -> np.ndarray:
 def effect_summary(
     units: np.ndarray, base: np.ndarray, alt: np.ndarray, runs: Sequence[RandomRun], *, threshold_sd: float
 ) -> dict[str, Any]:
-    """Liczby bramki efektu. Wartości to średni log p tokenu w natach, w kolejności units."""
+    """Liczby gate efektu. Wartości to średni log p tokenu w natach, w kolejności units."""
     noise = alt - base
     sd = float(np.std(noise, ddof=1))
     if not sd > 0:
-        raise ValueError(f"odchylenie szumu s1 minus base wynosi {sd}, bramka nie ma skali")
+        raise ValueError(f"odchylenie szumu s1 minus base wynosi {sd}, gate nie ma skali")
     per_run, removed_drops, kept_drops = [], [], []
     for run in runs:
         mask = _removed_mask(units, run)
@@ -115,7 +115,7 @@ def repeat_check(base_dir: Path, repeat_dir: Path, pieces: Path, *, tolerance: f
     """Największa różnica log p utworów między bazą a jej dokładnym powtórzeniem."""
     base, repeat = load_logp(base_dir, pieces), load_logp(repeat_dir, pieces)
     if base.shape != repeat.shape:
-        raise ValueError(f"log p bazy {base.shape} i powtórzenia {repeat.shape} mają różne kształty")
+        raise ValueError(f"log p base {base.shape} i base-repeat {repeat.shape} mają różne kształty")
     max_diff = float(np.max(np.abs(base - repeat)))
     return {
         "base": Path(base_dir).name,
@@ -210,11 +210,11 @@ def _print_summary(result: Mapping[str, Any], out: Path) -> None:
     pooled = effect["pooled"]
     print(f"razem: różnica {pooled['gap_in_noise_sd']:.2f} sd, próg {effect['threshold_noise_sd']} sd")
     print(f"powtórzenie: max różnica log p {repeat['max_abs_diff']:.3g}, próg {repeat['tolerance']}")
-    print(f"bramka: {'PRZESZŁA' if result['passed'] else 'NIE PRZESZŁA'}. Wynik w {out}")
+    print(f"gate: {'PRZESZEDŁ' if result['passed'] else 'NIE PRZESZEDŁ'}. Wynik w {out}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. 0, gdy bramka przechodzi, 1 przy niezdanej bramce. Błąd idzie wyjątkiem."""
+    """Punkt wejścia CLI. 0, gdy gate przechodzi, 1 przy niezdanym gate. Błąd idzie wyjątkiem."""
     args = build_parser().parse_args(argv)
     result = _run(args)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

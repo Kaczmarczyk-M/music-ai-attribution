@@ -1,14 +1,14 @@
-"""Wczytanie ukończonych retreningów do analizy kroku 19.
+"""Wczytanie ukończonych retrainingów do analizy kroku 19.
 
 Każdy przebieg musi mieć manifest.json, model ze zgodnym sha256 i log p wszystkich utworów
-wygenerowanych, czytany przez partb.logp_store.load_logp. Specyfikacja z manifestu, czyli ziarno
+wygenerowanych, czytany przez partb.logp_store.load_logp. Specyfikacja z manifestu, czyli seed
 i lista usuniętych utworów, musi być taka sama jak w pliku kolejki. Wszystkie przebiegi, razem z base,
 mają tę samą konfigurację, dane, kod treningu i urządzenie.
 
 Utwory biorę w kolejności oceny z pieces.json. Utwór wchodzi, gdy są przebiegi top-20 wszystkich
 metod. Biorę najdłuższy początek tej kolejności bez braków, jak w kroku 18 planu: raport idzie
 na pierwszych ukończonych utworach. Przebiegi losowe biorę wszystkie ukończone z kolejki R1..R20.
-Spadek to log p pod base minus log p pod retreningiem, dla wszystkich utworów wygenerowanych.
+Spadek to log p pod base minus log p pod retrainingiem, dla wszystkich utworów wygenerowanych.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class RetrainSet:
-    """Spadki log p z ukończonych retreningów. Wiersze method_drops idą w kolejności pieces."""
+    """Spadki log p z ukończonych retrainingów. Wiersze method_drops idą w kolejności pieces."""
 
     pieces: tuple[int, ...]
     pending: tuple[int, ...]
@@ -54,7 +54,7 @@ def _is_complete(runs_dir: Path, run_id: str) -> bool:
 def _checked_run(runs_dir: Path, spec: RunSpec) -> RunInfo:
     info = read_run(Path(runs_dir) / spec.run_id)
     if info.seed != spec.seed or tuple(sorted(info.removed)) != tuple(sorted(spec.removed)):
-        raise ValueError(f"{spec.run_id}: ziarno albo usunięte utwory w manifeście różnią się od kolejki")
+        raise ValueError(f"{spec.run_id}: seed albo usunięte utwory w manifeście różnią się od kolejki")
     return info
 
 
@@ -99,10 +99,10 @@ def load_retrain_set(
     top20_queue: Sequence[RunSpec],
     base_id: str = "base",
 ) -> RetrainSet:
-    """Spadki log p ukończonych retreningów losowych i top-20, sprawdzone z kolejkami."""
+    """Spadki log p ukończonych retrainingów losowych i top-20, sprawdzone z kolejkami."""
     base_info = read_run(Path(runs_dir) / base_id)
     if base_info.removed:
-        raise ValueError(f"{base_id}: przebieg bazowy nie może mieć usuniętych utworów")
+        raise ValueError(f"{base_id}: base run nie może mieć usuniętych utworów")
     base = load_logp(Path(runs_dir) / base_id, generated).astype(np.float64)
     randoms = [_checked_run(runs_dir, spec) for spec in random_queue if _is_complete(runs_dir, spec.run_id)]
     pieces, pending = complete_pieces(runs_dir, indices, methods)

@@ -113,7 +113,7 @@ def default_workers() -> int:
 
 
 def cache_dir() -> Path:
-    """Katalog pamięci podręcznej wyników na plik w interim/."""
+    """Katalog cache wyników na plik w interim/."""
     return paths.interim_dir() / "cache"
 
 
@@ -173,7 +173,7 @@ def _cached_records(
 
 
 def content_stage(cfg: DataSettings, tree: SourceTree, workers: int) -> dict[str, ContentInfo]:
-    """Analiza treści każdego unikalnego pliku, z pamięci podręcznej albo liczona."""
+    """Analiza treści każdego unikalnego pliku, z cache albo liczona."""
     extra = {"hash": HASH_VERSION, "symusic": metadata.version("symusic")}
     key = section_hash(cfg, "filter", "dedup", extra=extra)[:16]
     path = cache_dir() / f"content-{key}.jsonl"

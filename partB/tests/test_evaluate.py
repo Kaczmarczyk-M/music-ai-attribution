@@ -27,7 +27,7 @@ def _pieces(n: int = 5, length: int = 8, seed: int = 1) -> torch.Tensor:
 
 
 def _manual_logp(model: GPT, piece: torch.Tensor) -> float:
-    """Osobne przejście dla każdego prefiksu: nie polega na masce przyczynowej ani przesunięciu."""
+    """Osobne przejście dla każdego prefiksu: nie polega na causal mask ani przesunięciu."""
     total = 0.0
     model.eval()
     with torch.no_grad():

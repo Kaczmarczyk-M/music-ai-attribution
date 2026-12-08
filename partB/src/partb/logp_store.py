@@ -5,7 +5,7 @@ inny plik i stary wynik nie udaje nowego. Obok leży opis .json z sha256 utworó
 rozmiarem batcha i urządzeniem. Opis powstaje po pliku .npy, oba zapisane atomowo.
 Wynik bez opisu albo z niezgodnym hashem jest nieważny. Analiza czyta log p tylko przez load_logp.
 load_logp przyjmuje tylko wynik z batchem eval.logp_batch_size i urządzeniem z manifestu przebiegu.
-Wtedy log p bazy i retreningów pochodzą z tych samych kerneli.
+Wtedy log p base run i retrainingów pochodzą z tych samych kerneli.
 """
 
 from __future__ import annotations

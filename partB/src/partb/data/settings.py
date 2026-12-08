@@ -45,7 +45,7 @@ def unit_fraction(value: float) -> str | None:
 
 
 def seed_range(value: int) -> str | None:
-    """Opis błędu dla ziarna spoza zakresu uint32 albo None."""
+    """Opis błędu dla seedu spoza zakresu uint32 albo None."""
     return None if 0 <= value <= MAX_SEED else f"musi spełniać 0 <= ziarno <= {MAX_SEED}"
 
 
@@ -116,7 +116,7 @@ class UnitSettings:
 
 @dataclass(frozen=True)
 class SplitSettings:
-    """Ziarno i liczności podziału grup."""
+    """Seed i liczności podziału grup."""
 
     seed: int = _param(20261204, seed_range)
     n_train: int = _param(1000, positive)
@@ -266,7 +266,7 @@ def settings_hash(cfg: DataSettings) -> str:
 
 
 def section_hash(cfg: DataSettings, *names: str, extra: Any = None) -> str:
-    """sha256 wybranych sekcji i dodatkowych danych. Klucz pamięci podręcznej jednego etapu."""
+    """sha256 wybranych sekcji i dodatkowych danych. Klucz cache jednego etapu."""
     plain = settings_to_dict(cfg)
     return sha256_json({"sections": {name: plain[name] for name in names}, "extra": extra})
 

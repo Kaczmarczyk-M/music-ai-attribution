@@ -8,10 +8,10 @@ musi wyjść experiment.pi_threshold z dokładnością 0,005, inaczej konfigurac
 
 Wynik ma dwa warianty. raw to reguła z planu. specific to ta sama reguła na spadku swoistym: spadek
 na utworze minus średni spadek na pozostałych utworach wygenerowanych w tym samym przebiegu. Wygrana
-tylko w raw znaczy, że retrening top-20 obniżył log p wszystkich utworów, a nie tego jednego.
+tylko w raw znaczy, że retraining top-20 obniżył log p wszystkich utworów, a nie tego jednego.
 off_target_z mówi wprost, o ile odchyleń losowych spadek poza utworem przekracza losowe.
 
-Bootstrap losuje naraz utwory i przebiegi losowe, ziarno z pieces.bootstrap_rng. Wynik z mniej niż
+Bootstrap losuje naraz utwory i przebiegi losowe, seed z pieces.bootstrap_rng. Wynik z mniej niż
 min_pieces utworów albo mniej niż experiment.n_random losowych jest wstępny i zapisuje się tylko
 z --allow-provisional. Wyniki osobno dla utworów z flagą kopii B3 i bez niej.
 
@@ -138,7 +138,7 @@ def _piece_rows(
 
 
 def analyse(data: RetrainSet, *, factor: float, n_resamples: int, seed: int, flagged: frozenset[int]) -> dict:
-    """Cały wynik kroku 19 dla wczytanych retreningów."""
+    """Cały wynik kroku 19 dla wczytanych retrainingów."""
     if not data.pieces or data.random_drops.shape[0] < 3:
         raise ValueError(f"za mało danych: {len(data.pieces)} utworów, {data.random_drops.shape[0]} losowych")
     mask = np.array([piece in flagged for piece in data.pieces])
@@ -215,7 +215,7 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
     )
     n_random = int(data.random_drops.shape[0])
     if n_random < 3 or not data.pieces:
-        raise ValueError(f"za mało ukończonych retreningów: {len(data.pieces)} utworów, {n_random} losowych")
+        raise ValueError(f"za mało ukończonych retrainingów: {len(data.pieces)} utworów, {n_random} losowych")
     factor = threshold_factor(
         n_random, registered=cfg.experiment.pi_threshold, n_registered=cfg.experiment.n_random
     )

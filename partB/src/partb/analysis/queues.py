@@ -1,11 +1,11 @@
-"""Pliki kolejek retreningów: losowe usunięcia, model z innym ziarnem i top-20 metod B1.
+"""Pliki kolejek retrainingów: losowe usunięcia, model z innym seedem i top-20 metod B1.
 
 configs/runs/random.json ma przebiegi R1..R20. Każdy usuwa 20 unit_id losowanych bez zwracania
 z 1000 utworów treningowych. Losowanie idzie z jednego generatora `default_rng(RANDOM_DRAW_SEED)`,
-po kolei R1, R2 i dalej, więc R1..R6 z bramki nie zależą od liczby przebiegów w pliku.
-Przebiegi między sobą mogą dzielić utwory. Każdy retrening ma ziarno train.seed, tak jak baza.
-configs/runs/seed1.json ma przebieg s1 z ziarnem experiment.seed_alt i bez usuniętych utworów.
-configs/runs/gate.json to osiem treningów bramki: base-repeat, czyli dokładne powtórzenie bazy, s1
+po kolei R1, R2 i dalej, więc R1..R6 z gate nie zależą od liczby przebiegów w pliku.
+Przebiegi między sobą mogą dzielić utwory. Każdy retraining ma seed train.seed, tak jak base run.
+configs/runs/seed1.json ma przebieg s1 z seedem experiment.seed_alt i bez usuniętych utworów.
+configs/runs/gate.json to osiem treningów gate: base-repeat, czyli dokładne powtórzenie base run, s1
 i R1..R6 z tymi samymi specyfikacjami co w random.json i seed1.json. Gotowe przebiegi kolejka pomija.
 configs/runs/top20.json powstaje z results/b1/<metoda>/top20.json trzech metod. Przebieg
 top20-<metoda>-p<utwór> usuwa 20 utworów wskazanych przez metodę dla jednego utworu. Przebiegi idą
@@ -66,16 +66,16 @@ def random_specs(
 
 
 def seed_alt_spec(seed_alt: int) -> RunSpec:
-    """Przebieg s1: inne ziarno, nic nie usunięte. Mierzy szum między dwoma treningami."""
+    """Przebieg s1: inny seed, nic nie usunięte. Mierzy szum między dwoma treningami."""
     return RunSpec(run_id=SEED_ALT_RUN_ID, seed=seed_alt, removed=(), tags=("seed-alt",))
 
 
 def gate_specs(
     randoms: Sequence[RunSpec], alt: RunSpec, *, train_seed: int, n_random: int = GATE_RANDOM_RUNS
 ) -> tuple[RunSpec, ...]:
-    """Kolejka bramki: dokładne powtórzenie bazy, s1 i pierwsze n_random przebiegów losowych."""
+    """Kolejka gate: dokładne powtórzenie base run, s1 i pierwsze n_random przebiegów losowych."""
     if len(randoms) < n_random:
-        raise ValueError(f"bramka potrzebuje {n_random} przebiegów losowych, jest {len(randoms)}")
+        raise ValueError(f"gate potrzebuje {n_random} przebiegów losowych, jest {len(randoms)}")
     repeat = RunSpec(run_id=REPEAT_RUN_ID, seed=train_seed, removed=(), tags=("gate", "repeat"))
     return (repeat, alt, *randoms[:n_random])
 

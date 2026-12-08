@@ -1,4 +1,4 @@
-"""Testy bramki efektu: log p utworów treningowych, szum s1 i spadek po usunięciu."""
+"""Testy gate efektu: log p utworów treningowych, szum s1 i spadek po usunięciu."""
 
 from __future__ import annotations
 

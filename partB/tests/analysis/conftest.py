@@ -118,7 +118,7 @@ def symbolic_data(tmp_path: Path, tokenizer: Any, monkeypatch: pytest.MonkeyPatc
 
 
 def write_pieces_json(path: Path, generated: Path, n_select: int, seed: int = 1) -> tuple[int, ...]:
-    """pieces.json zgodny z make pieces: indices to prefiks permutacji z ziarnem seed."""
+    """pieces.json zgodny z make pieces: indices to prefiks permutacji z seedem z argumentu seed."""
     n_total = int(np.load(generated, mmap_mode="r").shape[0])
     indices = select_indices(n_total, n_select, seed)
     record = {

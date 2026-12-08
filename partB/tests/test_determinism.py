@@ -65,7 +65,7 @@ def test_require_cublas_workspace_ok(
 
 
 def test_require_cublas_workspace_refuses_small_workspace_on_cuda(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Tylko :4096:8. Inny rozmiar przestrzeni roboczej może zmienić wybór algorytmów cuBLAS."""
+    """Tylko :4096:8. Inny rozmiar workspace może zmienić wybór algorytmów cuBLAS."""
     monkeypatch.setenv(determinism.CUBLAS_ENV, ":16:8")
     with pytest.raises(RuntimeError, match=":16:8"):
         determinism.require_cublas_workspace("cuda", deterministic=True)

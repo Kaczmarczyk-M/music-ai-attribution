@@ -1,14 +1,14 @@
 """Trening GPT z maskowaniem usuniętych utworów.
 
-Usunięte utwory zostają w batchach z wagą straty 0. Mianownik straty to zawsze B*T, więc wkład
-pozostałych okien jest taki sam jak w przebiegu bazowym. Okna usuniętych utworów dostają same
-tokeny pad, więc ich treść nie trafia do modelu. Kolejność batchy, liczba kroków i harmonogram lr
+Usunięte utwory zostają w batchach z wagą 0 w loss. Mianownik loss to zawsze B*T, więc wkład
+pozostałych okien jest taki sam jak w base run. Okna usuniętych utworów dostają same
+tokeny pad, więc ich treść nie trafia do modelu. Kolejność batchy, liczba kroków i lr schedule
 nie zależą od zbioru usuniętych. bf16 działa tylko na CUDA, CPU liczy w fp32.
 
-Przycinanie gradientu skaluje cały gradient, gdy jego norma przekracza grad_clip. Norma zależy też
-od okien usuniętych utworów, więc w krokach z przycięciem wkład pozostałych okien różni się od bazy.
-Dlatego norma przed przycięciem idzie do TensorBoard w każdym kroku, a liczba przyciętych kroków
-do wyniku i manifestu. grad_clip = 0 wyłącza przycinanie.
+Gradient clipping skaluje cały gradient, gdy gradient norm przekracza grad_clip. Gradient norm
+zależy też od okien usuniętych utworów, więc w krokach z gradient clipping wkład pozostałych okien
+różni się od base run. Dlatego gradient norm przed clippingiem idzie do TensorBoard w każdym kroku,
+a liczba kroków z clippingiem do wyniku i manifestu. grad_clip = 0 wyłącza gradient clipping.
 """
 
 from __future__ import annotations
@@ -89,7 +89,7 @@ def plan_steps(n_windows: int, batch_size: int, epochs: int, max_steps: int | No
 
 
 def lr_at(step: int, total_steps: int, tcfg: TrainConfig) -> float:
-    """lr dla kroku liczonego od 0: liniowa rozgrzewka, potem kosinus do min_lr w ostatnim kroku."""
+    """lr dla kroku liczonego od 0: liniowy warmup, potem kosinus do min_lr w ostatnim kroku."""
     if step < tcfg.warmup_steps:
         return tcfg.lr * (step + 1) / tcfg.warmup_steps
     span = max(1, total_steps - 1 - tcfg.warmup_steps)
@@ -187,7 +187,7 @@ class _History:
 
 
 def _train_step(loop: _Loop, idx: torch.Tensor, lr: float) -> tuple[torch.Tensor, torch.Tensor]:
-    """Jeden krok optymalizatora. Zwraca stratę i normę gradientu przed przycięciem."""
+    """Jeden optimizer step. Zwraca loss i gradient norm przed gradient clipping."""
     for group in loop.optimizer.param_groups:
         group["lr"] = lr
     batch = loop.windows.index_select(0, idx)
@@ -244,7 +244,7 @@ def _run_epoch(loop: _Loop, epoch: int, first_step: int) -> _EpochOutcome:
 
 
 def _log_grad_norms(loop: _Loop, first_step: int, norms: torch.Tensor) -> tuple[int, float]:
-    """Normy gradientu kroków epoki do TensorBoard. Zwraca liczbę przyciętych kroków i największą normę."""
+    """Gradient norm kroków epoki do TensorBoard. Zwraca liczbę kroków z clippingiem i największą normę."""
     for offset, value in enumerate(norms.tolist()):
         loop.writer.add_scalar("train/grad_norm", value, first_step + offset + 1)
     threshold = loop.tcfg.grad_clip

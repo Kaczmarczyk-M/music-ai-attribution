@@ -1,4 +1,4 @@
-"""Testy plików kolejek: losowe usunięcia, model z innym ziarnem i top-20 metod."""
+"""Testy plików kolejek: losowe usunięcia, model z innym seedem i top-20 metod."""
 
 from __future__ import annotations
 

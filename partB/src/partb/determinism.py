@@ -1,10 +1,10 @@
-"""Ziarna, deterministyczne kernele i wybór backendu SDPA.
+"""Seedy, deterministyczne kernele i wybór backendu SDPA.
 
-Retrening ma powtórzyć przebieg bazowy co do bitu. Dlatego każdy trening ustawia ziarna
+Retraining ma powtórzyć base run co do bitu. Dlatego każdy trening ustawia seedy
 Pythona, numpy i torch, włącza torch.use_deterministic_algorithms i wyłącza TF32.
 Na CUDA cuBLAS potrzebuje do tego zmiennej CUBLAS_WORKSPACE_CONFIG ustawionej przed pierwszym
 mnożeniem macierzy. CLI ustawia ją na :4096:8, gdy jej brak. Trening przyjmuje tylko tę wartość,
-bo inny rozmiar przestrzeni roboczej może zmienić wybór algorytmów cuBLAS.
+bo inny rozmiar workspace może zmienić wybór algorytmów cuBLAS.
 Triton 3.9 ostrzega, gdy TRITON_DEFAULT_FP_FUSION nie jest ustawione, a w 3.10 zmieni domyślną wartość.
 configure i CLI ustawiają ją na 1, czyli na zachowanie, z którym zmierzyłem determinizm.
 Wartość 0 zmienia bity, więc trening na CUDA jej nie przyjmuje.
@@ -91,7 +91,7 @@ def _configure_inductor(deterministic: bool) -> None:
 
 
 def configure(seed: int, deterministic: bool) -> None:
-    """Ustawia ziarna i flagi determinizmu dla całego procesu. Brak zmiennej Tritona dostaje 1."""
+    """Ustawia seedy i flagi determinizmu dla całego procesu. Brak zmiennej Tritona dostaje 1."""
     ensure_triton_fp_fusion_env()
     _configure_inductor(deterministic)
     random.seed(seed)

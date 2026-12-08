@@ -1,4 +1,4 @@
-"""Diagnostyka zapaści macierzy wyników B1 według ARIA26, arXiv 2605.16181, rozdz. 3.2.
+"""Diagnostyka collapse macierzy wyników B1 według ARIA26, arXiv 2605.16181, rozdz. 3.2.
 
 S^seg to macierz M x T: wiersze to utwory train, kolumny to zapytania, czyli oceniane utwory.
 scores.npy metod B1 ma kształt [30, 1000], wiersz to zapytanie. Tu S^seg = scores.npy^T, kształt
@@ -17,9 +17,9 @@ i nie uśredniam, ARIA liczy wszystkie trzy diagnostyki na surowym S^seg. Oblicz
 - p, równanie 4: średnia po kolumnach z M mu_j^2 / ||S_.j||^2, czyli udział energii kolumny niesiony
   przez jej średnią. To nie jest p-wartość testu.
 
-ARIA nie podaje progu zapaści. Jedyna liczba to r1 >= 0.5 w legendzie rysunku 1, opisana jako
+ARIA nie podaje progu collapse. Jedyna liczba to r1 >= 0.5 w legendzie rysunku 1, opisana jako
 rank-1 dominant. Pole collapsed w wyniku to właśnie r1 >= 0.5. Tekst ARIA stosuje ten próg
-niekonsekwentnie, więc collapsed to etykieta dominacji jednej składowej, a nie dowód zapaści.
+niekonsekwentnie, więc collapsed to etykieta dominacji jednej składowej, a nie dowód collapse.
 Poza ARIA dodaję r1_centered: r1 po odjęciu średniej każdej kolumny. Ranking top-k nie zależy od
 przesunięcia kolumny, więc r1_centered mówi, ile z r1 zostaje po usunięciu samego przesunięcia.
 r_i zależy też od skali kolumn: jedna kolumna o dużym rozrzucie sama daje wysokie r1_centered.

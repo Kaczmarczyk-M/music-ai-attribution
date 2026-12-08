@@ -2,8 +2,8 @@
 
 Manifest ma hashe specyfikacji, konfiguracji, danych, kodu treningu, modelu i wyniku log p, commit
 gita z flagą zmian i hashem diffu, wersje torch i CUDA, nazwę urządzenia, ustawienia determinizmu,
-statystykę przycinania gradientu i czasy w UTC. Pole config to konfiguracja z pliku.
-Ziarno przebiegu jest w polu seed i w specyfikacji.
+statystykę gradient clipping i czasy w UTC. Pole config to konfiguracja z pliku.
+Seed przebiegu jest w polu seed i w specyfikacji.
 
 Pola z PROVENANCE_KEYS muszą się zgadzać z bieżącym stanem, żeby kolejka uznała gotowy przebieg.
 Inaczej gotowy przebieg pochodzi z innego kodu, środowiska, konfiguracji albo danych.

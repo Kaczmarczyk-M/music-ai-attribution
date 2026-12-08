@@ -100,7 +100,7 @@ def test_prepare_resumes_from_cache(
     pipeline.run_stats(cfg, workers=1)
 
     def boom(*_args: Any) -> None:
-        raise AssertionError("wynik powinien pochodzić z pamięci podręcznej")
+        raise AssertionError("wynik powinien pochodzić z cache")
 
     monkeypatch.setattr(jobs, "analyze_bytes", boom)
     monkeypatch.setattr(jobs, "count_tokens_bytes", boom)
@@ -225,7 +225,7 @@ TRIPLE = {"Artist B/Song Three.mid", *NEAR_COPIES}
 def test_near_duplicates_are_dropped_and_reported(data_env: DataEnv, monkeypatch: pytest.MonkeyPatch) -> None:
     install_lakh_archive(data_env, monkeypatch, {**CORPUS, **NEAR_COPIES})
     # 9 kandydatów, z czego 7 różnych, a podział potrzebuje 7. Przejście kończy się więc
-    # na ostatnim kandydacie spoza trójki. Przy ziarnie 7 cała trójka leży przed nim w permutacji.
+    # na ostatnim kandydacie spoza trójki. Przy seedzie 7 cała trójka leży przed nim w permutacji.
     every = settings_from_dict(small_settings_dict(split={"n_train": 4, "n_val": 2, "n_heldout": 1}))
     manifest = pipeline.run_prepare(every, workers=1)
     corpus = pipeline.build_corpus(every, 1)

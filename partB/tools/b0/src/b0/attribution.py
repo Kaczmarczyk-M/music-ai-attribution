@@ -1,7 +1,7 @@
 """GradDot i GradCos przez TracInAttributor z dattri i LDS przez dattri.metric.lds.
 
-Funkcja straty jest kopią loss_tracin z experiments/benchmark_result_mt.py w dattri 0.3.0:
-entropia krzyżowa ostatniego tokenu okna, z ignore_index równym TOKEN_PAD. Cel benchmarku,
+Funkcja loss jest kopią loss_tracin z experiments/benchmark_result_mt.py w dattri 0.3.0:
+cross-entropy ostatniego tokenu okna, z ignore_index równym TOKEN_PAD. Cel benchmarku,
 loss_maestro_musictransformer, to minus ta sama wielkość, więc gradient różni się tylko znakiem
 po obu stronach iloczynu i ranking się nie zmienia.
 """
@@ -29,7 +29,7 @@ LOG = logging.getLogger(__name__)
 
 
 def make_last_token_loss(model: torch.nn.Module) -> Callable[[dict, tuple], torch.Tensor]:
-    """Strata jednego okna w stylu torch.func: CE ostatniego tokenu, jak loss_tracin w dattri."""
+    """Loss jednego okna w stylu torch.func: CE ostatniego tokenu, jak loss_tracin w dattri."""
     loss_fn = torch.nn.CrossEntropyLoss(ignore_index=TOKEN_PAD, reduction="none")
 
     def loss_tracin(params: dict, data_target_pair: tuple) -> torch.Tensor:
@@ -52,7 +52,7 @@ def compute_scores(
     """Macierz wpływu [liczba treningowych, liczba testowych] z TracInAttributor dattri.
 
     Jeden checkpoint i waga CHECKPOINT_WEIGHT, czyli GradDot albo GradCos. Atrybut device modelu
-    ustawiam na urządzenie przebiegu. MusicTransformer tworzy na nim maskę przyczynową, a dattri
+    ustawiam na urządzenie przebiegu. MusicTransformer tworzy na nim causal mask, a dattri
     tworzy model z device='cpu', więc bez tego maska zostaje na CPU przy wagach na GPU.
     Liczbowo nic to nie zmienia.
     """
@@ -116,7 +116,7 @@ def single_pass_scores(
 
     TracInAttributor liczy gradienty testowe od nowa dla każdego batcha treningowego i za każdym
     razem buduje nowy projektor. Przy projekcji na CPU to 316 losowań macierzy 13,1 mln na 512
-    przy batchu 64, ok. 6 h na metodę. Ziarna bloków BasicProjector zależą tylko od proj_seed,
+    przy batchu 64, ok. 6 h na metodę. Seedy bloków BasicProjector zależą tylko od proj_seed,
     numeru bloku i ensemble_id, więc macierz jest ta sama w każdym wywołaniu. Te same funkcje
     gradientu i projekcji z dattri wywołane raz na próbkę dają więc tę samą macierz wpływu.
     Zgodność z TracInAttributor sprawdza test na małym modelu.

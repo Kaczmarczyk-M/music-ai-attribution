@@ -1,9 +1,9 @@
 """Zadania na pojedynczych plikach: analiza treści, liczba tokenów, pierwsze E tokenów.
 
-Pula procesów startuje metodą spawn, tak samo na Linuksie i macOS. Każdy proces roboczy buduje
+Pula procesów startuje metodą spawn, tak samo na Linuksie i macOS. Każdy worker buduje
 tokenizer raz, w inicjalizatorze puli, i trzyma go w zmiennej modułu _STATE.
 Zadanie zna relpath i sha256 ze skanu. Plik o innym sha256 przerywa przebieg, bo jego wynik
-trafiłby do pamięci podręcznej pod cudzym kluczem.
+trafiłby do cache pod cudzym kluczem.
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ _STATE: WorkerState | None = None
 
 
 def make_state(settings: DataSettings, root: Path, need_tokenizer: bool) -> WorkerState:
-    """Stan procesu roboczego. Tokenizer powstaje tylko dla zadań, które go potrzebują."""
+    """Stan workera. Tokenizer powstaje tylko dla zadań, które go potrzebują."""
     tokenizer = build_tokenizer(settings.tokenizer) if need_tokenizer else None
     return WorkerState(settings=settings, root=Path(root), tokenizer=tokenizer)
 
@@ -85,12 +85,12 @@ def read_checked(root: Path, job: Job) -> bytes:
 
 
 def content_job(state: WorkerState, job: Job) -> dict[str, Any]:
-    """Analiza treści jednego pliku jako słownik do pamięci podręcznej."""
+    """Analiza treści jednego pliku jako słownik do cache."""
     return analyze_bytes(read_checked(state.root, job), job.sha256, state.settings).to_dict()
 
 
 def count_job(state: WorkerState, job: Job) -> dict[str, Any]:
-    """Liczba tokenów jednego pliku jako słownik do pamięci podręcznej."""
+    """Liczba tokenów jednego pliku jako słownik do cache."""
     return count_tokens_bytes(read_checked(state.root, job), job.sha256, state.tokenizer).to_dict()
 
 
@@ -105,7 +105,7 @@ JOBS = {KIND_CONTENT: content_job, KIND_COUNT: count_job, KIND_HEAD: head_job}
 
 def _pooled(kind: str, job: Job) -> Any:
     if _STATE is None:
-        raise RuntimeError("proces roboczy bez inicjalizacji")
+        raise RuntimeError("worker bez inicjalizacji")
     return JOBS[kind](_STATE, job)
 
 

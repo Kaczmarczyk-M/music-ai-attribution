@@ -9,13 +9,13 @@ EOS jest zamaskowany celowo. Utwór z EOS w środku kończyłby się wcześniej 
 liczy się na stałych oknach o długości gen_length. Każdy utwór ma więc dokładnie gen_length tokenów
 i przechodzi sprawdzenie utworów z logp i queue: bez BOS, bez PAD, tokeny poniżej vocab_size.
 
-Okno kontekstu. Model nie ma pamięci podręcznej kluczy i wartości. Każdy krok liczy cały prefiks
+Context window. Model nie ma KV cache. Każdy krok liczy cały prefiks
 od BOS jednym przejściem. Przy kroku t prefiks ma t tokenów, więc ostatni token powstaje z okna
 o długości gen_length, a ta nie przekracza block_size. Dłuższe utwory funkcja odrzuca.
 
-Powtarzalność. Losowanie idzie przez własny torch.Generator na urządzeniu modelu, ziarno z opcji.
+Powtarzalność. Losowanie idzie przez własny torch.Generator na urządzeniu modelu, seed z opcji.
 Globalny stan RNG zostaje nietknięty. Generowanie jest w fp32 bez autocast, z backendem SDPA math.
-Wynik zależy od ziarna, rozmiaru batcha i urządzenia, więc wszystkie trzy trafiają do opisu .json.
+Wynik zależy od seedu, rozmiaru batcha i urządzenia, więc wszystkie trzy trafiają do opisu .json.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ MAX_UINT16_VOCAB = 1 << 16
 
 @dataclass(frozen=True)
 class GenerateSettings:
-    """Liczby generowania: liczba utworów, długość, temperatura, ziarno i rozmiar batcha."""
+    """Liczby generowania: liczba utworów, długość, temperatura, seed i rozmiar batcha."""
 
     count: int
     length: int
@@ -61,7 +61,7 @@ def default_out_path() -> Path:
 
 
 def _validate(model: GPT, vocab: Vocab, settings: GenerateSettings) -> None:
-    """Zgodność słownika z modelem, długość w oknie kontekstu i ziarno z --seed.
+    """Zgodność słownika z modelem, długość w context window i seed z --seed.
 
     count, length i temperature sprawdza już config.py, batch_size sprawdza CLI.
     """

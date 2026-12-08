@@ -13,7 +13,7 @@ nie wymaga konkretnej wersji torch, a ten build działa na RTX 5080.
 - Model: MusicTransformer z dattri, 13,1 mln parametrów, checkpoint `models_full/0`.
 - Zbiór treningowy: pierwsze 5000 okien po 256 tokenów z MAESTRO v2. Testowy: 178 wygenerowanych
   utworów. Liczba podzbiorów LDS: 50, każdy po 2500 okien.
-- Strata: entropia krzyżowa ostatniego tokenu okna, kopia `loss_tracin` z
+- Loss: cross-entropy ostatniego tokenu okna, kopia `loss_tracin` z
   `experiments/benchmark_result_mt.py` w dattri. Atrybucję liczy `TracInAttributor` z jednym
   checkpointem i wagą 1e-3, LDS liczy `dattri.metric.lds`.
 - Dwie projekcje. `identity` to pełne gradienty bez losowej projekcji. `default` to domyślne
@@ -27,7 +27,7 @@ przebiegu w tym samym procesie. Każdy przebieg i tak idzie w osobnym procesie.
 Domyślną projekcję liczę opcją `--single-pass`. `TracInAttributor` liczy gradienty testowe
 od nowa dla każdego batcha treningowego i przy każdym buduje nowy projektor. Na CPU to 316
 losowań macierzy 13,1 mln na 512 przy batchu 64. Zmierzyłem 266 s na batch treningowy, czyli
-ok. 6 h na metodę. Ziarna projektora zależą tylko od `proj_seed`, numeru bloku i `ensemble_id`,
+ok. 6 h na metodę. Seedy projektora zależą tylko od `proj_seed`, numeru bloku i `ensemble_id`,
 a okna testowe są stałe, bo każdy wygenerowany utwór ma dokładnie 257 tokenów. Dlatego
 `--single-pass` woła te same funkcje gradientu z `AttributionTask` i ten sam `random_project`
 raz na próbkę i liczy z tego obie metody. Zgodność z `TracInAttributor` dla obu projekcji
@@ -35,7 +35,7 @@ sprawdza test na małym modelu. Projekcja `identity` idzie zwykłą pętlą `Tra
 bo 5000 pełnych gradientów zajęłoby 262 GB.
 
 Jedna zmiana poza kodem dattri: `model.device` ustawiam na urządzenie przebiegu. dattri tworzy
-model z `device='cpu'` i na tym urządzeniu powstaje maska przyczynowa. Liczb to nie zmienia.
+model z `device='cpu'` i na tym urządzeniu powstaje causal mask. Liczb to nie zmienia.
 
 ## wynik 7.12.2026
 
@@ -51,7 +51,7 @@ Domyślna projekcja odtwarza ARIA z dokładnością 0,003. Kod gradientów i LDS
 to samo co u autorów. Pełne gradienty dają LDS wyższy o 0,036 dla GradDot i 0,047 dla GradCos,
 oba przy sparowanym SEM 0,009. Liczby ARIA pochodzą więc z wersji z projekcją.
 
-Czego B0 nie sprawdza. B0 woła `TracInAttributor` z dattri ze stratą ostatniego tokenu
+Czego B0 nie sprawdza. B0 woła `TracInAttributor` z dattri z loss ostatniego tokenu
 na MusicTransformer, a nie `partb.analysis.gradients`. Wynik mówi więc o kodzie dattri, nie o kodzie
 GradCos części B. Do tego wersja `identity`, którą krok 6 planu każe porównać, nie odtwarza ARIA.
 Zgodność daje dopiero projekcja 512 wymiarów. Kod gradientów części B ma osobną kontrolę w

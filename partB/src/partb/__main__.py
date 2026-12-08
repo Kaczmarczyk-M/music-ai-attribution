@@ -42,14 +42,14 @@ logger = logging.getLogger("partb")
 ANALYSIS_COMMANDS = MappingProxyType(
     {
         "pieces": ("partb.analysis.pieces", "B1: wybór ocenianych utworów do results/b1/pieces.json"),
-        "queues": ("partb.analysis.queues", "kolejki retreningów: baseline albo top20"),
-        "gate": ("partb.analysis.gate", "bramka efektu i powtórzenie bazy, kod 1 przy porażce"),
+        "queues": ("partb.analysis.queues", "kolejki retrainingów: baseline albo top20"),
+        "gate": ("partb.analysis.gate", "gate efektu i powtórzenie base run, kod 1 przy porażce"),
         "b3": ("partb.analysis.copies", "B3: najdłuższy wspólny ciąg interwałów z train"),
         "ngram": ("partb.analysis.ngrams", "B1: metoda ngram, n-gramy interwałów z TF-IDF"),
         "gradcos": ("partb.analysis.gradients", "B1: GradCos i GradDot na dokładnych gradientach"),
         "clamp3": ("partb.analysis.clamp3_embed", "B1: cosinus embeddingów CLaMP 3"),
         "audit": ("partb.analysis.audit", "B1: udział skopiowanych źródeł w top-20 i huby list"),
-        "collapse": ("partb.analysis.collapse", "B1: diagnostyka zapaści ARIA, kappa, r1, r2:5 i p"),
+        "collapse": ("partb.analysis.collapse", "B1: diagnostyka collapse z ARIA, kappa, r1, r2:5 i p"),
         "verdict": ("partb.analysis.verdict", "krok 19: reguła na utwór, bootstrap i swoistość"),
     }
 )
@@ -138,7 +138,7 @@ def _add_generate_parser(commands: argparse._SubParsersAction) -> None:
     gen.add_argument("--run", default="base", help="run_id albo ścieżka katalogu przebiegu, domyślnie base")
     gen.add_argument("--out", type=Path, default=None, help="plik .npy, domyślnie data/interim/generated.npy")
     gen.add_argument(
-        "--seed", type=int, default=DEFAULT_SEED, help=f"ziarno losowania, domyślnie {DEFAULT_SEED}"
+        "--seed", type=int, default=DEFAULT_SEED, help=f"seed losowania, domyślnie {DEFAULT_SEED}"
     )
     gen.add_argument(
         "--batch-size",
@@ -284,7 +284,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     )
     print(
         f"wygenerowano {record['count']} utworów po {record['length']} tokenów, "
-        f"ziarno {record['seed']}, zapis: {out} i opis .json obok"
+        f"seed {record['seed']}, zapis: {out} i opis .json obok"
     )
     return 0
 

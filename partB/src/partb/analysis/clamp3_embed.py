@@ -8,7 +8,7 @@ Embeddingi liczy osobny projekt uv w tools/clamp3, opis wywołania w partb.analy
 Wynik: scores.npy float32 [utwory, train], top20.json we wspólnym formacie B1 i run.json z opisem.
 train.npy, units.csv i tokenizer.json muszą mieć sha256 z manifest.json danych.
 
-Kontrola sensu: początki kilku utworów treningowych o długości utworu wygenerowanego idą przez
+Sanity check: początki kilku utworów treningowych o długości utworu wygenerowanego idą przez
 ten sam proces. W run.json jest, jak często ich najbliższym utworem jest utwór, z którego pochodzą.
 
 Diagnostyka hubów: run.json zapisuje, ile różnych utworów train zajmuje miejsca w listach top-20.

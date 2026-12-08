@@ -108,7 +108,7 @@ def make_midi(*tracks: TrackSpec, tpq: int = 480) -> bytes:
 
 
 def melody(seed: int, n_notes: int = 40, *, offset_q: float = 0.0, step_q: float = 0.5) -> TrackSpec:
-    """Losowa melodia o stałym kroku. To samo ziarno daje te same nuty."""
+    """Losowa melodia o stałym kroku. Ten sam seed daje te same nuty."""
     rng = np.random.default_rng(seed)
     pitches = 48 + rng.integers(0, 36, size=n_notes)
     notes = tuple((offset_q + i * step_q, step_q, int(p)) for i, p in enumerate(pitches))

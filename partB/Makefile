@@ -90,7 +90,7 @@ queues-baseline: ## kolejki configs/runs/random.json, seed1.json i gate.json
 queues-top20: ## kolejka configs/runs/top20.json, utwór po utworze: gradcos, clamp3, ngram
 	$(RUN) python -m partb queues top20 $(ARGS)
 
-gate: ## bramka przed B1 na GPU, wynik w results/gate/effect.json
+gate: ## gate przed B1 na GPU, wynik w results/gate/effect.json
 	$(RUN) python -m partb gate --pieces $(GENERATED) $(ARGS)
 
 b3: ## B3: flaga kopii utworów, wynik w results/b3
@@ -108,7 +108,7 @@ clamp3: ## B1: embeddingi CLaMP 3 przez tools/clamp3, wynik w results/b1/clamp3
 audit: ## B1: skopiowane źródła w top-20 i huby list, wynik w results/b1/audit.json
 	$(RUN) python -m partb audit $(ARGS)
 
-collapse: ## B1: diagnostyka zapaści ARIA macierzy scores.npy, wynik w results/b1/collapse.json
+collapse: ## B1: diagnostyka collapse z ARIA dla macierzy scores.npy, wynik w results/b1/collapse.json
 	$(RUN) python -m partb collapse $(ARGS)
 
 verdict: ## krok 19: reguła na utwór, bootstrap i swoistość, wynik w results/b2/verdict.json

@@ -1,4 +1,4 @@
-"""Testy wczytania retreningów do kroku 19 i polecenia verdict na małych prawdziwych modelach."""
+"""Testy wczytania retrainingów do kroku 19 i polecenia verdict na małych prawdziwych modelach."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 """Sprawdzenie determinizmu: ten sam krótki trening dwa razy, w dwóch osobnych procesach.
 
-Każdy proces trenuje model na danych syntetycznych z ustalonego ziarna i liczy log p
+Każdy proces trenuje model na danych syntetycznych z ustalonego seedu i liczy log p
 16 ustalonych sekwencji. Wynik jest poprawny tylko przy identycznym sha256 parametrów
 i zerowej różnicy log p. Domyślnie model jest mały i trening trwa sekundy na CPU.
 Opcja real_model bierze architekturę i batch z experiment.toml.

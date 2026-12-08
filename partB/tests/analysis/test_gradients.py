@@ -55,7 +55,7 @@ def _brute_piece(model: GPT, piece: torch.Tensor) -> np.ndarray:
 
 
 def _brute_unit(model: GPT, windows: torch.Tensor) -> np.ndarray:
-    """Suma gradientów osobnych okien, każde ze swoją stratą CE."""
+    """Suma gradientów osobnych okien, każde ze swoim loss CE."""
     grads = [
         _flat(functional.cross_entropy(model(w[None, :-1])[0], w[1:], reduction="sum"), model)
         for w in windows

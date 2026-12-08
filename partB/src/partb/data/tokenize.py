@@ -43,7 +43,7 @@ def load_miditok() -> ModuleType:
     """Import MidiTok bez torch.
 
     MidiTok przy imporcie ładuje torch, jeśli jest zainstalowany. Dane go nie potrzebują,
-    a każdy proces roboczy płaciłby za to sekundami i pamięcią. Na czas importu wpis None
+    a każdy worker płaciłby za to sekundami i pamięcią. Na czas importu wpis None
     w sys.modules blokuje torch. MidiTok łapie wtedy ImportError i pomija moduł pytorch_data.
     Potem wpis znika, więc późniejszy import torch działa normalnie.
     """
@@ -165,7 +165,7 @@ class TokenCount:
     error: str | None
 
     def to_dict(self) -> dict[str, Any]:
-        """Słownik pól do zapisu w pamięci podręcznej JSONL."""
+        """Słownik pól do zapisu w cache JSONL."""
         return asdict(self)
 
     @classmethod

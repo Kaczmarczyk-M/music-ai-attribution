@@ -6,7 +6,7 @@ Gradient utworu treningowego to gradient sumy CE po tokenach jego okien. Okna s�
 przy E=4096 i T=1024 to 4 okna. Wynik GradCos to cosinus obu gradientów, GradDot to ich iloczyn skalarny.
 
 Gradienty zapytań leżą na urządzeniu jako float64. Zapytań może być kilka zbiorów, np. utwory
-wygenerowane i początki utworów train do kontroli sensu. Każdy zbiór ma osobne mnożenie macierz
+wygenerowane i początki utworów train do sanity checku. Każdy zbiór ma osobne mnożenie macierz
 razy wektor, więc dołożenie kontroli nie zmienia bitów wyniku utworów. Gradient utworu treningowego
 liczony jest raz, od razu z iloczynami i normą, i nie jest zapisywany.
 """
@@ -34,7 +34,7 @@ LOG_EVERY = 100
 
 @dataclass(frozen=True)
 class GradientScores:
-    """Wyniki float64: cosine i dot [N zapytań, U utworów treningowych] oraz normy gradientów."""
+    """Wyniki float64: cosine i dot [N zapytań, U utworów treningowych] oraz gradient norms."""
 
     cosine: np.ndarray
     dot: np.ndarray
@@ -54,7 +54,7 @@ def _eval_mode(model: GPT) -> Iterator[None]:
 
 
 def _flat_grad(loss: torch.Tensor, params: Sequence[torch.nn.Parameter]) -> torch.Tensor:
-    """Gradient straty po parametrach jako jeden wektor. Pola grad parametrów zostają nietknięte."""
+    """Gradient loss po parametrach jako jeden wektor. Pola grad parametrów zostają nietknięte."""
     grads = torch.autograd.grad(loss, list(params))
     return torch.cat([grad.reshape(-1) for grad in grads])
 
