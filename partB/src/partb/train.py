@@ -6,9 +6,9 @@ tokeny pad, więc ich treść nie trafia do modelu. Kolejność batchy, liczba k
 nie zależą od zbioru usuniętych. bf16 działa tylko na CUDA, CPU liczy w fp32.
 
 Gradient clipping skaluje cały gradient, gdy gradient norm przekracza grad_clip. Gradient norm
-zależy też od okien usuniętych utworów, więc w krokach z gradient clipping wkład pozostałych okien
-różni się od base run. Dlatego gradient norm przed clippingiem idzie do TensorBoard w każdym kroku,
-a liczba kroków z clippingiem do wyniku i manifestu. grad_clip = 0 wyłącza gradient clipping.
+zależy też od okien usuniętych utworów, więc w krokach z gradient clippingiem wkład pozostałych okien
+różni się od base run. Dlatego gradient norm przed gradient clippingiem idzie do TensorBoard w każdym kroku,
+a liczba kroków z gradient clippingiem do wyniku i manifestu. grad_clip = 0 wyłącza gradient clipping.
 """
 
 from __future__ import annotations
@@ -187,7 +187,7 @@ class _History:
 
 
 def _train_step(loop: _Loop, idx: torch.Tensor, lr: float) -> tuple[torch.Tensor, torch.Tensor]:
-    """Jeden optimizer step. Zwraca loss i gradient norm przed gradient clipping."""
+    """Jeden optimizer step. Zwraca loss i gradient norm przed gradient clippingiem."""
     for group in loop.optimizer.param_groups:
         group["lr"] = lr
     batch = loop.windows.index_select(0, idx)
@@ -244,7 +244,10 @@ def _run_epoch(loop: _Loop, epoch: int, first_step: int) -> _EpochOutcome:
 
 
 def _log_grad_norms(loop: _Loop, first_step: int, norms: torch.Tensor) -> tuple[int, float]:
-    """Gradient norm kroków epoki do TensorBoard. Zwraca liczbę kroków z clippingiem i największą normę."""
+    """Gradient norm każdego kroku epoki do TensorBoard.
+
+    Zwraca liczbę kroków z gradient clippingiem i największy gradient norm.
+    """
     for offset, value in enumerate(norms.tolist()):
         loop.writer.add_scalar("train/grad_norm", value, first_step + offset + 1)
     threshold = loop.tcfg.grad_clip

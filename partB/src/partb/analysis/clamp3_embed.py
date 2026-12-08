@@ -288,3 +288,7 @@ def main(argv: list[str] | None = None) -> int:
     meta = run(options)
     _print_summary(meta, options.out_dir)
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit("Uruchom przez: python -m partb clamp3")

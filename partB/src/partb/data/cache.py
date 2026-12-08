@@ -1,4 +1,4 @@
-"""Pamięć podręczna wyników na plik w formacie JSONL, z której prepare wznawia pracę.
+"""Cache wyników na plik w formacie JSONL, z której prepare wznawia pracę.
 
 Proces główny dopisuje po jednym wierszu na wynik i od razu go wypycha na dysk.
 Po awarii może zostać ucięty tylko ostatni wiersz. Odczyt go pomija, a następny zapis

@@ -2,9 +2,8 @@
 
 download, prepare i stats idą w całości do partb.data.cli, ładowanego dopiero wtedy, więc te komendy
 nie importują torch. Komendy z ANALYSIS_COMMANDS idą do main(argv) modułu z partb.analysis, bez nazwy
-komendy i bez -v. Pozostałe komendy obsługuje ten moduł. Dla komend analizy i core logi, -v
-i komunikat "Błąd: ..." są tylko tutaj. -v przed komendą albo po niej włącza logi DEBUG i pełny
-ślad błędu.
+komendy i bez -v. Pozostałe komendy obsługuje ten moduł. Dla nich i dla komend analizy tylko ten moduł
+ustawia logi i wypisuje "Błąd: ...". -v przed komendą albo po niej włącza logi DEBUG i pełny ślad błędu.
 Przed importem torch CLI ustawia CUBLAS_WORKSPACE_CONFIG=:4096:8 i TRITON_DEFAULT_FP_FUSION=1,
 jeśli zmiennych nie ma. Nie robi tego dla clamp3: narzędzie CLaMP 3 dziedziczy środowisko podprocesu
 z własnym torch, a jego wyniki powstały bez tych zmiennych.

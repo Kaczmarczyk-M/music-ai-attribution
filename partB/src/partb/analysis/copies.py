@@ -31,7 +31,7 @@ import numpy as np
 
 from partb import paths
 from partb.analysis.automaton import Match, build_automaton, longest_match
-from partb.analysis.b1_common import verified_files, verified_unit_ids
+from partb.analysis.b1_common import train_unit_ids, verified_files, verified_unit_ids
 from partb.analysis.copy_pairs import pair_lengths
 from partb.analysis.intervals import as_int_lists, interval_sequences, load_split_intervals, load_tokenizer
 from partb.fileio import file_sha256, save_npy_atomic, write_json_atomic, write_text_atomic
@@ -141,7 +141,7 @@ def run_b3(
     tokenizer = load_tokenizer(processed / "tokenizer.json")
     pieces = _load_pieces(pieces_path)
     heldout_tokens = heldout_tokens or int(pieces.shape[1])
-    train_ids = verified_unit_ids(processed, "train")
+    train_ids = train_unit_ids(processed)
     train_seqs = as_int_lists(load_split_intervals(processed, "train", tokenizer))
     automaton = build_automaton(train_seqs)
     logger.info("automat train: %d stanów", len(automaton.lengths))
@@ -163,8 +163,8 @@ def run_b3(
         "data_sha256": data_sha256,
         "run_seconds": round(time.perf_counter() - started, 2),
     }
-    summary = {**_summary(percentile, piece_stats, null, extra)}
-    summary = {**summary, "pairs": _pairs_summary(pairs, summary["threshold"])}
+    base = _summary(percentile, piece_stats, null, extra)
+    summary = {**base, "pairs": _pairs_summary(pairs, base["threshold"])}
     flags = ["true" if s > summary["threshold"] else "false" for s in piece_stats]
     copy_rows = [
         (i, *pair, flag)
@@ -181,7 +181,9 @@ def run_b3(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="B3: najdłuższy wspólny ciąg interwałów z utworami train")
+    parser = argparse.ArgumentParser(
+        prog="python -m partb b3", description="B3: najdłuższy wspólny ciąg interwałów z utworami train"
+    )
     parser.add_argument(
         "--pieces", type=Path, default=None, help="utwory .npy, domyślnie data/interim/generated.npy"
     )
@@ -212,3 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(f"zapisano {args.out_dir}")
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit("Uruchom przez: python -m partb b3")

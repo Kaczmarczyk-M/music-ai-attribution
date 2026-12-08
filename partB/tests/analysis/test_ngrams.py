@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from partb.analysis import ngrams
+from partb.analysis.pieces import resolve_source
 from partb.fileio import file_sha256
 from tests.analysis.conftest import SymbolicData, write_pieces_json
 
@@ -139,3 +140,17 @@ def test_main_reads_pieces_from_generated_option(symbolic_data: SymbolicData, tm
     with pytest.raises(FileNotFoundError):
         ngrams.main(_argv(pieces, tmp_path / "o"))
     assert ngrams.main([*_argv(pieces, tmp_path / "o"), "--generated", str(moved)]) == 0
+
+
+def test_main_reads_pieces_from_source_in_pieces_json(symbolic_data: SymbolicData, tmp_path: Path) -> None:
+    pieces, _ = _write_pieces(symbolic_data, tmp_path, 2)
+    moved = tmp_path / "elsewhere.npy"
+    (symbolic_data.data_dir / "interim" / "generated.npy").rename(moved)
+    record = json.loads(pieces.read_text(encoding="utf-8"))
+    pieces.write_text(json.dumps({**record, "source": str(moved)}), encoding="utf-8")
+    assert ngrams.main(_argv(pieces, tmp_path / "o")) == 0
+
+
+def test_resolve_source_uses_data_dir(symbolic_data: SymbolicData) -> None:
+    resolved = resolve_source("data/interim/generated.npy")
+    assert resolved == symbolic_data.data_dir / "interim" / "generated.npy"

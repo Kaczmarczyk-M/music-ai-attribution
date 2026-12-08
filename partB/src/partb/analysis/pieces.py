@@ -101,7 +101,6 @@ def write_record(record: Mapping[str, Any], out: Path) -> bool:
         if current == dict(record):
             return False
         raise FileExistsError(f"{target} istnieje i ma inną treść. Usuń go ręcznie, jeśli to zamierzone")
-    target.parent.mkdir(parents=True, exist_ok=True)
     write_text_atomic(target, _render(record))
     return True
 
@@ -145,11 +144,25 @@ def verify_selection(selection: PiecesSelection, generated: Path) -> PiecesSelec
     return selection
 
 
-def load_verified_selection(path: Path, generated: Path) -> PiecesSelection:
-    """Wczytuje pieces.json i sprawdza go wobec generated. Brak pliku to FileNotFoundError."""
+def resolve_source(source: str) -> Path:
+    """Ścieżka pola source z pieces.json. Prefiks data/ wskazuje katalog danych z `paths.data_dir()`."""
+    relative = Path(source)
+    if relative.is_absolute():
+        return relative
+    if relative.parts and relative.parts[0] == "data":
+        return paths.data_dir().joinpath(*relative.parts[1:])
+    return paths.PARTB_ROOT / relative
+
+
+def load_verified_selection(path: Path, generated: Path | None) -> PiecesSelection:
+    """Wczytuje pieces.json i sprawdza go wobec generated. Brak pliku to FileNotFoundError.
+
+    generated None oznacza plik z pola source, przeliczony przez resolve_source.
+    """
     if not Path(path).is_file():
         raise FileNotFoundError(f"brak {path}. Wybór utworów zapisuje make pieces przed B1")
-    return verify_selection(load_selection(path), generated)
+    selection = load_selection(path)
+    return verify_selection(selection, generated or resolve_source(selection.source))
 
 
 def bootstrap_rng(seed: int) -> np.random.Generator:
@@ -185,3 +198,7 @@ def _run(args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     return _run(build_parser().parse_args(argv))
+
+
+if __name__ == "__main__":
+    raise SystemExit("Uruchom przez: python -m partb pieces")

@@ -2,8 +2,8 @@
 
 Liczy globalne embeddingi symboliczne CLaMP 3 dla plików MIDI. To osobny projekt uv, bo CLaMP 3
 wymaga transformers 4.40.0 i numpy 1.26.4, a tych pakietów nie ma w środowisku `partB/`.
-Narzędzie woła `partb.analysis.clamp3_embed` jako podproces. Samodzielnie uruchamia się je
-głównie do sprawdzenia instalacji.
+Komenda `python -m partb clamp3`, czyli moduł `partb.analysis.clamp3_embed`, woła to narzędzie
+jako podproces. Samodzielnie uruchamia się je głównie do sprawdzenia instalacji.
 
 ## co jest potrzebne
 
@@ -36,12 +36,12 @@ torch 2.15.0 na Linuksie idzie z indeksu PyTorch cu134, jak w `partB/`.
 
 ```sh
 cd partB
-flock ~/code/siwy/scratch/gpu.lock uv run python -m partb.analysis.clamp3_embed --device cuda
+flock ~/code/siwy/scratch/gpu.lock make clamp3 ARGS="--device cuda"
 ```
 
-Moduł partB dekoduje tokeny do MIDI, zapisuje listę plików, woła `setup` i `embed` tego narzędzia
-przez `uv run --project tools/clamp3 --locked`, a potem liczy cosinusy. Szczegóły są
-w docstringu `src/partb/analysis/clamp3_embed.py`.
+Komenda dekoduje tokeny do MIDI, zapisuje listę plików, woła `setup` i `embed` tego narzędzia
+przez `uv run --project tools/clamp3 --locked`, a potem liczy cosinusy. Opis wyników jest
+w `partB/README.md`, część B1, a opcje pokazuje `uv run python -m partb clamp3 --help`.
 
 ## komendy
 

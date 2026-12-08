@@ -112,7 +112,7 @@ def _crops(windows: torch.Tensor, rows: Sequence[int], length: int) -> torch.Ten
 
 
 def _load_inputs(options: RunOptions) -> dict[str, Any]:
-    """Model, okna utworów treningowych, ich unit_id, wybór, tokeny utworów i początki do kontroli."""
+    """Model, okna utworów treningowych, ich unit_id, wybór, tokeny utworów i początki do sanity checku."""
     cfg = load_config(options.config)
     run_dir = run_dir_from_arg(options.run)
     manifest = verified_manifest(run_dir)
@@ -229,7 +229,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--n-pieces", type=int, default=None, help="domyślnie experiment.n_eval_pieces")
     parser.add_argument("--top-k", type=int, default=DEFAULT_TOP_K)
     parser.add_argument(
-        "--sanity-crops", type=int, default=DEFAULT_SANITY_CROPS, help="początki utworów train do kontroli"
+        "--sanity-crops",
+        type=int,
+        default=DEFAULT_SANITY_CROPS,
+        help="początki utworów train do sanity checku",
     )
     return parser
 
@@ -252,7 +255,12 @@ def main(argv: list[str] | None = None) -> int:
     sanity = meta["sanity"].get("gradcos")
     if sanity:
         print(
-            f"kontrola: własny utwór pierwszy w {sanity['self_top1']} z {len(sanity['crop_rows'])} początków"
+            f"sanity check: własny utwór pierwszy w {sanity['self_top1']} "
+            f"z {len(sanity['crop_rows'])} początków"
         )
     print(f"gradcos i graddot gotowe w {meta['seconds_total']:.1f} s, wyniki w {options.out_dir}")
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit("Uruchom przez: python -m partb gradcos")

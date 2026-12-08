@@ -242,7 +242,10 @@ def _print_summary(result: Mapping[str, Any], out: Path) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     result = _run(args)
-    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     write_json_atomic(args.out, result)
     _print_summary(result, args.out)
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit("Uruchom przez: python -m partb verdict")

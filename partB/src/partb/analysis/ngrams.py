@@ -33,7 +33,13 @@ import numpy as np
 from partb import paths
 from partb.analysis.b1_common import hub_summary, top_record, train_unit_ids, verified_files
 from partb.analysis.intervals import as_int_lists, interval_sequences, load_split_intervals, load_tokenizer
-from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, PiecesSelection, load_verified_selection
+from partb.analysis.pieces import (
+    DEFAULT_PIECES,
+    RESULTS_B1,
+    PiecesSelection,
+    load_verified_selection,
+    resolve_source,
+)
 from partb.fileio import save_npy_atomic, write_json_atomic
 
 logger = logging.getLogger(__name__)
@@ -127,17 +133,21 @@ def similarity(index: NgramIndex, query: Sequence[int]) -> np.ndarray:
     return scores
 
 
-def _selected_pieces(pieces_json: Path, generated: Path) -> tuple[PiecesSelection, np.ndarray]:
-    """Wybór z pieces.json sprawdzony wobec generated i jego wiersze w kolejności oceny."""
+def _selected_pieces(pieces_json: Path, generated: Path | None) -> tuple[PiecesSelection, np.ndarray]:
+    """Wybór z pieces.json sprawdzony wobec utworów i ich wiersze w kolejności oceny.
+
+    Bez generated utwory są w pliku z pola source w pieces.json.
+    """
     selection = load_verified_selection(pieces_json, generated)
-    pieces = np.load(generated)
+    source = generated or resolve_source(selection.source)
+    pieces = np.load(source)
     if pieces.ndim != 2:
-        raise ValueError(f"{generated}: oczekiwano tablicy [N, L], jest kształt {pieces.shape}")
+        raise ValueError(f"{source}: oczekiwano tablicy [N, L], jest kształt {pieces.shape}")
     return selection, pieces[list(selection.indices)]
 
 
 def run_ngram(
-    pieces_json: Path, generated: Path, out_dir: Path, *, ns: tuple[int, ...], k: int
+    pieces_json: Path, generated: Path | None, out_dir: Path, *, ns: tuple[int, ...], k: int
 ) -> dict[str, Any]:
     """Liczy scores.npy, top20.json i meta.json metody ngram w out_dir."""
     started = time.perf_counter()
@@ -174,9 +184,11 @@ def run_ngram(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="B1 ngram: TF-IDF n-gramów interwałów wobec utworów train")
+    parser = argparse.ArgumentParser(
+        prog="python -m partb ngram", description="B1 ngram: TF-IDF n-gramów interwałów wobec utworów train"
+    )
     parser.add_argument("--pieces-json", type=Path, default=DEFAULT_PIECES)
-    parser.add_argument("--generated", type=Path, default=None, help="domyślnie data/interim/generated.npy")
+    parser.add_argument("--generated", type=Path, default=None, help="domyślnie source z pieces.json")
     parser.add_argument("--out-dir", type=Path, default=RESULTS_B1 / METHOD)
     parser.add_argument("--ns", type=int, nargs="+", default=list(DEFAULT_NS))
     parser.add_argument("--top-k", type=int, default=DEFAULT_TOP_K)
@@ -185,10 +197,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    generated = args.generated or paths.interim_dir() / "generated.npy"
-    meta = run_ngram(args.pieces_json, generated, args.out_dir, ns=tuple(args.ns), k=args.top_k)
+    meta = run_ngram(args.pieces_json, args.generated, args.out_dir, ns=tuple(args.ns), k=args.top_k)
     print(
         f"ngram: {meta['train_units']} utworów train, {meta['vocab_size']} n-gramów, {meta['run_seconds']} s"
     )
     print(f"zapisano {args.out_dir}")
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit("Uruchom przez: python -m partb ngram")

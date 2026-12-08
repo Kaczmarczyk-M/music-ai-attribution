@@ -143,7 +143,6 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     result = _run(args)
-    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     write_json_atomic(args.out, result)
     copies = result["copies"]
     for method, part in copies["methods"].items():
@@ -152,3 +151,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{method}: skopiowane w top-20 {share:.3f}, {hubs['distinct_units']} różnych utworów")
     print(f"losowe: skopiowane {copies['random']['mean_copied_share']:.3f}. Zapisano {args.out}")
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit("Uruchom przez: python -m partb audit")

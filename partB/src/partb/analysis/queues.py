@@ -88,7 +88,6 @@ def write_queue(specs: Sequence[RunSpec], path: Path) -> bool:
         if load_queue(target) == tuple(specs):
             return False
         raise FileExistsError(f"{target} istnieje i ma inną treść. Usuń go ręcznie, jeśli to zamierzone")
-    target.parent.mkdir(parents=True, exist_ok=True)
     write_text_atomic(target, _render(specs))
     load_queue(target)
     return True
@@ -151,6 +150,11 @@ def interleave(per_method: Sequence[Sequence[RunSpec]]) -> tuple[RunSpec, ...]:
     return tuple(spec for group in zip(*per_method, strict=True) for spec in group)
 
 
+def _train_units() -> tuple[int, ...]:
+    """unit_id wierszy train.npy jako liczby, bo RunSpec.removed trzyma liczby."""
+    return tuple(int(unit) for unit in train_unit_ids(paths.processed_dir()))
+
+
 def _report(path: Path, written: bool, count: int) -> None:
     state = "zapisany" if written else "bez zmian"
     print(f"{path}: {state}, liczba przebiegów {count}")
@@ -160,7 +164,7 @@ def _cmd_baseline(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
     n_runs = args.n_runs or cfg.experiment.n_random
     k = args.k or cfg.experiment.units_removed
-    units = tuple(int(unit) for unit in train_unit_ids(paths.processed_dir()))
+    units = _train_units()
     random = random_specs(units, n_runs=n_runs, k=k, draw_seed=args.draw_seed, train_seed=cfg.train.seed)
     alt = seed_alt_spec(cfg.experiment.seed_alt)
     gate = gate_specs(random, alt, train_seed=cfg.train.seed, n_random=min(GATE_RANDOM_RUNS, n_runs))
@@ -187,7 +191,7 @@ def _cmd_top20(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
     k = args.k or cfg.experiment.units_removed
     selection = load_verified_selection(args.pieces, args.generated)
-    units = tuple(int(unit) for unit in train_unit_ids(paths.processed_dir()))
+    units = _train_units()
     per_method = [
         _method_specs(method, args.results_dir, selection, units, k=k, seed=cfg.train.seed)
         for method in args.methods
@@ -228,3 +232,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     return int(args.handler(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit("Uruchom przez: python -m partb queues")

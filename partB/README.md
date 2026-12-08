@@ -297,7 +297,7 @@ Metody:
   projekt uv w `tools/clamp3`, wołany jako podproces przez `uv run --project tools/clamp3 --locked`.
   Pierwsze uruchomienie tworzy `tools/clamp3/.venv` i potrzebuje sieci. Kod i wagi CLaMP 3 bierze
   z `data/raw/clamp3/`, czyli z pełnego `download`. MIDI i embeddingi zostają w `data/interim/clamp3/`.
-  `run.json` ma kontrolę sensu: początki 30 utworów train po 1024 tokeny i ranga ich własnego utworu.
+  `run.json` ma sanity check: początki 30 utworów train po 1024 tokeny i ranga ich własnego utworu.
   Pole `windows` to diagnostyka hubów: każdy utwór train dzielę na 4 okna po 1024 tokeny i biorę
   największy cosinus po oknach. Ten wariant nie zmienia `scores.npy` ani `top20.json`, jego macierz
   leży w `data/interim/clamp3/scores_windows.npy`. `--no-windows` go pomija. Każde wywołanie narzędzia
@@ -312,8 +312,8 @@ Metody:
   leżą w tych samych komórkach `scores.npy`.
 
 Stan z 7.12.2026 dla 30 utworów: średni cosinus top-1 wynosi 0,088 dla gradcos, 0,664 dla clamp3,
-a mediana top-1 dla ngram to 0,027. W kontroli gradcos i graddot własny utwór jest pierwszy w 30 z 30
-początków, w kontroli clamp3 w 26 z 30. 600 miejsc list top-20 zajmuje 430 różnych utworów w gradcos,
+a mediana top-1 dla ngram to 0,027. W sanity checku gradcos i graddot własny utwór jest pierwszy w 30 z 30
+początków, w sanity checku clamp3 w 26 z 30. 600 miejsc list top-20 zajmuje 430 różnych utworów w gradcos,
 326 w ngram i tylko 243 w clamp3. W clamp3 utwór 2513 jest w 21 z 30 list, 8429 w 20. W ngram
 najczęstszy utwór 7221 jest w 10 listach, w gradcos utwór 1559 w 6. Listy dwóch metod mają średnio
 od 0,33 do 0,7 wspólnych utworów na 20. Wariant clamp3 z oknami train po 1024 tokeny ma 305 różnych
@@ -402,7 +402,7 @@ clamp3 na 9 i 86, ngram na 11 i 88. Utwory 72, 11 i 88 wygrywają w obu warianta
 od -2,1 do 18,3, clamp3 -3,2, od -14,3 do 8,1. Wspólny spadek po usunięciu 20 utworów to ok. 313 natów
 na utwór, 0,31 nata na token, więc nadwyżka gradcos to ok. 3,5% tego spadku. Wszystkie przedziały
 obejmują zero i żadna para metod się nie różni. Kolejność po średniej to gradcos, ngram, clamp3 w obu
-wariantach. clamp3 wypada z rankingu przez zapaść, opis przy `collapse.json`, więc zostaje para gradcos
+wariantach. clamp3 wypada z rankingu przez collapse, opis przy `collapse.json`, więc zostaje para gradcos
 i ngram bez rozstrzygnięcia: różnica 3,0 nata, przedział od -11,6 do 16,9.
 
 Ile wygranych daje sam przypadek. Test ma poziom 0,05/3 na metodę, więc przy 3 niezależnych metodach

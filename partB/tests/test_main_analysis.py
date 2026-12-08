@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import logging
 import os
+import runpy
 import shutil
 import subprocess
 import sys
 import textwrap
 import types
+import warnings
 from pathlib import Path
 
 import pytest
@@ -154,3 +156,12 @@ def test_make_targets_call_cli(target: str, expected: str) -> None:
         ["make", "-n", *target.split()], cwd=PARTB_ROOT, capture_output=True, text=True, check=True
     )
     assert expected in result.stdout
+
+
+@pytest.mark.parametrize(("command", "module"), sorted(EXPECTED.items()))
+def test_module_run_directly_fails_with_hint(command: str, module: str) -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        with pytest.raises(SystemExit) as exc:
+            runpy.run_module(module, run_name="__main__")
+    assert exc.value.code == f"Uruchom przez: python -m partb {command}"

@@ -102,7 +102,7 @@ def effect_summary(
 
 
 def repeat_check(base_dir: Path, repeat_dir: Path, pieces: Path, *, tolerance: float) -> dict[str, Any]:
-    """Największa różnica log p utworów między bazą a jej dokładnym powtórzeniem."""
+    """Największa różnica log p utworów między base a base-repeat."""
     base, repeat = load_logp(base_dir, pieces), load_logp(repeat_dir, pieces)
     if base.shape != repeat.shape:
         raise ValueError(f"log p base {base.shape} i base-repeat {repeat.shape} mają różne kształty")
@@ -205,7 +205,10 @@ def _print_summary(result: Mapping[str, Any], out: Path) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     result = _run(args)
-    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     write_json_atomic(args.out, result)
     _print_summary(result, args.out)
     return 0 if result["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit("Uruchom przez: python -m partb gate")

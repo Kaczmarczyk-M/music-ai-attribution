@@ -7,7 +7,7 @@ przy E=4096 i T=1024 to 4 okna. Wynik GradCos to cosinus obu gradientów, GradDo
 
 Gradienty zapytań leżą na urządzeniu jako float64. Zapytań może być kilka zbiorów, np. utwory
 wygenerowane i początki utworów train do sanity checku. Każdy zbiór ma osobne mnożenie macierz
-razy wektor, więc dołożenie kontroli nie zmienia bitów wyniku utworów. Gradient utworu treningowego
+razy wektor, więc dołożenie sanity checku nie zmienia bitów wyniku utworów. Gradient utworu treningowego
 liczony jest raz, od razu z iloczynami i normą, i nie jest zapisywany.
 """
 
@@ -34,7 +34,7 @@ LOG_EVERY = 100
 
 @dataclass(frozen=True)
 class GradientScores:
-    """Wyniki float64: cosine i dot [N zapytań, U utworów treningowych] oraz gradient norms."""
+    """Wyniki float64: cosine i dot [N zapytań, U utworów treningowych] oraz gradient norm."""
 
     cosine: np.ndarray
     dot: np.ndarray
