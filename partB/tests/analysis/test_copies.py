@@ -117,7 +117,8 @@ def test_main_writes_copies_and_summary(symbolic_data: SymbolicData, tokenizer: 
 
 def test_main_reports_missing_pieces(symbolic_data: SymbolicData, tmp_path: Path) -> None:
     missing = tmp_path / "none.npy"
-    assert copies.main(["--pieces", str(missing), "--out-dir", str(tmp_path / "b3")]) == 1
+    with pytest.raises(FileNotFoundError, match="brak pliku"):
+        copies.main(["--pieces", str(missing), "--out-dir", str(tmp_path / "b3")])
 
 
 def test_display_path_is_relative_inside_data_dir(symbolic_data: SymbolicData, tmp_path: Path) -> None:
@@ -177,5 +178,6 @@ def test_main_writes_pair_matrix(symbolic_data: SymbolicData, tmp_path: Path) ->
 
 def test_main_rejects_data_changed_after_manifest(symbolic_data: SymbolicData, tmp_path: Path) -> None:
     np.save(symbolic_data.data_dir / "processed" / "heldout.npy", symbolic_data.heldout[::-1])
-    assert copies.main(["--out-dir", str(tmp_path / "b3")]) == 1
+    with pytest.raises(ValueError, match="manifestu danych"):
+        copies.main(["--out-dir", str(tmp_path / "b3")])
     assert not (tmp_path / "b3" / "copies.csv").exists()

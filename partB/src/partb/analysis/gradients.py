@@ -222,7 +222,9 @@ def run_gradients(options: RunOptions) -> dict[str, Any]:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="partb gradcos", description="GradCos i GradDot na gradientach")
+    parser = argparse.ArgumentParser(
+        prog="python -m partb gradcos", description="GradCos i GradDot na gradientach"
+    )
     parser.add_argument("--run", default="base", help="przebieg z runs/ albo ścieżka katalogu")
     parser.add_argument("--generated", type=Path, default=None, help="domyślnie data/interim/generated.npy")
     parser.add_argument("--pieces-json", type=Path, default=DEFAULT_PIECES)
@@ -234,14 +236,12 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--sanity-crops", type=int, default=DEFAULT_SANITY_CROPS, help="początki utworów train do kontroli"
     )
-    parser.add_argument("-v", "--verbose", action="store_true")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI: python -m partb.analysis.gradients [opcje]. Zwraca 0 po zapisaniu wyników."""
+    """CLI: python -m partb gradcos [opcje]. Zwraca 0 po zapisaniu wyników."""
     args = _parser().parse_args(argv)
-    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO)
     name = "cuda" if args.device == "auto" and torch.cuda.is_available() else args.device
     options = RunOptions(
         run=args.run,
@@ -262,7 +262,3 @@ def main(argv: list[str] | None = None) -> int:
         )
     print(f"gradcos i graddot gotowe w {meta['seconds_total']:.1f} s, wyniki w {options.out_dir}")
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

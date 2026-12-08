@@ -1,13 +1,15 @@
 """CLI części B: python -m partb <komenda>.
 
-download, prepare i stats idą do partb.data.cli.main. Moduł danych ładowany jest dopiero wtedy,
-więc te komendy nie importują torch. train, queue, check-determinism, logp, generate
-i check-config obsługuje core.
+download, prepare i stats idą w całości do partb.data.cli, który sam obsługuje -v, logi i błędy.
+Moduł danych ładowany jest dopiero wtedy, więc te komendy nie importują torch.
 Komendy analizy z ANALYSIS_COMMANDS idą do main(argv) modułu z partb.analysis, importowanego dopiero
-w chwili wywołania. Moduł dostaje argumenty bez nazwy komendy. -v przed komendą włącza logi DEBUG,
-a modułom z własną opcją -v przekazuję ją na końcu argumentów.
-Przed pierwszym użyciem CUDA CLI ustawia CUBLAS_WORKSPACE_CONFIG=:4096:8 i TRITON_DEFAULT_FP_FUSION=1,
-jeśli zmiennych nie ma. Opcja -v działa przed komendą i po niej.
+w chwili wywołania. Moduł dostaje argumenty bez nazwy komendy i bez -v.
+train, queue, check-determinism, logp, generate i check-config obsługuje ten moduł.
+Dla komend analizy i core logi, -v i komunikat "Błąd: ..." są tylko tutaj. -v przed komendą
+albo po niej włącza logi DEBUG i pełny ślad błędu.
+Przed importem torch CLI ustawia CUBLAS_WORKSPACE_CONFIG=:4096:8 i TRITON_DEFAULT_FP_FUSION=1,
+jeśli zmiennych nie ma. Nie robi tego dla clamp3: narzędzie CLaMP 3 dziedziczy środowisko podprocesu
+z własnym torch, a jego wyniki powstały bez tych zmiennych.
 """
 
 from __future__ import annotations
@@ -15,11 +17,11 @@ from __future__ import annotations
 import argparse
 import importlib
 import logging
+import os
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
-from types import MappingProxyType, ModuleType
+from types import MappingProxyType
 
 from partb.config import SDPA_BACKENDS
 
@@ -29,40 +31,28 @@ DEVICES = ("auto", "cpu", "cuda")
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 DEFAULT_CHECK_STEPS = 30
 VERBOSE_FLAGS = ("-v", "--verbose")
+# Te same wartości co CUBLAS_DEFAULT i TRITON_FP_FUSION_DEFAULT w partb.determinism. Stamtąd
+# ich nie importuję, bo determinism ładuje torch.
+DETERMINISM_ENV = MappingProxyType({"CUBLAS_WORKSPACE_CONFIG": ":4096:8", "TRITON_DEFAULT_FP_FUSION": "1"})
+NO_DETERMINISM_ENV = ("clamp3",)
 
 logger = logging.getLogger("partb")
 
-
-@dataclass(frozen=True)
-class AnalysisCommand:
-    """Komenda analizy: moduł z main(argv), opis do --help i potrzeby środowiska."""
-
-    module: str
-    help: str
-    torch_env: bool = False
-    verbose_flag: bool = False
-
-
-PKG = "partb.analysis."
+# Komenda analizy: moduł z main(argv) i opis do --help.
 ANALYSIS_COMMANDS = MappingProxyType(
     {
-        "pieces": AnalysisCommand(PKG + "pieces", "B1: wybór ocenianych utworów do results/b1/pieces.json"),
-        "queues": AnalysisCommand(PKG + "queues", "kolejki retreningów: baseline albo top20"),
-        "gate": AnalysisCommand(PKG + "gate", "bramka efektu i powtórzenie bazy, kod 1 przy porażce", True),
-        "b3": AnalysisCommand(PKG + "copies", "B3: najdłuższy wspólny ciąg interwałów z train", False, True),
-        "ngram": AnalysisCommand(
-            PKG + "ngrams", "B1: metoda ngram, n-gramy interwałów z TF-IDF", False, True
-        ),
-        "gradcos": AnalysisCommand(
-            PKG + "gradients", "B1: GradCos i GradDot na dokładnych gradientach", True, True
-        ),
-        "clamp3": AnalysisCommand(PKG + "clamp3_embed", "B1: cosinus embeddingów CLaMP 3", False, True),
-        "audit": AnalysisCommand(PKG + "audit", "B1: udział skopiowanych źródeł w top-20 i huby list"),
-        "collapse": AnalysisCommand(PKG + "collapse", "B1: diagnostyka zapaści ARIA, kappa, r1, r2:5 i p"),
-        "verdict": AnalysisCommand(PKG + "verdict", "krok 19: reguła na utwór, bootstrap i swoistość"),
+        "pieces": ("partb.analysis.pieces", "B1: wybór ocenianych utworów do results/b1/pieces.json"),
+        "queues": ("partb.analysis.queues", "kolejki retreningów: baseline albo top20"),
+        "gate": ("partb.analysis.gate", "bramka efektu i powtórzenie bazy, kod 1 przy porażce"),
+        "b3": ("partb.analysis.copies", "B3: najdłuższy wspólny ciąg interwałów z train"),
+        "ngram": ("partb.analysis.ngrams", "B1: metoda ngram, n-gramy interwałów z TF-IDF"),
+        "gradcos": ("partb.analysis.gradients", "B1: GradCos i GradDot na dokładnych gradientach"),
+        "clamp3": ("partb.analysis.clamp3_embed", "B1: cosinus embeddingów CLaMP 3"),
+        "audit": ("partb.analysis.audit", "B1: udział skopiowanych źródeł w top-20 i huby list"),
+        "collapse": ("partb.analysis.collapse", "B1: diagnostyka zapaści ARIA, kappa, r1, r2:5 i p"),
+        "verdict": ("partb.analysis.verdict", "krok 19: reguła na utwór, bootstrap i swoistość"),
     }
 )
-FORWARDED_COMMANDS = (*DATA_COMMANDS, *ANALYSIS_COMMANDS)
 
 
 def _positive_int(text: str) -> int:
@@ -72,15 +62,7 @@ def _positive_int(text: str) -> int:
     return value
 
 
-def _add_verbose(parser: argparse.ArgumentParser, default: object) -> None:
-    parser.add_argument(
-        "-v", "--verbose", action="store_true", default=default, help="logi DEBUG i pełne ślady błędów"
-    )
-
-
 def _add_common(parser: argparse.ArgumentParser) -> None:
-    # SUPPRESS: bez -v po komendzie zostaje wartość ustawiona przed komendą.
-    _add_verbose(parser, argparse.SUPPRESS)
     parser.add_argument(
         "--config", type=Path, default=None, help="plik TOML, domyślnie configs/experiment.toml"
     )
@@ -175,7 +157,6 @@ def _add_check_config_parser(commands: argparse._SubParsersAction) -> None:
     check.add_argument(
         "--config", type=Path, default=None, help="plik TOML, domyślnie configs/experiment.toml"
     )
-    _add_verbose(check, argparse.SUPPRESS)
     check.set_defaults(handler=_cmd_check_config)
 
 
@@ -184,12 +165,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m partb", description="X5 część B: dane, trening, log p i analiza."
     )
-    _add_verbose(parser, False)
+    # main zdejmuje -v z argumentów przed parsowaniem. Opcja jest tu tylko dla --help.
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="logi DEBUG i pełne ślady błędów, przed komendą albo po niej",
+    )
     commands = parser.add_subparsers(dest="command", required=True, metavar="KOMENDA")
     for name in DATA_COMMANDS:
         commands.add_parser(name, help="przekazywane do partb.data.cli", add_help=False)
-    for name, command in ANALYSIS_COMMANDS.items():
-        commands.add_parser(name, help=command.help, add_help=False)
+    for name, (_, help_text) in ANALYSIS_COMMANDS.items():
+        commands.add_parser(name, help=help_text, add_help=False)
     _add_train_parsers(commands)
     _add_check_parser(commands)
     _add_logp_parser(commands)
@@ -237,35 +224,14 @@ def _cmd_check(args: argparse.Namespace) -> int:
     return 0 if report.identical else 1
 
 
-def _logp_output(
-    run_dir: Path,
-    pieces: Path,
-    *,
-    batch_size: int,
-    device: str,
-    queue_batch_size: int,
-    run_device: str | None,
-) -> Path:
-    """Domyślny plik wyniku. Należy do kolejki, więc inny batch albo urządzenie niż w kolejce to błąd."""
-    from partb.fileio import file_sha256
-    from partb.logp_store import default_logp_path
-
-    if batch_size != queue_batch_size or device != run_device:
-        raise ValueError(
-            f"batch {batch_size} i urządzenie {device} różnią się od ustawień kolejki: batch "
-            f"{queue_batch_size}, urządzenie przebiegu {run_device}. Domyślny plik log p należy "
-            "do kolejki. Podaj --out z inną ścieżką."
-        )
-    return default_logp_path(run_dir, file_sha256(pieces))
-
-
 def _cmd_logp(args: argparse.Namespace) -> int:
     import numpy as np
 
     from partb import paths
     from partb.config import load_config
     from partb.dataset import load_vocab
-    from partb.logp_store import compute_logp
+    from partb.fileio import file_sha256
+    from partb.logp_store import compute_logp, default_logp_path
     from partb.runs import run_dir_from_arg, verified_manifest
     from partb.train import resolve_device
 
@@ -274,14 +240,17 @@ def _cmd_logp(args: argparse.Namespace) -> int:
     run_device = verified_manifest(run_dir).get("device")
     device = resolve_device(args.device)
     batch_size = args.batch_size or cfg.eval.logp_batch_size
-    out = args.out or _logp_output(
-        run_dir,
-        args.pieces,
-        batch_size=batch_size,
-        device=str(device),
-        queue_batch_size=cfg.eval.logp_batch_size,
-        run_device=run_device,
-    )
+    out = args.out
+    if out is None:
+        # Domyślny plik należy do kolejki, więc musi mieć jej batch i urządzenie przebiegu.
+        queue_batch_size = cfg.eval.logp_batch_size
+        if batch_size != queue_batch_size or str(device) != run_device:
+            raise ValueError(
+                f"batch {batch_size} i urządzenie {device} różnią się od ustawień kolejki: batch "
+                f"{queue_batch_size}, urządzenie przebiegu {run_device}. Domyślny plik log p należy "
+                "do kolejki. Podaj --out z inną ścieżką."
+            )
+        out = default_logp_path(run_dir, file_sha256(args.pieces))
     vocab = load_vocab(paths.processed_dir() / "vocab.json")
     record = compute_logp(
         run_dir,
@@ -333,72 +302,30 @@ def _cmd_check_config(args: argparse.Namespace) -> int:
     return 0
 
 
-def _forwarded_command(arguments: Sequence[str]) -> tuple[int, str] | None:
-    """Pozycja i nazwa komendy przekazywanej do modułu, po pominięciu początkowych -v. None dla core."""
-    for position, item in enumerate(arguments):
-        if item in VERBOSE_FLAGS:
-            continue
-        return (position, item) if item in FORWARDED_COMMANDS else None
-    return None
-
-
-def _import_command_module(module_name: str, command: str) -> ModuleType | None:
-    """Moduł komendy. Brak modułu daje czytelny błąd zamiast śladu i None."""
-    try:
-        return importlib.import_module(module_name)
-    except ModuleNotFoundError as err:
-        if err.name != module_name:
-            raise
-        print(f"Błąd: brak modułu {module_name}, który obsługuje komendę {command}", file=sys.stderr)
-        return None
-
-
-def _run_data_command(command: str, arguments: list[str]) -> int:
-    """Przekazuje pełną listę argumentów do modułu danych."""
-    module = _import_command_module(DATA_CLI, command)
-    return 1 if module is None else int(module.main(arguments))
-
-
-def _run_analysis_command(name: str, verbose: bool, rest: list[str]) -> int:
-    """Woła main(argv) modułu analizy z argumentami po nazwie komendy. Błędy dają kod 1."""
-    command = ANALYSIS_COMMANDS[name]
-    if verbose:
-        logging.basicConfig(level=logging.DEBUG, format=LOG_FORMAT)
-    if command.torch_env:
-        from partb.determinism import ensure_cublas_workspace_env, ensure_triton_fp_fusion_env
-
-        ensure_cublas_workspace_env()
-        ensure_triton_fp_fusion_env()
-    module = _import_command_module(command.module, name)
-    if module is None:
-        return 1
-    argv = [*rest, "-v"] if verbose and command.verbose_flag else rest
-    try:
-        return int(module.main(argv))
-    except (ValueError, OSError, RuntimeError) as err:
-        logger.debug("pełny ślad błędu", exc_info=True)
-        print(f"Błąd: {err}", file=sys.stderr)
-        return 1
+def _run(arguments: list[str]) -> int:
+    """Komenda analizy idzie do main(argv) swojego modułu, reszta do parsera core."""
+    if arguments and arguments[0] in ANALYSIS_COMMANDS:
+        module_name, _ = ANALYSIS_COMMANDS[arguments[0]]
+        return int(importlib.import_module(module_name).main(arguments[1:]))
+    args = build_parser().parse_args(arguments)
+    return int(args.handler(args))
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Punkt wejścia CLI. Zwraca kod wyjścia procesu."""
     arguments = list(sys.argv[1:] if argv is None else argv)
-    forwarded = _forwarded_command(arguments)
-    if forwarded is not None:
-        position, command = forwarded
-        if command in DATA_COMMANDS:
-            return _run_data_command(command, arguments)
-        return _run_analysis_command(command, position > 0, arguments[position + 1 :])
-    from partb.determinism import ensure_cublas_workspace_env, ensure_triton_fp_fusion_env
-
-    ensure_cublas_workspace_env()
-    ensure_triton_fp_fusion_env()
-    args = build_parser().parse_args(arguments)
-    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format=LOG_FORMAT)
+    verbose = any(item in VERBOSE_FLAGS for item in arguments)
+    rest = [item for item in arguments if item not in VERBOSE_FLAGS]
+    command = rest[0] if rest else None
+    if command in DATA_COMMANDS:
+        return int(importlib.import_module(DATA_CLI).main(arguments))
+    if command not in NO_DETERMINISM_ENV:
+        for name, value in DETERMINISM_ENV.items():
+            os.environ.setdefault(name, value)
+    logging.basicConfig(level=logging.DEBUG if verbose else logging.INFO, format=LOG_FORMAT)
     try:
-        return int(args.handler(args))
-    except (ValueError, OSError, RuntimeError) as err:
+        return _run(rest)
+    except (ValueError, OSError, RuntimeError, KeyError) as err:
         logger.debug("pełny ślad błędu", exc_info=True)
         print(f"Błąd: {err}", file=sys.stderr)
         return 1

@@ -224,7 +224,8 @@ def test_main_rejects_transposed_scores(tmp_path: Path, processed: SyntheticProc
     files = _write_b1(tmp_path, processed.unit_ids["train"])
     path = files["b1"] / "ngram" / "scores.npy"
     np.save(path, np.load(path).T.copy())
-    assert collapse.main(_argv(files, tmp_path / "c.json")) == 1
+    with pytest.raises(ValueError, match=r"oczekiwano \[zapytania, train\]"):
+        collapse.main(_argv(files, tmp_path / "c.json"))
     assert not (tmp_path / "c.json").exists()
 
 
@@ -232,7 +233,8 @@ def test_main_rejects_scores_that_do_not_match_top20(tmp_path: Path, processed: 
     files = _write_b1(tmp_path, processed.unit_ids["train"])
     path = files["b1"] / "graddot" / "scores.npy"
     np.save(path, np.load(path)[::-1].copy())
-    assert collapse.main(_argv(files, tmp_path / "c.json")) == 1
+    with pytest.raises(ValueError, match="nie zgadza się z top20.json"):
+        collapse.main(_argv(files, tmp_path / "c.json"))
 
 
 def test_main_rejects_top20_for_other_pieces(tmp_path: Path, processed: SyntheticProcessed) -> None:
@@ -240,7 +242,8 @@ def test_main_rejects_top20_for_other_pieces(tmp_path: Path, processed: Syntheti
     path = files["b1"] / "ngram" / "top20.json"
     top = json.loads(path.read_text(encoding="utf-8"))
     path.write_text(json.dumps({**top, "pieces_sha256": "0" * 64}), encoding="utf-8")
-    assert collapse.main(_argv(files, tmp_path / "c.json")) == 1
+    with pytest.raises(ValueError, match="top20.json nie pasuje do pieces.json"):
+        collapse.main(_argv(files, tmp_path / "c.json"))
     assert not (tmp_path / "c.json").exists()
 
 
@@ -249,4 +252,5 @@ def test_main_rejects_top20_with_reordered_pieces(tmp_path: Path, processed: Syn
     path = files["b1"] / "gradcos" / "top20.json"
     top = json.loads(path.read_text(encoding="utf-8"))
     path.write_text(json.dumps({**top, "pieces": top["pieces"][::-1]}), encoding="utf-8")
-    assert collapse.main(_argv(files, tmp_path / "c.json")) == 1
+    with pytest.raises(ValueError, match="top20.json nie pasuje do pieces.json"):
+        collapse.main(_argv(files, tmp_path / "c.json"))

@@ -1,6 +1,7 @@
 """Testy CLI python -m partb."""
 
 import json
+import logging
 import subprocess
 import sys
 import textwrap
@@ -11,8 +12,8 @@ import numpy as np
 import pytest
 import torch
 
-from partb import determinism_check, harness, logp_store
-from partb.__main__ import build_parser, main
+from partb import determinism, determinism_check, harness, logp_store
+from partb.__main__ import DETERMINISM_ENV, build_parser, main
 from partb.config import load_config
 from partb.evaluate import logp_per_piece
 from partb.model import load_gpt
@@ -38,14 +39,6 @@ def test_data_commands_are_forwarded(monkeypatch: pytest.MonkeyPatch) -> None:
     assert main(["download"]) == 0
     assert main(["stats", "--json"]) == 3
     assert calls == [["prepare", "--limit", "5"], ["download"], ["stats", "--json"]]
-
-
-def test_data_command_without_data_module_reports_error(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.setitem(sys.modules, "partb.data.cli", None)
-    assert main(["prepare"]) == 1
-    assert "partb.data.cli" in capsys.readouterr().err
 
 
 def test_data_commands_do_not_import_torch() -> None:
@@ -90,24 +83,29 @@ def test_main_sets_cublas_default(monkeypatch: pytest.MonkeyPatch) -> None:
     assert os.environ["TRITON_DEFAULT_FP_FUSION"] == "1"
 
 
+def test_cli_environment_matches_determinism_constants() -> None:
+    assert DETERMINISM_ENV == {
+        determinism.CUBLAS_ENV: determinism.CUBLAS_DEFAULT,
+        determinism.TRITON_FP_FUSION_ENV: determinism.TRITON_FP_FUSION_DEFAULT,
+    }
+
+
 @pytest.mark.parametrize(
-    "argv",
+    ("argv", "level"),
     [
-        ["train", "-v", "--spec", "s.json"],
-        ["queue", "-v", "q.json"],
-        ["queue", "q.json", "--verbose"],
-        ["check-determinism", "-v"],
-        ["logp", "-v", "--run", "base", "--pieces", "p.npy"],
-        ["check-config", "-v"],
+        (["check-config"], logging.INFO),
+        (["-v", "check-config"], logging.DEBUG),
+        (["check-config", "-v"], logging.DEBUG),
+        (["check-config", "--verbose"], logging.DEBUG),
     ],
 )
-def test_verbose_flag_after_core_command(argv: list[str]) -> None:
-    assert build_parser().parse_args(argv).verbose is True
-
-
-def test_verbose_is_off_by_default_for_core_commands() -> None:
-    assert build_parser().parse_args(["queue", "q.json"]).verbose is False
-    assert build_parser().parse_args(["-v", "queue", "q.json"]).verbose is True
+def test_verbose_flag_before_or_after_core_command(
+    monkeypatch: pytest.MonkeyPatch, argv: list[str], level: int
+) -> None:
+    levels: list[int] = []
+    monkeypatch.setattr("logging.basicConfig", lambda **kwargs: levels.append(kwargs["level"]))
+    assert main(argv) == 0
+    assert levels == [level]
 
 
 def test_check_determinism_help_describes_every_option(capsys: pytest.CaptureFixture[str]) -> None:
@@ -313,14 +311,6 @@ def test_leading_verbose_flags_before_data_command_are_forwarded(monkeypatch: py
 
 def test_verbose_flag_before_core_command_still_reaches_core_parser() -> None:
     assert main(["-v", "check-config"]) == 0
-
-
-def test_missing_data_module_error_names_the_command_not_the_flag(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.setitem(sys.modules, "partb.data.cli", None)
-    assert main(["-v", "prepare"]) == 1
-    assert "komendę prepare" in capsys.readouterr().err
 
 
 def test_real_data_cli_accepts_leading_verbose() -> None:

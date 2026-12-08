@@ -207,7 +207,8 @@ def test_main_top20_rejects_unverified_pieces(tmp_path: Path, processed: Synthet
     np.save(generated, np.zeros((10, 4), dtype=np.uint16))
     argv = ["--config", str(config), "top20", "--results-dir", str(results), "--generated", str(generated)]
     argv += ["--pieces", str(pieces_json), "--out-dir", str(tmp_path / "o"), "--k", "3"]
-    assert queues.main(argv) == 1
+    with pytest.raises(ValueError, match="source_sha256"):
+        queues.main(argv)
 
 
 def test_main_top20_method_choices(tmp_path: Path) -> None:
@@ -219,4 +220,5 @@ def test_main_top20_method_choices(tmp_path: Path) -> None:
 def test_main_reports_missing_file(tmp_path: Path, processed: SyntheticProcessed) -> None:
     config = write_tiny_config(tmp_path / "experiment.toml")
     argv = ["--config", str(config), "top20", "--results-dir", str(tmp_path)]
-    assert queues.main([*argv, "--pieces", str(tmp_path / "none.json")]) == 1
+    with pytest.raises(FileNotFoundError, match="make pieces"):
+        queues.main([*argv, "--pieces", str(tmp_path / "none.json")])

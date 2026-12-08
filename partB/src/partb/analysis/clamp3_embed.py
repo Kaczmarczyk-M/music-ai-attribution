@@ -16,16 +16,14 @@ Drugi wariant dzieli każdy utwór train na okna o długości utworu wygenerowan
 cosinus po oknach. Ten wariant nie zmienia scores.npy ani top20.json. Pokazuje tylko, czy huby biorą
 się z różnicy długości. Jego macierz leży w katalogu roboczym jako scores_windows.npy.
 
-Polecenie: uv run python -m partb.analysis.clamp3_embed [--pieces results/b1/pieces.json]
+Polecenie: uv run python -m partb clamp3 [--pieces results/b1/pieces.json]
 [--generated data/interim/generated.npy] [--out-dir results/b1/clamp3] [--device auto]
 """
 
 from __future__ import annotations
 
 import argparse
-import logging
 import shlex
-import sys
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -54,8 +52,6 @@ from partb.analysis.clamp3_io import (
 from partb.analysis.intervals import load_tokenizer
 from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, load_verified_selection
 from partb.fileio import file_sha256, save_npy_atomic, write_json_atomic
-
-logger = logging.getLogger(__name__)
 
 METHOD = "clamp3"
 DEFAULT_TOP_K = 20
@@ -244,10 +240,8 @@ def run(options: Options) -> dict[str, Any]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb.analysis.clamp3_embed."""
-    parser = argparse.ArgumentParser(
-        prog="python -m partb.analysis.clamp3_embed", description=__doc__.splitlines()[0]
-    )
+    """Parser polecenia python -m partb clamp3."""
+    parser = argparse.ArgumentParser(prog="python -m partb clamp3", description=__doc__.splitlines()[0])
     parser.add_argument("--pieces", type=Path, default=DEFAULT_PIECES, help="pieces.json z kolejnością oceny")
     parser.add_argument("--generated", type=Path, default=None, help="domyślnie data/interim/generated.npy")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
@@ -264,7 +258,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--timeout", type=float, default=DEFAULT_TIMEOUT_S, help="limit czasu jednego wywołania narzędzia w s"
     )
-    parser.add_argument("-v", "--verbose", action="store_true")
     return parser
 
 
@@ -302,21 +295,7 @@ def _print_summary(meta: dict[str, Any], out_dir: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     """Punkt wejścia CLI. Zwraca kod wyjścia procesu."""
-    args = build_parser().parse_args(argv)
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(name)s: %(message)s"
-    )
-    options = _options(args)
-    try:
-        meta = run(options)
-    except (OSError, ValueError, RuntimeError) as err:
-        if args.verbose:
-            raise
-        print(f"Błąd: {err}", file=sys.stderr)
-        return 1
+    options = _options(build_parser().parse_args(argv))
+    meta = run(options)
     _print_summary(meta, options.out_dir)
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

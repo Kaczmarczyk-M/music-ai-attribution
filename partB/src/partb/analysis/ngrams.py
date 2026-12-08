@@ -26,7 +26,6 @@ from __future__ import annotations
 import argparse
 import logging
 import math
-import sys
 import time
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -48,7 +47,6 @@ METHOD = "ngram"
 DEFAULT_NS = (3, 4, 5, 6)
 DEFAULT_TOP_K = 20
 DATA_FILES = ("train.npy", "units.csv", "tokenizer.json")
-LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 
 def ngram_counts(sequence: Sequence[int], ns: Sequence[int]) -> Counter[tuple[int, ...]]:
@@ -189,28 +187,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out-dir", type=Path, default=RESULTS_B1 / METHOD)
     parser.add_argument("--ns", type=int, nargs="+", default=list(DEFAULT_NS))
     parser.add_argument("--top-k", type=int, default=DEFAULT_TOP_K)
-    parser.add_argument("-v", "--verbose", action="store_true")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Punkt wejścia metody ngram. Zwraca 0 po sukcesie i 1 po błędzie."""
-    args = build_parser().parse_args(sys.argv[1:] if argv is None else list(argv))
-    if not logging.getLogger().handlers:
-        logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format=LOG_FORMAT)
+    """Punkt wejścia metody ngram. Zwraca 0 po sukcesie."""
+    args = build_parser().parse_args(argv)
     generated = args.generated or paths.interim_dir() / "generated.npy"
-    try:
-        meta = run_ngram(args.pieces_json, generated, args.out_dir, ns=tuple(args.ns), k=args.top_k)
-    except (ValueError, OSError) as err:
-        logger.debug("pełny ślad błędu", exc_info=True)
-        print(f"Błąd: {err}", file=sys.stderr)
-        return 1
+    meta = run_ngram(args.pieces_json, generated, args.out_dir, ns=tuple(args.ns), k=args.top_k)
     print(
         f"ngram: {meta['train_units']} utworów train, {meta['vocab_size']} n-gramów, {meta['run_seconds']} s"
     )
     print(f"zapisano {args.out_dir}")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

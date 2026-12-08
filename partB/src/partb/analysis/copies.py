@@ -26,7 +26,6 @@ import csv
 import io
 import logging
 import os
-import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
@@ -44,7 +43,6 @@ from partb.fileio import file_sha256, save_npy_atomic, write_json_atomic, write_
 logger = logging.getLogger(__name__)
 
 DEFAULT_PERCENTILE = 95.0
-LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 DATA_FILES = ("train.npy", "heldout.npy", "units.csv", "tokenizer.json")
 PAIRS_FILE = "pair_max_len.npy"
 MELODY_RULE = "najwyższa wysokość w każdej chwili startu, wszystkie ścieżki, chwile rosnąco"
@@ -201,35 +199,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--percentile", type=float, default=DEFAULT_PERCENTILE)
     parser.add_argument("--workers", type=int, default=1, help="procesy do macierzy par")
-    parser.add_argument("-v", "--verbose", action="store_true")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Punkt wejścia B3. Zwraca 0 po sukcesie i 1 po błędzie."""
-    args = build_parser().parse_args(sys.argv[1:] if argv is None else list(argv))
-    if not logging.getLogger().handlers:
-        logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format=LOG_FORMAT)
-    pieces = args.pieces or paths.interim_dir() / "generated.npy"
-    try:
-        summary = run_b3(
-            pieces,
-            args.out_dir,
-            heldout_tokens=args.heldout_tokens,
-            percentile=args.percentile,
-            workers=args.workers,
-        )
-    except (ValueError, OSError) as err:
-        logger.debug("pełny ślad błędu", exc_info=True)
-        print(f"Błąd: {err}", file=sys.stderr)
-        return 1
+    """Punkt wejścia B3. Zwraca 0 po sukcesie."""
+    args = build_parser().parse_args(argv)
+    summary = run_b3(
+        args.pieces or paths.interim_dir() / "generated.npy",
+        args.out_dir,
+        heldout_tokens=args.heldout_tokens,
+        percentile=args.percentile,
+        workers=args.workers,
+    )
     counts = summary["counts"]
     print(
         f"B3: próg {summary['threshold']:.2f}, flaga kopii {counts['flagged']} z {counts['pieces']} utworów"
     )
     print(f"zapisano {args.out_dir}")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

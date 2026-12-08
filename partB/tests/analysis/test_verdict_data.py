@@ -129,8 +129,8 @@ def test_main_writes_provisional_verdict(
     ]
     argv += ["--pieces", str(exp["pieces"]), "--random-queue", str(exp["queues"] / "random.json")]
     argv += ["--top20-queue", str(exp["queues"] / "top20.json"), "--copies", str(copies), "--out", str(out)]
-    assert verdict.main(argv) == 1
-    assert "allow-provisional" in capsys.readouterr().err
+    with pytest.raises(ValueError, match="allow-provisional"):
+        verdict.main(argv)
     assert verdict.main([*argv, "--allow-provisional"]) == 0
     result = json.loads(out.read_text(encoding="utf-8"))
     assert result["settings"]["provisional"] is True

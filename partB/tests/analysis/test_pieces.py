@@ -101,11 +101,11 @@ def test_main_writes_file_from_config(tmp_path: Path, capsys: pytest.CaptureFixt
     assert "bez zmian" in capsys.readouterr().out
 
 
-def test_main_reports_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_reports_error(tmp_path: Path) -> None:
     config = write_tiny_config(tmp_path / "experiment.toml")
     argv = ["--generated", str(tmp_path / "missing.npy"), "--out", str(tmp_path / "p.json")]
-    assert pieces.main([*argv, "--config", str(config)]) == 1
-    assert "Błąd" in capsys.readouterr().err
+    with pytest.raises(FileNotFoundError, match="missing.npy"):
+        pieces.main([*argv, "--config", str(config)])
 
 
 def _written(tmp_path: Path, seed: int = 5) -> tuple[Path, Path]:

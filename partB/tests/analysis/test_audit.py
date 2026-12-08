@@ -91,4 +91,5 @@ def test_main_rejects_other_generated(tmp_path: Path, processed: SyntheticProces
         str(files["b3"]),
     ]
     argv += ["--random-queue", str(files["random"]), "--results-dir", str(tmp_path / "b1")]
-    assert audit.main([*argv, "--out", str(tmp_path / "a.json")]) == 1
+    with pytest.raises(ValueError, match="B3 liczono"):
+        audit.main([*argv, "--out", str(tmp_path / "a.json")])

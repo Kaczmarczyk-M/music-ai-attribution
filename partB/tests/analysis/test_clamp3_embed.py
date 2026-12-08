@@ -190,13 +190,10 @@ def test_window_scores_take_best_window() -> None:
         ce.window_scores(pieces, windows[:3], 2)
 
 
-def test_main_requires_pieces_json(
-    symbolic_data: SymbolicData, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    code, out, _ = run_main(symbolic_data, tmp_path)
-    assert code == 1
-    assert "make pieces" in capsys.readouterr().err
-    assert not (out / "scores.npy").exists()
+def test_main_requires_pieces_json(symbolic_data: SymbolicData, tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="make pieces"):
+        run_main(symbolic_data, tmp_path)
+    assert not (tmp_path / "results" / "clamp3" / "scores.npy").exists()
 
 
 def test_main_rejects_data_changed_after_manifest(symbolic_data: SymbolicData, tmp_path: Path) -> None:
@@ -204,29 +201,26 @@ def test_main_rejects_data_changed_after_manifest(symbolic_data: SymbolicData, t
     write_pieces(tmp_path / "results" / "pieces.json", generated, 3)
     train = symbolic_data.data_dir / "processed" / "train.npy"
     np.save(train, symbolic_data.train[::-1])
-    code, out, _ = run_main(symbolic_data, tmp_path)
-    assert code == 1
-    assert not (out / "scores.npy").exists()
+    with pytest.raises(ValueError, match="manifestu danych"):
+        run_main(symbolic_data, tmp_path)
+    assert not (tmp_path / "results" / "clamp3" / "scores.npy").exists()
 
 
 def test_main_rejects_pieces_of_other_file(symbolic_data: SymbolicData, tmp_path: Path) -> None:
     other = tmp_path / "other.npy"
     np.save(other, symbolic_data.generated[:1])
     write_pieces(tmp_path / "results" / "pieces.json", other, 1)
-    code, out, _ = run_main(symbolic_data, tmp_path)
-    assert code == 1
-    assert not (out / "scores.npy").exists()
+    with pytest.raises(ValueError, match="source_sha256"):
+        run_main(symbolic_data, tmp_path)
+    assert not (tmp_path / "results" / "clamp3" / "scores.npy").exists()
 
 
-def test_main_fails_when_tool_fails(
-    symbolic_data: SymbolicData, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def test_main_fails_when_tool_fails(symbolic_data: SymbolicData, tmp_path: Path) -> None:
     generated = symbolic_data.data_dir / "interim" / "generated.npy"
     write_pieces(tmp_path / "results" / "pieces.json", generated, 2)
-    code, out, _ = run_main(symbolic_data, tmp_path, fail=True)
-    assert code == 1
-    assert "model się nie wczytał" in capsys.readouterr().err
-    assert not (out / "top20.json").exists()
+    with pytest.raises(RuntimeError, match="model się nie wczytał"):
+        run_main(symbolic_data, tmp_path, fail=True)
+    assert not (tmp_path / "results" / "clamp3" / "top20.json").exists()
 
 
 def test_run_tool_timeout_is_runtime_error(tmp_path: Path) -> None:

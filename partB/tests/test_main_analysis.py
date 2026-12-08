@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 import subprocess
@@ -43,7 +44,7 @@ def _fake(monkeypatch: pytest.MonkeyPatch, module: str, code: int = 0) -> list[l
 
 
 def test_analysis_commands_map_to_modules() -> None:
-    assert {name: command.module for name, command in ANALYSIS_COMMANDS.items()} == EXPECTED
+    assert {name: module for name, (module, _) in ANALYSIS_COMMANDS.items()} == EXPECTED
 
 
 @pytest.mark.parametrize("name", sorted(EXPECTED))
@@ -60,31 +61,27 @@ def test_queues_subcommands_pass_through(monkeypatch: pytest.MonkeyPatch) -> Non
     assert calls == [["top20", "--method", "gradcos"], ["baseline"]]
 
 
-def test_leading_verbose_reaches_modules_with_verbose_flag(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_verbose_flag_sets_debug_and_does_not_reach_module(monkeypatch: pytest.MonkeyPatch) -> None:
     b3 = _fake(monkeypatch, "partb.analysis.copies")
-    queues = _fake(monkeypatch, "partb.analysis.queues")
-    monkeypatch.setattr("logging.basicConfig", lambda **kwargs: None)
+    gate = _fake(monkeypatch, "partb.analysis.gate")
+    levels: list[int] = []
+    monkeypatch.setattr("logging.basicConfig", lambda **kwargs: levels.append(kwargs["level"]))
     assert main(["-v", "b3", "--percentile", "90"]) == 0
-    assert main(["--verbose", "queues", "baseline"]) == 0
-    assert b3 == [["--percentile", "90", "-v"]]
-    assert queues == [["baseline"]]
+    assert main(["gate", "--pieces", "g.npy", "--verbose"]) == 0
+    assert main(["gate"]) == 0
+    assert b3 == [["--percentile", "90"]]
+    assert gate == [["--pieces", "g.npy"], []]
+    assert levels == [logging.DEBUG, logging.DEBUG, logging.INFO]
 
 
-def test_missing_analysis_module_reports_error(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.setitem(sys.modules, "partb.analysis.ngrams", None)
-    assert main(["ngram"]) == 1
-    assert "partb.analysis.ngrams" in capsys.readouterr().err
-
-
+@pytest.mark.parametrize("error", [ValueError, OSError, RuntimeError, KeyError])
 def test_module_error_becomes_exit_code_one(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], error: type[Exception]
 ) -> None:
     fake = types.ModuleType("partb.analysis.gradients")
 
     def failing(argv: list[str] | None = None) -> int:
-        raise ValueError("brak pieces.json")
+        raise error("brak pieces.json")
 
     fake.main = failing  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "partb.analysis.gradients", fake)
@@ -100,6 +97,16 @@ def test_torch_commands_set_cuda_environment(monkeypatch: pytest.MonkeyPatch, na
     assert main([name]) == 0
     assert os.environ["CUBLAS_WORKSPACE_CONFIG"] == ":4096:8"
     assert os.environ["TRITON_DEFAULT_FP_FUSION"] == "1"
+
+
+def test_clamp3_keeps_environment_of_its_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Podproces CLaMP 3 dziedziczy środowisko, a jego wyniki powstały bez tych zmiennych."""
+    monkeypatch.delenv("CUBLAS_WORKSPACE_CONFIG", raising=False)
+    monkeypatch.delenv("TRITON_DEFAULT_FP_FUSION", raising=False)
+    _fake(monkeypatch, EXPECTED["clamp3"])
+    assert main(["clamp3"]) == 0
+    assert "CUBLAS_WORKSPACE_CONFIG" not in os.environ
+    assert "TRITON_DEFAULT_FP_FUSION" not in os.environ
 
 
 def test_light_commands_do_not_import_torch() -> None:

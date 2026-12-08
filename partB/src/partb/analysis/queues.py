@@ -17,17 +17,15 @@ load_verified_selection wobec generated.npy.
 Istniejący plik kolejki o innej treści zatrzymuje zapis.
 
 Polecenia:
-uv run python -m partb.analysis.queues baseline
-uv run python -m partb.analysis.queues top20
+uv run python -m partb queues baseline
+uv run python -m partb queues top20
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import logging
 import re
-import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -40,8 +38,6 @@ from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, PiecesSelection, l
 from partb.config import load_config
 from partb.fileio import read_json_object, write_text_atomic
 from partb.harness import RunSpec, load_queue
-
-logger = logging.getLogger(__name__)
 
 RANDOM_DRAW_SEED = 20261205
 RUNS_CONFIG_DIR = paths.CONFIGS_DIR / "runs"
@@ -207,8 +203,8 @@ def _cmd_top20(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb.analysis.queues."""
-    parser = argparse.ArgumentParser(prog="python -m partb.analysis.queues", description=__doc__)
+    """Parser polecenia python -m partb queues."""
+    parser = argparse.ArgumentParser(prog="python -m partb queues", description=__doc__)
     parser.add_argument("--config", type=Path, default=None)
     commands = parser.add_subparsers(dest="command", required=True)
     baseline = commands.add_parser("baseline", help="random.json z R1..R20, seed1.json z s1 i gate.json")
@@ -237,13 +233,4 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     """Punkt wejścia CLI. Zwraca kod wyjścia procesu."""
     args = build_parser().parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    try:
-        return int(args.handler(args))
-    except (ValueError, OSError) as err:
-        print(f"Błąd: {err}", file=sys.stderr)
-        return 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    return int(args.handler(args))

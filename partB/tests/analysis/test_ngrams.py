@@ -106,7 +106,8 @@ def test_meta_records_data_hashes(symbolic_data: SymbolicData, tmp_path: Path) -
 def test_main_rejects_data_changed_after_manifest(symbolic_data: SymbolicData, tmp_path: Path) -> None:
     pieces, _ = _write_pieces(symbolic_data, tmp_path, 2)
     np.save(symbolic_data.data_dir / "processed" / "train.npy", symbolic_data.train[::-1])
-    assert ngrams.main(_argv(pieces, tmp_path / "o")) == 1
+    with pytest.raises(ValueError, match="manifestu danych"):
+        ngrams.main(_argv(pieces, tmp_path / "o"))
     assert not (tmp_path / "o" / "scores.npy").exists()
 
 
@@ -114,23 +115,27 @@ def test_main_rejects_wrong_source_hash(symbolic_data: SymbolicData, tmp_path: P
     pieces, _ = _write_pieces(symbolic_data, tmp_path, 2)
     record = json.loads(pieces.read_text(encoding="utf-8"))
     pieces.write_text(json.dumps({**record, "source_sha256": "0" * 64}), encoding="utf-8")
-    assert ngrams.main(_argv(pieces, tmp_path / "o")) == 1
+    with pytest.raises(ValueError, match="source_sha256"):
+        ngrams.main(_argv(pieces, tmp_path / "o"))
 
 
 def test_main_rejects_indices_not_from_seed(symbolic_data: SymbolicData, tmp_path: Path) -> None:
     pieces, indices = _write_pieces(symbolic_data, tmp_path, 2)
     record = json.loads(pieces.read_text(encoding="utf-8"))
     pieces.write_text(json.dumps({**record, "indices": [indices[1], indices[0]]}), encoding="utf-8")
-    assert ngrams.main(_argv(pieces, tmp_path / "o")) == 1
+    with pytest.raises(ValueError, match="permutacji"):
+        ngrams.main(_argv(pieces, tmp_path / "o"))
 
 
 def test_main_requires_pieces_json(symbolic_data: SymbolicData, tmp_path: Path) -> None:
-    assert ngrams.main(_argv(tmp_path / "missing.json", tmp_path / "o")) == 1
+    with pytest.raises(FileNotFoundError, match="make pieces"):
+        ngrams.main(_argv(tmp_path / "missing.json", tmp_path / "o"))
 
 
 def test_main_reads_pieces_from_generated_option(symbolic_data: SymbolicData, tmp_path: Path) -> None:
     pieces, _ = _write_pieces(symbolic_data, tmp_path, 2)
     moved = tmp_path / "elsewhere.npy"
     (symbolic_data.data_dir / "interim" / "generated.npy").rename(moved)
-    assert ngrams.main(_argv(pieces, tmp_path / "o")) == 1
+    with pytest.raises(FileNotFoundError):
+        ngrams.main(_argv(pieces, tmp_path / "o"))
     assert ngrams.main([*_argv(pieces, tmp_path / "o"), "--generated", str(moved)]) == 0

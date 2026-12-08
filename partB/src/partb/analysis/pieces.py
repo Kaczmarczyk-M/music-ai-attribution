@@ -12,7 +12,7 @@ którego używa bootstrap. Pola pieces_seed w konfiguracji nie dodaję, bo zmian
 unieważnia gotowe przebiegi. Bootstrap bierze więc osobny strumień z bootstrap_rng: pierwsze dziecko
 `numpy.random.SeedSequence(seed).spawn`, niezależne od strumienia `default_rng(seed)` z wyboru utworów.
 
-Polecenie: uv run python -m partb.analysis.pieces [--generated data/interim/generated.npy]
+Polecenie: uv run python -m partb pieces [--generated data/interim/generated.npy]
 [--out results/b1/pieces.json] [--config configs/experiment.toml]
 """
 
@@ -21,7 +21,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -162,8 +161,8 @@ def bootstrap_rng(seed: int) -> np.random.Generator:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb.analysis.pieces."""
-    parser = argparse.ArgumentParser(prog="python -m partb.analysis.pieces", description=__doc__)
+    """Parser polecenia python -m partb pieces."""
+    parser = argparse.ArgumentParser(prog="python -m partb pieces", description=__doc__)
     parser.add_argument("--generated", type=Path, default=paths.interim_dir() / "generated.npy")
     parser.add_argument("--out", type=Path, default=DEFAULT_PIECES)
     parser.add_argument("--config", type=Path, default=None)
@@ -190,14 +189,4 @@ def _run(args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Punkt wejścia CLI. Zwraca kod wyjścia procesu."""
-    args = build_parser().parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    try:
-        return _run(args)
-    except (ValueError, OSError) as err:
-        print(f"Błąd: {err}", file=sys.stderr)
-        return 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    return _run(build_parser().parse_args(argv))

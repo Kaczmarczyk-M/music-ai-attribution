@@ -17,8 +17,6 @@ Wynik: results/b1/audit.json.
 from __future__ import annotations
 
 import argparse
-import logging
-import sys
 from collections.abc import Mapping, Sequence
 from itertools import combinations
 from pathlib import Path
@@ -32,8 +30,6 @@ from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, PiecesSelection, l
 from partb.analysis.queues import RUNS_CONFIG_DIR, TOP20_METHODS
 from partb.fileio import file_sha256, read_json_object, write_json_atomic
 from partb.harness import load_queue
-
-logger = logging.getLogger(__name__)
 
 DEFAULT_B3 = paths.results_dir() / "b3"
 DEFAULT_OUT = RESULTS_B1 / "audit.json"
@@ -124,8 +120,8 @@ def copy_audit(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb.analysis.audit."""
-    parser = argparse.ArgumentParser(prog="python -m partb.analysis.audit", description=__doc__)
+    """Parser polecenia python -m partb audit."""
+    parser = argparse.ArgumentParser(prog="python -m partb audit", description=__doc__)
     parser.add_argument("--generated", type=Path, default=paths.interim_dir() / "generated.npy")
     parser.add_argument("--pieces", type=Path, default=DEFAULT_PIECES)
     parser.add_argument("--results-dir", type=Path, default=RESULTS_B1)
@@ -152,16 +148,11 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. Zwraca 0 po zapisaniu audytu, 1 przy błędzie."""
+    """Punkt wejścia CLI. Zwraca 0 po zapisaniu audytu. Błąd idzie wyjątkiem."""
     args = build_parser().parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    try:
-        result = _run(args)
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        write_json_atomic(args.out, result)
-    except (ValueError, OSError, KeyError) as err:
-        print(f"Błąd: {err}", file=sys.stderr)
-        return 1
+    result = _run(args)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    write_json_atomic(args.out, result)
     copies = result["copies"]
     for method, part in copies["methods"].items():
         hubs = result["hubs"][method]
@@ -169,7 +160,3 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{method}: skopiowane w top-20 {share:.3f}, {hubs['distinct_units']} różnych utworów")
     print(f"losowe: skopiowane {copies['random']['mean_copied_share']:.3f}. Zapisano {args.out}")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

@@ -23,8 +23,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import logging
-import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -39,8 +37,6 @@ from partb.analysis.verdict_data import RetrainSet, load_retrain_set
 from partb.config import load_config
 from partb.fileio import file_sha256, write_json_atomic
 from partb.harness import load_queue
-
-logger = logging.getLogger(__name__)
 
 DEFAULT_OUT = paths.results_dir() / "b2" / "verdict.json"
 DEFAULT_COPIES = paths.results_dir() / "b3" / "copies.csv"
@@ -162,8 +158,8 @@ def analyse(data: RetrainSet, *, factor: float, n_resamples: int, seed: int, fla
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb.analysis.verdict."""
-    parser = argparse.ArgumentParser(prog="python -m partb.analysis.verdict", description=__doc__)
+    """Parser polecenia python -m partb verdict."""
+    parser = argparse.ArgumentParser(prog="python -m partb verdict", description=__doc__)
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--generated", type=Path, default=paths.interim_dir() / "generated.npy")
     parser.add_argument("--pieces", type=Path, default=DEFAULT_PIECES)
@@ -252,19 +248,10 @@ def _print_summary(result: Mapping[str, Any], out: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. 0 po zapisaniu wyniku, 1 przy błędzie albo niepełnych danych bez zgody."""
+    """Punkt wejścia CLI. 0 po zapisaniu wyniku. Błąd i niepełne dane bez zgody idą wyjątkiem."""
     args = build_parser().parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    try:
-        result = _run(args)
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        write_json_atomic(args.out, result)
-    except (ValueError, OSError) as err:
-        print(f"Błąd: {err}", file=sys.stderr)
-        return 1
+    result = _run(args)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    write_json_atomic(args.out, result)
     _print_summary(result, args.out)
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

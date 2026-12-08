@@ -38,8 +38,6 @@ Wynik: results/b1/collapse.json.
 from __future__ import annotations
 
 import argparse
-import logging
-import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,8 +49,6 @@ from partb import paths
 from partb.analysis.b1_common import train_unit_ids
 from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, PiecesSelection, load_verified_selection
 from partb.fileio import file_sha256, read_json_object, write_json_atomic
-
-logger = logging.getLogger(__name__)
 
 METHODS = ("gradcos", "graddot", "clamp3", "ngram")
 RANK1_THRESHOLD = 0.5
@@ -216,8 +212,8 @@ def method_record(method_dir: Path, selection: PiecesSelection, rows: Mapping[st
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb.analysis.collapse."""
-    parser = argparse.ArgumentParser(prog="python -m partb.analysis.collapse", description=__doc__)
+    """Parser polecenia python -m partb collapse."""
+    parser = argparse.ArgumentParser(prog="python -m partb collapse", description=__doc__)
     parser.add_argument("--generated", type=Path, default=paths.interim_dir() / "generated.npy")
     parser.add_argument("--pieces", type=Path, default=DEFAULT_PIECES)
     parser.add_argument("--results-dir", type=Path, default=RESULTS_B1)
@@ -243,16 +239,11 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. Zwraca 0 po zapisaniu collapse.json, 1 przy błędzie."""
+    """Punkt wejścia CLI. Zwraca 0 po zapisaniu collapse.json. Błąd idzie wyjątkiem."""
     args = build_parser().parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    try:
-        result = _run(args)
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        write_json_atomic(args.out, result)
-    except (ValueError, OSError, KeyError) as err:
-        print(f"Błąd: {err}", file=sys.stderr)
-        return 1
+    result = _run(args)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    write_json_atomic(args.out, result)
     for method, part in result["methods"].items():
         print(
             f"{method}: kappa {part['kappa']:.3f}, r1 {part['r1']:.3f}, r2:5 {part['r2_5']:.3f}, "
@@ -262,7 +253,3 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     print(f"Zapisano {args.out}")
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

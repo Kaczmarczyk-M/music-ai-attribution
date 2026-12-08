@@ -16,15 +16,13 @@ train.seed i dokładnie experiment.units_removed usuniętych utworów. Wszystkie
 mają tę samą konfigurację, dane, kod treningu i urządzenie.
 
 Polecenie, na wspólnej karcie pod flock ~/code/siwy/scratch/gpu.lock:
-uv run python -m partb.analysis.gate --pieces data/interim/generated.npy --device cuda
+uv run python -m partb gate --pieces data/interim/generated.npy --device cuda
 Kod wyjścia 0, gdy bramka przechodzi, 1 przy niezdanej bramce albo błędzie.
 """
 
 from __future__ import annotations
 
 import argparse
-import logging
-import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,8 +38,6 @@ from partb.dataset import load_processed
 from partb.fileio import file_sha256, sha256_json, write_json_atomic
 from partb.logp_store import load_logp
 from partb.train import resolve_device
-
-logger = logging.getLogger(__name__)
 
 GATE_RANDOM_RUNS = tuple(f"R{number}" for number in range(1, 7))
 DEFAULT_OUT = paths.results_dir() / "gate" / "effect.json"
@@ -133,8 +129,8 @@ def repeat_check(base_dir: Path, repeat_dir: Path, pieces: Path, *, tolerance: f
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb.analysis.gate."""
-    parser = argparse.ArgumentParser(prog="python -m partb.analysis.gate", description=__doc__)
+    """Parser polecenia python -m partb gate."""
+    parser = argparse.ArgumentParser(prog="python -m partb gate", description=__doc__)
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--pieces", type=Path, default=paths.interim_dir() / "generated.npy")
     parser.add_argument("--base", default="base")
@@ -218,19 +214,10 @@ def _print_summary(result: Mapping[str, Any], out: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. 0, gdy bramka przechodzi, 1 przy niezdanej bramce albo błędzie."""
+    """Punkt wejścia CLI. 0, gdy bramka przechodzi, 1 przy niezdanej bramce. Błąd idzie wyjątkiem."""
     args = build_parser().parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    try:
-        result = _run(args)
-        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        write_json_atomic(args.out, result)
-    except (ValueError, OSError, RuntimeError) as err:
-        print(f"Błąd: {err}", file=sys.stderr)
-        return 1
+    result = _run(args)
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    write_json_atomic(args.out, result)
     _print_summary(result, args.out)
     return 0 if result["passed"] else 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())

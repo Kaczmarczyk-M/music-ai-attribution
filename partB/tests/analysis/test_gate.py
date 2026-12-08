@@ -270,5 +270,6 @@ def test_main_rejects_repeat_with_removed_units(
     out = tmp_path / "gate" / "effect.json"
     argv = ["--config", str(config), "--pieces", str(pieces), "--out", str(out), "--device", "cpu"]
     argv += ["--random", "R1", "--cache-dir", str(tmp_path / "unit_logp"), "--k", "2"]
-    assert gate.main(argv) == 1
+    with pytest.raises(ValueError, match="base-repeat"):
+        gate.main(argv)
     assert not out.exists()
