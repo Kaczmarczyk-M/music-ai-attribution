@@ -31,12 +31,13 @@ import numpy as np
 
 from partb import paths
 from partb.config import load_config
-from partb.fileio import file_sha256, read_json_object, write_text_atomic
+from partb.fileio import file_sha256, is_json_int, read_json_object, write_text_atomic
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_SOURCE = "data/interim/generated.npy"
-DEFAULT_OUT = paths.PARTB_ROOT / "results" / "b1" / "pieces.json"
+RESULTS_B1 = paths.results_dir() / "b1"
+DEFAULT_PIECES = RESULTS_B1 / "pieces.json"
 RECORD_KEYS = ("seed", "source", "source_sha256", "indices")
 
 
@@ -109,21 +110,17 @@ def write_record(record: Mapping[str, Any], out: Path) -> bool:
     return True
 
 
-def _is_int(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
 def load_selection(path: Path) -> PiecesSelection:
     """Wczytuje i sprawdza pieces.json: pola, typy i brak powtórzonych indeksów."""
     raw = read_json_object(path)
     if set(raw) != set(RECORD_KEYS):
         raise ValueError(f"{path}: oczekiwane pola {list(RECORD_KEYS)}, są {sorted(raw)}")
     indices = raw["indices"]
-    if not isinstance(indices, list) or not all(_is_int(index) and index >= 0 for index in indices):
+    if not isinstance(indices, list) or not all(is_json_int(index) and index >= 0 for index in indices):
         raise ValueError(f"{path}: indices musi być listą nieujemnych liczb całkowitych")
     if len(set(indices)) != len(indices):
         raise ValueError(f"{path}: indices zawiera powtórzone utwory")
-    if not _is_int(raw["seed"]) or not isinstance(raw["source_sha256"], str):
+    if not is_json_int(raw["seed"]) or not isinstance(raw["source_sha256"], str):
         raise ValueError(f"{path}: seed musi być liczbą całkowitą, source_sha256 napisem")
     return PiecesSelection(
         seed=raw["seed"],
@@ -168,7 +165,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Parser polecenia python -m partb.analysis.pieces."""
     parser = argparse.ArgumentParser(prog="python -m partb.analysis.pieces", description=__doc__)
     parser.add_argument("--generated", type=Path, default=paths.interim_dir() / "generated.npy")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--out", type=Path, default=DEFAULT_PIECES)
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--source", default=DEFAULT_SOURCE, help="ścieżka utworów zapisana w pliku")
     return parser

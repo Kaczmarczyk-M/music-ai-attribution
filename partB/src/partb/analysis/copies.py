@@ -29,7 +29,6 @@ import os
 import sys
 import time
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -37,10 +36,9 @@ import numpy as np
 
 from partb import paths
 from partb.analysis.automaton import Match, build_automaton, longest_match
-from partb.analysis.b1_common import verified_files
+from partb.analysis.b1_common import verified_files, verified_unit_ids
 from partb.analysis.copy_pairs import pair_lengths
 from partb.analysis.intervals import as_int_lists, interval_sequences, load_split_intervals, load_tokenizer
-from partb.analysis.intervals import split_unit_ids as read_unit_ids
 from partb.fileio import file_sha256, save_npy_atomic, write_json_atomic, write_text_atomic
 
 logger = logging.getLogger(__name__)
@@ -81,19 +79,8 @@ def _csv_text(header: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
     return buffer.getvalue()
 
 
-def _match_rows(matches: Sequence[Match], unit_ids: Sequence[str]) -> list[tuple[int, str]]:
-    return [(m.length, unit_ids[m.row] if m.row >= 0 else "") for m in matches]
-
-
-@dataclass(frozen=True)
-class B3Settings:
-    """Ustawienia przebiegu B3 z wiersza poleceń."""
-
-    pieces: Path
-    out_dir: Path
-    heldout_tokens: int | None
-    percentile: float
-    workers: int = 1
+def _match_rows(matches: Sequence[Match], train_ids: Sequence[str]) -> list[tuple[int, str]]:
+    return [(m.length, train_ids[m.row] if m.row >= 0 else "") for m in matches]
 
 
 def _load_pieces(path: Path) -> np.ndarray:
@@ -105,8 +92,8 @@ def _load_pieces(path: Path) -> np.ndarray:
     return pieces
 
 
-def _summary(settings: B3Settings, piece_stats: np.ndarray, null: np.ndarray, extra: dict[str, Any]) -> dict:
-    threshold = null_threshold(null, settings.percentile)
+def _summary(percentile: float, piece_stats: np.ndarray, null: np.ndarray, extra: dict[str, Any]) -> dict:
+    threshold = null_threshold(null, percentile)
     return {
         "threshold": threshold,
         "flag_rule": "max_len > threshold",
@@ -122,7 +109,7 @@ def _summary(settings: B3Settings, piece_stats: np.ndarray, null: np.ndarray, ex
         },
         "heldout_max_len": {"min": int(null.min()), "median": float(np.median(null)), "max": int(null.max())},
         "settings": {
-            "percentile": settings.percentile,
+            "percentile": percentile,
             "melody_rule": MELODY_RULE,
             "length_unit": "interwały",
             "algorithm": "automat sufiksowy nad train",
@@ -150,15 +137,17 @@ def _write_csvs(out_dir: Path, piece_rows: list[tuple[Any, ...]], held_rows: lis
     write_text_atomic(out_dir / "heldout.csv", _csv_text(("unit_id", "max_len", "train_unit_id"), held_rows))
 
 
-def run_b3(settings: B3Settings) -> dict[str, Any]:
+def run_b3(
+    pieces_path: Path, out_dir: Path, *, heldout_tokens: int | None, percentile: float, workers: int = 1
+) -> dict[str, Any]:
     """Liczy B3 i zapisuje copies.csv, heldout.csv, pair_max_len.npy oraz summary.json."""
     started = time.perf_counter()
     processed = paths.processed_dir()
     data_sha256 = verified_files(processed, DATA_FILES)
     tokenizer = load_tokenizer(processed / "tokenizer.json")
-    pieces = _load_pieces(settings.pieces)
-    heldout_tokens = settings.heldout_tokens or int(pieces.shape[1])
-    train_ids = read_unit_ids(processed, "train")
+    pieces = _load_pieces(pieces_path)
+    heldout_tokens = heldout_tokens or int(pieces.shape[1])
+    train_ids = verified_unit_ids(processed, "train")
     train_seqs = as_int_lists(load_split_intervals(processed, "train", tokenizer))
     automaton = build_automaton(train_seqs)
     logger.info("automat train: %d stanów", len(automaton.lengths))
@@ -168,32 +157,32 @@ def run_b3(settings: B3Settings) -> dict[str, Any]:
     null_matches = [longest_match(automaton, q) for q in null_seqs]
     piece_stats = np.array([m.length for m in piece_matches])
     null = np.array([m.length for m in null_matches])
-    pairs = pair_lengths(train_seqs, queries, workers=settings.workers)
+    pairs = pair_lengths(train_seqs, queries, workers=workers)
     if not np.array_equal(pairs.max(axis=1, initial=0), piece_stats):
         raise ValueError("maksimum macierzy par różni się od max_len z automatu train")
     extra = {
         "heldout_tokens": heldout_tokens,
-        "pieces": display_path(settings.pieces),
-        "pieces_sha256": file_sha256(settings.pieces),
+        "pieces": display_path(pieces_path),
+        "pieces_sha256": file_sha256(pieces_path),
         "piece_tokens": int(pieces.shape[1]),
         "train_units": len(train_ids),
         "data_sha256": data_sha256,
         "run_seconds": round(time.perf_counter() - started, 2),
     }
-    summary = {**_summary(settings, piece_stats, null, extra)}
+    summary = {**_summary(percentile, piece_stats, null, extra)}
     summary = {**summary, "pairs": _pairs_summary(pairs, summary["threshold"])}
     flags = ["true" if s > summary["threshold"] else "false" for s in piece_stats]
     copy_rows = [
         (i, *pair, flag)
         for i, (pair, flag) in enumerate(zip(_match_rows(piece_matches, train_ids), flags, strict=True))
     ]
-    held_ids = read_unit_ids(processed, "heldout")
+    held_ids = verified_unit_ids(processed, "heldout")
     held_rows = [
         (uid, *pair) for uid, pair in zip(held_ids, _match_rows(null_matches, train_ids), strict=True)
     ]
-    _write_csvs(settings.out_dir, copy_rows, held_rows)
-    save_npy_atomic(settings.out_dir / PAIRS_FILE, pairs)
-    write_json_atomic(settings.out_dir / "summary.json", summary)
+    _write_csvs(out_dir, copy_rows, held_rows)
+    save_npy_atomic(out_dir / PAIRS_FILE, pairs)
+    write_json_atomic(out_dir / "summary.json", summary)
     return summary
 
 
@@ -203,7 +192,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--pieces", type=Path, default=None, help="utwory .npy, domyślnie data/interim/generated.npy"
     )
-    parser.add_argument("--out-dir", type=Path, default=paths.PARTB_ROOT / "results" / "b3")
+    parser.add_argument("--out-dir", type=Path, default=paths.results_dir() / "b3")
     parser.add_argument(
         "--heldout-tokens",
         type=int,
@@ -222,9 +211,14 @@ def main(argv: list[str] | None = None) -> int:
     if not logging.getLogger().handlers:
         logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format=LOG_FORMAT)
     pieces = args.pieces or paths.interim_dir() / "generated.npy"
-    settings = B3Settings(pieces, args.out_dir, args.heldout_tokens, args.percentile, args.workers)
     try:
-        summary = run_b3(settings)
+        summary = run_b3(
+            pieces,
+            args.out_dir,
+            heldout_tokens=args.heldout_tokens,
+            percentile=args.percentile,
+            workers=args.workers,
+        )
     except (ValueError, OSError) as err:
         logger.debug("pełny ślad błędu", exc_info=True)
         print(f"Błąd: {err}", file=sys.stderr)
@@ -233,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"B3: próg {summary['threshold']:.2f}, flaga kopii {counts['flagged']} z {counts['pieces']} utworów"
     )
-    print(f"zapisano {settings.out_dir}")
+    print(f"zapisano {args.out_dir}")
     return 0
 
 

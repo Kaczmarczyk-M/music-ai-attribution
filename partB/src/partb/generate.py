@@ -21,7 +21,6 @@ Wynik zależy od ziarna, rozmiaru batcha i urządzenia, więc wszystkie trzy tra
 from __future__ import annotations
 
 import logging
-import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -56,36 +55,24 @@ class GenerateSettings:
     batch_size: int
 
 
-@dataclass(frozen=True)
-class GenerateOptions:
-    """Opcje wywołania: ziarno, batch, urządzenie i zgoda na nadpisanie istniejącego pliku."""
-
-    seed: int
-    batch_size: int
-    device: torch.device
-    force: bool = False
-
-
 def default_out_path() -> Path:
     """Domyślny plik wyniku: data/interim/generated.npy w katalogu danych."""
     return paths.interim_dir() / DEFAULT_OUT_NAME
 
 
 def _validate(model: GPT, vocab: Vocab, settings: GenerateSettings) -> None:
+    """Zgodność słownika z modelem, długość w oknie kontekstu i ziarno z --seed.
+
+    count, length i temperature sprawdza już config.py, batch_size sprawdza CLI.
+    """
     if vocab.vocab_size != model.vocab_size:
         raise ValueError(f"vocab_size {vocab.vocab_size} z vocab.json, a model ma {model.vocab_size}")
     if vocab.vocab_size > MAX_UINT16_VOCAB:
         raise ValueError(f"vocab_size {vocab.vocab_size} nie mieści się w uint16")
     if len({vocab.pad_id, vocab.bos_id, vocab.eos_id}) == vocab.vocab_size:
         raise ValueError("słownik nie ma zwykłych tokenów poza PAD, BOS i EOS")
-    if settings.count < 1 or settings.batch_size < 1:
-        raise ValueError(f"count i batch_size muszą być dodatnie: {settings.count}, {settings.batch_size}")
-    if settings.length < 1:
-        raise ValueError(f"length musi być dodatnie, jest {settings.length}")
     if settings.length > model.block_size:
         raise ValueError(f"length {settings.length} przekracza block_size={model.block_size}")
-    if not (math.isfinite(settings.temperature) and settings.temperature > 0):
-        raise ValueError(f"temperature musi być skończona i dodatnia, jest {settings.temperature}")
     if not 0 <= settings.seed <= MAX_SEED:
         raise ValueError(f"seed musi spełniać 0 <= seed <= {MAX_SEED}, jest {settings.seed}")
 
@@ -129,17 +116,6 @@ def sample_pieces(model: GPT, vocab: Vocab, settings: GenerateSettings, device: 
     return torch.cat(chunks, dim=0).numpy().astype(np.uint16)
 
 
-def _settings_from_config(cfg: Config, options: GenerateOptions) -> GenerateSettings:
-    experiment = cfg.experiment
-    return GenerateSettings(
-        count=experiment.n_generated,
-        length=experiment.gen_length,
-        temperature=experiment.temperature,
-        seed=options.seed,
-        batch_size=options.batch_size,
-    )
-
-
 def _record_fields(
     run_dir: Path, manifest: dict[str, Any], settings: GenerateSettings, device: torch.device
 ) -> dict[str, Any]:
@@ -158,25 +134,40 @@ def _record_fields(
     }
 
 
-def generate_for_run(run: str | Path, cfg: Config, out: Path, *, options: GenerateOptions) -> dict[str, Any]:
+def generate_for_run(
+    run: str | Path,
+    cfg: Config,
+    out: Path,
+    *,
+    seed: int,
+    batch_size: int,
+    device: torch.device,
+    force: bool = False,
+) -> dict[str, Any]:
     """Generuje utwory pod modelem ukończonego przebiegu, zapisuje out i opis .json obok.
 
-    Istniejący out wymaga options.force. Najpierw powstaje .npy, potem opis, oba atomowo.
-    Zwraca opis zapisany w .json.
+    Liczbę utworów, długość i temperaturę bierze z cfg.experiment. Istniejący out wymaga force.
+    Najpierw powstaje .npy, potem opis, oba atomowo. Zwraca opis zapisany w .json.
     """
     target = Path(out)
     if target.suffix != ".npy":
         raise ValueError(f"{target}: plik wyniku musi mieć rozszerzenie .npy")
-    if (target.exists() or npy_record_path(target).exists()) and not options.force:
+    if (target.exists() or npy_record_path(target).exists()) and not force:
         raise FileExistsError(f"{target}: plik już jest. Podaj --force, żeby go nadpisać")
     run_dir = run_dir_from_arg(run)
     manifest = verified_manifest(run_dir)
     vocab = load_vocab(paths.processed_dir() / "vocab.json")
-    settings = _settings_from_config(cfg, options)
-    model = load_gpt(run_dir / "model.pt", cfg.model, options.device)
-    pieces = sample_pieces(model, vocab, settings, options.device)
+    settings = GenerateSettings(
+        count=cfg.experiment.n_generated,
+        length=cfg.experiment.gen_length,
+        temperature=cfg.experiment.temperature,
+        seed=seed,
+        batch_size=batch_size,
+    )
+    model = load_gpt(run_dir / "model.pt", cfg.model, device)
+    pieces = sample_pieces(model, vocab, settings, device)
     save_npy_atomic(target, pieces)
-    fields = _record_fields(run_dir, manifest, settings, options.device)
+    fields = _record_fields(run_dir, manifest, settings, device)
     record = write_npy_record(target, fields, hash_key="pieces_sha256")
     logger.info("wygenerowano %d utworów po %d tokenów: %s", settings.count, settings.length, target)
     return record

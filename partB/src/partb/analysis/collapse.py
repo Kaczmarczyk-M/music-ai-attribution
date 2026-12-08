@@ -49,9 +49,7 @@ import numpy as np
 
 from partb import paths
 from partb.analysis.b1_common import train_unit_ids
-from partb.analysis.pieces import DEFAULT_OUT as DEFAULT_PIECES
-from partb.analysis.pieces import PiecesSelection, load_verified_selection
-from partb.analysis.queues import RESULTS_B1
+from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, PiecesSelection, load_verified_selection
 from partb.fileio import file_sha256, read_json_object, write_json_atomic
 
 logger = logging.getLogger(__name__)

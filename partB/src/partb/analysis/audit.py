@@ -28,15 +28,14 @@ import numpy as np
 
 from partb import paths
 from partb.analysis.b1_common import hub_summary, train_unit_ids
-from partb.analysis.pieces import DEFAULT_OUT as DEFAULT_PIECES
-from partb.analysis.pieces import PiecesSelection, load_verified_selection
-from partb.analysis.queues import RESULTS_B1, RUNS_CONFIG_DIR, TOP20_METHODS
+from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, PiecesSelection, load_verified_selection
+from partb.analysis.queues import RUNS_CONFIG_DIR, TOP20_METHODS
 from partb.fileio import file_sha256, read_json_object, write_json_atomic
 from partb.harness import load_queue
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_B3 = paths.PARTB_ROOT / "results" / "b3"
+DEFAULT_B3 = paths.results_dir() / "b3"
 DEFAULT_OUT = RESULTS_B1 / "audit.json"
 
 

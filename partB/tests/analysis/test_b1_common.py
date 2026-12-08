@@ -35,6 +35,26 @@ def test_train_unit_ids_follow_rows(tmp_path: Path) -> None:
     assert ids == tuple(str(unit) for unit in data.unit_ids["train"])
 
 
+def test_verified_unit_ids_of_other_split_follow_rows(tmp_path: Path) -> None:
+    data = write_processed(tmp_path / "processed")
+    ids = b1_common.verified_unit_ids(data.directory, "heldout")
+    assert ids == tuple(str(unit) for unit in data.unit_ids["heldout"])
+
+
+def test_verified_unit_ids_detect_changed_units_csv(tmp_path: Path) -> None:
+    data = write_processed(tmp_path / "processed")
+    units = data.directory / "units.csv"
+    units.write_text(units.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="sha256"):
+        b1_common.train_unit_ids(data.directory)
+
+
+def test_crop_rows_spread_evenly_and_cap_at_units() -> None:
+    assert b1_common.crop_rows(10, 4) == (0, 3, 6, 9)
+    assert b1_common.crop_rows(3, 8) == (0, 1, 2)
+    assert b1_common.crop_rows(5, 0) == ()
+
+
 def test_top_order_breaks_ties_by_lower_row() -> None:
     row = np.array([0.5, 0.9, 0.5, 0.9, 0.1], dtype=np.float32)
     assert b1_common.top_order(row, 4).tolist() == [1, 3, 0, 2]

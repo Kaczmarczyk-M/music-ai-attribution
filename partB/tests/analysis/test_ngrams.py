@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pytest
@@ -61,16 +60,6 @@ def test_identical_sequence_scores_one_and_disjoint_zero() -> None:
 def test_query_without_ngrams_scores_zero() -> None:
     index = ngrams.build_index([(1, 2, 3), ()], (3,))
     assert ngrams.similarity(index, (1,)).tolist() == [0.0, 0.0]
-
-
-def test_top_k_breaks_ties_by_lower_row() -> None:
-    scores = np.array([0.5, 0.9, 0.5, 0.9, 0.1], dtype=np.float32)
-    assert ngrams.top_k(scores, 4).tolist() == [1, 3, 0, 2]
-
-
-def test_top_k_needs_enough_rows() -> None:
-    with pytest.raises(ValueError, match="k"):
-        ngrams.top_k(np.zeros(3, dtype=np.float32), 4)
 
 
 def _write_pieces(data: SymbolicData, out: Path, n_select: int) -> tuple[Path, tuple[int, ...]]:
@@ -139,6 +128,9 @@ def test_main_requires_pieces_json(symbolic_data: SymbolicData, tmp_path: Path) 
     assert ngrams.main(_argv(tmp_path / "missing.json", tmp_path / "o")) == 1
 
 
-def test_resolve_source_uses_data_dir(symbolic_data: SymbolicData) -> None:
-    resolved: Any = ngrams.resolve_source("data/interim/generated.npy")
-    assert resolved == symbolic_data.data_dir / "interim" / "generated.npy"
+def test_main_reads_pieces_from_generated_option(symbolic_data: SymbolicData, tmp_path: Path) -> None:
+    pieces, _ = _write_pieces(symbolic_data, tmp_path, 2)
+    moved = tmp_path / "elsewhere.npy"
+    (symbolic_data.data_dir / "interim" / "generated.npy").rename(moved)
+    assert ngrams.main(_argv(pieces, tmp_path / "o")) == 1
+    assert ngrams.main([*_argv(pieces, tmp_path / "o"), "--generated", str(moved)]) == 0

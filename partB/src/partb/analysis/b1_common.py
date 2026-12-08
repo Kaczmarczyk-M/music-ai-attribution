@@ -1,9 +1,10 @@
 """Wspólne części metod B1: dane sprawdzone z manifestem, top-k, kontrola sensu i huby.
 
-Każda metoda czyta pliki processed przez verified_files albo train_unit_ids. Oba porównują sha256
+Każda metoda czyta pliki processed przez verified_files albo verified_unit_ids. Oba porównują sha256
 pliku z manifest.json danych, więc wynik nie powstanie po cichu na innych danych.
 Ranking top-k idzie po wartościach malejąco, remis wygrywa niższy wiersz train.npy.
-Kontrola sensu liczy, na którym miejscu rankingu jest utwór, z którego pochodzi zapytanie.
+Kontrola sensu bierze początki utworów train z wierszy crop_rows i liczy, na którym miejscu rankingu
+jest utwór, z którego pochodzi zapytanie.
 Huby to utwory train obecne w wielu listach top-k jednej metody.
 """
 
@@ -34,13 +35,27 @@ def verified_files(processed: Path, names: Sequence[str]) -> dict[str, str]:
     return hashes
 
 
-def train_unit_ids(processed: Path) -> tuple[str, ...]:
-    """unit_id kolejnych wierszy train.npy jako tekst. units.csv i train.npy sprawdzone z manifestem."""
+def verified_unit_ids(processed: Path, split: str) -> tuple[str, ...]:
+    """unit_id kolejnych wierszy <split>.npy jako tekst. units.csv i <split>.npy sprawdzone z manifestem."""
     root = Path(processed)
-    verified_files(root, ("units.csv", "train.npy"))
-    n_rows = int(np.load(root / "train.npy", mmap_mode="r", allow_pickle=False).shape[0])
-    ids = split_unit_ids(read_units(root / "units.csv"), "train", n_rows, root / "units.csv")
+    tokens = f"{split}.npy"
+    verified_files(root, ("units.csv", tokens))
+    n_rows = int(np.load(root / tokens, mmap_mode="r", allow_pickle=False).shape[0])
+    ids = split_unit_ids(read_units(root / "units.csv"), split, n_rows, root / "units.csv")
     return tuple(str(unit) for unit in ids)
+
+
+def train_unit_ids(processed: Path) -> tuple[str, ...]:
+    """unit_id kolejnych wierszy train.npy jako tekst."""
+    return verified_unit_ids(processed, "train")
+
+
+def crop_rows(n_units: int, count: int) -> tuple[int, ...]:
+    """Wiersze train do kontroli sensu: count wierszy równo rozłożonych od 0 do n_units-1."""
+    count = min(count, n_units)
+    if count <= 0:
+        return ()
+    return tuple(int(row) for row in np.linspace(0, n_units - 1, count).astype(np.int64))
 
 
 def top_order(row: np.ndarray, k: int) -> np.ndarray:

@@ -36,6 +36,7 @@ import numpy as np
 
 from partb import paths
 from partb.analysis.b1_common import (
+    crop_rows,
     hub_summary,
     self_rank_summary,
     top_record,
@@ -51,7 +52,7 @@ from partb.analysis.clamp3_io import (
     write_midis,
 )
 from partb.analysis.intervals import load_tokenizer
-from partb.analysis.pieces import load_verified_selection
+from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, load_verified_selection
 from partb.fileio import file_sha256, save_npy_atomic, write_json_atomic
 
 logger = logging.getLogger(__name__)
@@ -60,8 +61,7 @@ METHOD = "clamp3"
 DEFAULT_TOP_K = 20
 DEFAULT_TPQ = 480
 DEFAULT_SANITY_CROPS = 30
-DEFAULT_PIECES = paths.PARTB_ROOT / "results" / "b1" / "pieces.json"
-DEFAULT_OUT = paths.PARTB_ROOT / "results" / "b1" / METHOD
+DEFAULT_OUT = RESULTS_B1 / METHOD
 DATA_FILES = ("train.npy", "units.csv", "tokenizer.json")
 
 
@@ -142,15 +142,12 @@ def _load_inputs(options: Options) -> dict[str, Any]:
     data_sha256 = verified_files(processed, DATA_FILES)
     train = np.load(processed / "train.npy", allow_pickle=False)
     generated = np.load(options.generated, allow_pickle=False)
-    unit_ids = train_unit_ids(processed)
-    count = min(options.sanity_crops, train.shape[0])
-    crop_rows = [int(r) for r in np.linspace(0, train.shape[0] - 1, count).astype(np.int64)] if count else []
     return {
         "train": train,
         "generated": generated,
-        "unit_ids": unit_ids,
+        "unit_ids": train_unit_ids(processed),
         "selection": load_verified_selection(options.pieces, options.generated),
-        "crop_rows": crop_rows,
+        "crop_rows": list(crop_rows(train.shape[0], options.sanity_crops)),
         "data_sha256": data_sha256,
     }
 

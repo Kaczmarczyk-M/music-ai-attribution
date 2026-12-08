@@ -31,6 +31,11 @@ def processed_dir() -> Path:
     return data_dir() / "processed"
 
 
+def results_dir() -> Path:
+    """Wyniki analiz w repozytorium: b1, b2, b3 i gate."""
+    return PARTB_ROOT / "results"
+
+
 def runs_dir() -> Path:
     """Przebiegi treningowe: jeden podkatalog na przebieg."""
     return Path(os.environ.get("PARTB_RUNS_DIR", PARTB_ROOT / "runs")).resolve()

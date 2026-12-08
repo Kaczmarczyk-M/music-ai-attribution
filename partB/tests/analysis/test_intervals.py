@@ -100,24 +100,6 @@ def test_load_tokenizer_missing_file(tmp_path: Path) -> None:
         intervals.load_tokenizer(tmp_path / "tokenizer.json")
 
 
-def test_split_unit_ids_follow_row_order(symbolic_data: SymbolicData) -> None:
-    processed = symbolic_data.data_dir / "processed"
-    assert intervals.split_unit_ids(processed, "train") == symbolic_data.train_unit_ids
-    assert intervals.split_unit_ids(processed, "heldout") == tuple(str(9000 + r) for r in range(5))
-
-
-def test_split_unit_ids_rejects_unknown_split(symbolic_data: SymbolicData) -> None:
-    with pytest.raises(ValueError, match="nope"):
-        intervals.split_unit_ids(symbolic_data.data_dir / "processed", "nope")
-
-
-def test_split_unit_ids_rejects_gaps_in_rows(tmp_path: Path) -> None:
-    path = tmp_path / "units.csv"
-    path.write_text("unit_id,split,row\n1,train,0\n2,train,2\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="row"):
-        intervals.split_unit_ids(tmp_path, "train")
-
-
 def test_load_split_intervals_matches_row_count(symbolic_data: SymbolicData, tokenizer: Any) -> None:
     processed = symbolic_data.data_dir / "processed"
     result = intervals.load_split_intervals(processed, "heldout", tokenizer, n_tokens=96)

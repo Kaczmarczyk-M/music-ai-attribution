@@ -133,11 +133,6 @@ def test_sample_pieces_keeps_model_mode() -> None:
     ("changes", "message"),
     [
         ({"length": BLOCK + 1}, "block_size"),
-        ({"length": 0}, "length"),
-        ({"count": 0}, "count"),
-        ({"temperature": 0.0}, "temperature"),
-        ({"temperature": float("nan")}, "temperature"),
-        ({"batch_size": 0}, "batch_size"),
         ({"seed": -1}, "seed"),
     ],
 )
@@ -275,9 +270,7 @@ def test_generate_uses_experiment_section_numbers(processed: SyntheticProcessed,
     run_dir, _ = _train(tmp_path)
     cfg = tiny_config()
     out = tmp_path / "g.npy"
-    record = generate.generate_for_run(
-        run_dir, cfg, out, options=generate.GenerateOptions(seed=1, batch_size=50, device=CPU)
-    )
+    record = generate.generate_for_run(run_dir, cfg, out, seed=1, batch_size=50, device=CPU)
     assert (record["count"], record["length"], record["temperature"]) == (
         cfg.experiment.n_generated,
         cfg.experiment.gen_length,

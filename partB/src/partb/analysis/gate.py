@@ -44,7 +44,7 @@ from partb.train import resolve_device
 logger = logging.getLogger(__name__)
 
 GATE_RANDOM_RUNS = tuple(f"R{number}" for number in range(1, 7))
-DEFAULT_OUT = paths.PARTB_ROOT / "results" / "gate" / "effect.json"
+DEFAULT_OUT = paths.results_dir() / "gate" / "effect.json"
 THRESHOLD_SD = 2.0
 REPEAT_TOLERANCE = 1e-4
 

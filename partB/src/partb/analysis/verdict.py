@@ -33,8 +33,7 @@ import numpy as np
 
 from partb import paths
 from partb.analysis import stats
-from partb.analysis.pieces import DEFAULT_OUT as DEFAULT_PIECES
-from partb.analysis.pieces import bootstrap_rng, load_verified_selection
+from partb.analysis.pieces import DEFAULT_PIECES, bootstrap_rng, load_verified_selection
 from partb.analysis.queues import RUNS_CONFIG_DIR, TOP20_METHODS, TOP20_QUEUE
 from partb.analysis.verdict_data import RetrainSet, load_retrain_set
 from partb.config import load_config
@@ -43,8 +42,8 @@ from partb.harness import load_queue
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_OUT = paths.PARTB_ROOT / "results" / "b2" / "verdict.json"
-DEFAULT_COPIES = paths.PARTB_ROOT / "results" / "b3" / "copies.csv"
+DEFAULT_OUT = paths.results_dir() / "b2" / "verdict.json"
+DEFAULT_COPIES = paths.results_dir() / "b3" / "copies.csv"
 MIN_PIECES = 20
 REFUTE_SHARE = 0.9
 THRESHOLD_MATCH = 0.005

@@ -12,7 +12,6 @@ Tokeny, z których MidiTok nie złoży nuty, np. Pitch bez Velocity i Duration n
 
 from __future__ import annotations
 
-import csv
 import logging
 from collections.abc import Sequence
 from pathlib import Path
@@ -21,6 +20,7 @@ from typing import Any
 import numpy as np
 
 from partb.data.tokenize import SPECIAL_NAMES, load_miditok
+from partb.dataset import read_units, split_unit_ids
 
 logger = logging.getLogger(__name__)
 
@@ -105,32 +105,18 @@ def interval_sequences(tokenizer: Any, rows: np.ndarray) -> tuple[np.ndarray, ..
     return result
 
 
-def split_unit_ids(processed_dir: Path, split: str) -> tuple[str, ...]:
-    """unit_id utworów części split z units.csv w kolejności wierszy pliku <split>.npy."""
-    path = Path(processed_dir) / "units.csv"
-    with path.open(newline="", encoding="utf-8") as handle:
-        pairs = sorted(
-            (int(rec["row"]), rec["unit_id"]) for rec in csv.DictReader(handle) if rec["split"] == split
-        )
-    if not pairs:
-        raise ValueError(f"{path}: brak utworów części {split!r}")
-    rows = [row for row, _ in pairs]
-    if rows != list(range(len(rows))):
-        raise ValueError(f"{path}: kolumna row części {split!r} nie jest ciągiem 0..{len(rows) - 1}")
-    return tuple(unit_id for _, unit_id in pairs)
-
-
 def load_split_intervals(
     processed_dir: Path, split: str, tokenizer: Any, n_tokens: int | None = None
 ) -> tuple[np.ndarray, ...]:
     """Ciągi interwałów utworów części split z pierwszych n_tokens tokenów każdego utworu.
 
-    None oznacza cały utwór. Liczba wierszy pliku .npy musi się zgadzać z units.csv.
+    None oznacza cały utwór. Wiersze pliku .npy muszą się zgadzać z units.csv.
     """
+    units_path = Path(processed_dir) / "units.csv"
     tokens = np.load(Path(processed_dir) / f"{split}.npy", mmap_mode="r")
-    expected_rows = len(split_unit_ids(processed_dir, split))
-    if tokens.ndim != 2 or tokens.shape[0] != expected_rows:
-        raise ValueError(f"{split}.npy: kształt {tokens.shape}, units.csv ma {expected_rows} wierszy")
+    if tokens.ndim != 2:
+        raise ValueError(f"{split}.npy: oczekiwano tablicy [N, L], jest kształt {tokens.shape}")
+    split_unit_ids(read_units(units_path), split, tokens.shape[0], units_path)
     width = tokens.shape[1] if n_tokens is None else n_tokens
     if not 0 < width <= tokens.shape[1]:
         raise ValueError(f"{split}.npy ma {tokens.shape[1]} tokenów na utwór, żądano {width}")

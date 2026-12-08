@@ -17,7 +17,8 @@ od transpozycji. Ranking jest po wartościach float32 zapisanych w scores.npy. R
 wiersz train.npy.
 
 train.npy, units.csv i tokenizer.json muszą mieć sha256 z manifest.json danych. meta.json zapisuje
-te hashe. Wybór utworów musi być w pieces.json, sprawdzony przez load_verified_selection.
+te hashe. Wybór utworów musi być w pieces.json, sprawdzony przez load_verified_selection wobec
+--generated, domyślnie data/interim/generated.npy.
 """
 
 from __future__ import annotations
@@ -36,10 +37,9 @@ from typing import Any
 import numpy as np
 
 from partb import paths
-from partb.analysis.b1_common import hub_summary, top_record, verified_files
+from partb.analysis.b1_common import hub_summary, top_record, train_unit_ids, verified_files
 from partb.analysis.intervals import as_int_lists, interval_sequences, load_split_intervals, load_tokenizer
-from partb.analysis.intervals import split_unit_ids as read_unit_ids
-from partb.analysis.pieces import PiecesSelection, load_selection, verify_selection
+from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, PiecesSelection, load_verified_selection
 from partb.fileio import save_npy_atomic, write_json_atomic
 
 logger = logging.getLogger(__name__)
@@ -135,71 +135,38 @@ def similarity(index: NgramIndex, query: Sequence[int]) -> np.ndarray:
     return scores
 
 
-def top_k(scores: np.ndarray, k: int) -> np.ndarray:
-    """Wiersze k najwyższych wyników. Remis wygrywa niższy wiersz."""
-    values = np.asarray(scores)
-    if not 0 < k <= values.size:
-        raise ValueError(f"k={k} musi być w przedziale 1..{values.size}")
-    return np.lexsort((np.arange(values.size), -values))[:k]
-
-
-def resolve_source(source: str) -> Path:
-    """Ścieżka source z pieces.json. Prefiks data/ wskazuje katalog danych z `paths.data_dir()`."""
-    relative = Path(source)
-    if relative.is_absolute():
-        return relative
-    if relative.parts and relative.parts[0] == "data":
-        return paths.data_dir().joinpath(*relative.parts[1:])
-    return paths.PARTB_ROOT / relative
-
-
-def selected_pieces(selection: PiecesSelection, source: Path) -> np.ndarray:
-    """Wiersze utworów z indices w kolejności oceny. Wybór sprawdzony przez verify_selection."""
-    verify_selection(selection, source)
-    pieces = np.load(source)
+def _selected_pieces(pieces_json: Path, generated: Path) -> tuple[PiecesSelection, np.ndarray]:
+    """Wybór z pieces.json sprawdzony wobec generated i jego wiersze w kolejności oceny."""
+    selection = load_verified_selection(pieces_json, generated)
+    pieces = np.load(generated)
     if pieces.ndim != 2:
-        raise ValueError(f"{source}: oczekiwano tablicy [N, L], jest kształt {pieces.shape}")
-    bad = [index for index in selection.indices if index >= pieces.shape[0]]
-    if bad:
-        raise ValueError(f"indeksy {bad} poza zakresem 0..{pieces.shape[0] - 1} pliku {source}")
-    return pieces[list(selection.indices)]
+        raise ValueError(f"{generated}: oczekiwano tablicy [N, L], jest kształt {pieces.shape}")
+    return selection, pieces[list(selection.indices)]
 
 
-@dataclass(frozen=True)
-class NgramSettings:
-    """Ustawienia przebiegu metody ngram z wiersza poleceń."""
-
-    pieces_json: Path
-    out_dir: Path
-    ns: tuple[int, ...]
-    k: int
-
-
-def run_ngram(settings: NgramSettings) -> dict[str, Any]:
-    """Liczy scores.npy, top20.json i meta.json metody ngram w settings.out_dir."""
+def run_ngram(
+    pieces_json: Path, generated: Path, out_dir: Path, *, ns: tuple[int, ...], k: int
+) -> dict[str, Any]:
+    """Liczy scores.npy, top20.json i meta.json metody ngram w out_dir."""
     started = time.perf_counter()
     processed = paths.processed_dir()
     data_sha256 = verified_files(processed, DATA_FILES)
-    if not Path(settings.pieces_json).is_file():
-        raise FileNotFoundError(f"brak {settings.pieces_json}. Wybór utworów zapisuje make pieces przed B1")
-    selection = load_selection(settings.pieces_json)
-    source = resolve_source(selection.source)
-    pieces = selected_pieces(selection, source)
+    selection, pieces = _selected_pieces(pieces_json, generated)
     tokenizer = load_tokenizer(processed / "tokenizer.json")
-    unit_ids = read_unit_ids(processed, "train")
-    index = build_index(as_int_lists(load_split_intervals(processed, "train", tokenizer)), settings.ns)
+    train_ids = train_unit_ids(processed)
+    index = build_index(as_int_lists(load_split_intervals(processed, "train", tokenizer)), ns)
     logger.info("indeks: %d n-gramów w %d utworach train", len(index.vocab), index.n_units)
     queries = as_int_lists(interval_sequences(tokenizer, pieces))
     scores = np.stack([similarity(index, query) for query in queries]).astype(np.float32)
-    top = top_record(METHOD, scores, selection.indices, unit_ids, selection.file_sha256, k=settings.k)
+    top = top_record(METHOD, scores, selection.indices, train_ids, selection.file_sha256, k=k)
     meta = {
         "method": METHOD,
-        "ns": list(settings.ns),
+        "ns": list(ns),
         "idf": "ln((1 + N) / (1 + df)) + 1, N utworów train",
         "data_sha256": data_sha256,
         "tf": "liczba wystąpień",
         "similarity": "cosinus",
-        "top_k": settings.k,
+        "top_k": k,
         "source": selection.source,
         "source_sha256": selection.source_sha256,
         "pieces_sha256": selection.file_sha256,
@@ -208,18 +175,18 @@ def run_ngram(settings: NgramSettings) -> dict[str, Any]:
         "hubs": hub_summary(top),
         "run_seconds": round(time.perf_counter() - started, 2),
     }
-    save_npy_atomic(settings.out_dir / "scores.npy", scores)
-    write_json_atomic(settings.out_dir / "top20.json", top)
-    write_json_atomic(settings.out_dir / "meta.json", meta)
+    save_npy_atomic(out_dir / "scores.npy", scores)
+    write_json_atomic(out_dir / "top20.json", top)
+    write_json_atomic(out_dir / "meta.json", meta)
     return meta
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Parser argumentów komendy ngram."""
     parser = argparse.ArgumentParser(description="B1 ngram: TF-IDF n-gramów interwałów wobec utworów train")
-    results = paths.PARTB_ROOT / "results" / "b1"
-    parser.add_argument("--pieces-json", type=Path, default=results / "pieces.json")
-    parser.add_argument("--out-dir", type=Path, default=results / METHOD)
+    parser.add_argument("--pieces-json", type=Path, default=DEFAULT_PIECES)
+    parser.add_argument("--generated", type=Path, default=None, help="domyślnie data/interim/generated.npy")
+    parser.add_argument("--out-dir", type=Path, default=RESULTS_B1 / METHOD)
     parser.add_argument("--ns", type=int, nargs="+", default=list(DEFAULT_NS))
     parser.add_argument("--top-k", type=int, default=DEFAULT_TOP_K)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -231,9 +198,9 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(sys.argv[1:] if argv is None else list(argv))
     if not logging.getLogger().handlers:
         logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format=LOG_FORMAT)
-    settings = NgramSettings(args.pieces_json, args.out_dir, tuple(args.ns), args.top_k)
+    generated = args.generated or paths.interim_dir() / "generated.npy"
     try:
-        meta = run_ngram(settings)
+        meta = run_ngram(args.pieces_json, generated, args.out_dir, ns=tuple(args.ns), k=args.top_k)
     except (ValueError, OSError) as err:
         logger.debug("pełny ślad błędu", exc_info=True)
         print(f"Błąd: {err}", file=sys.stderr)
@@ -241,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"ngram: {meta['train_units']} utworów train, {meta['vocab_size']} n-gramów, {meta['run_seconds']} s"
     )
-    print(f"zapisano {settings.out_dir}")
+    print(f"zapisano {args.out_dir}")
     return 0
 
 

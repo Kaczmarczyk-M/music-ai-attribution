@@ -27,9 +27,9 @@ import numpy as np
 import torch
 
 from partb import determinism, paths
-from partb.analysis.b1_common import hub_summary, self_rank_summary, top_record, train_unit_ids
+from partb.analysis.b1_common import crop_rows, hub_summary, self_rank_summary, top_record, train_unit_ids
 from partb.analysis.grad_core import SDPA_BACKEND, piece_gradients, score_units
-from partb.analysis.pieces import PiecesSelection, load_verified_selection
+from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, PiecesSelection, load_verified_selection
 from partb.config import load_config
 from partb.dataset import load_processed, load_vocab
 from partb.evaluate import load_pieces
@@ -44,7 +44,6 @@ logger = logging.getLogger(__name__)
 METHODS = ("gradcos", "graddot")
 DEFAULT_TOP_K = 20
 DEFAULT_SANITY_CROPS = 30
-DEFAULT_OUT_DIR = paths.PARTB_ROOT / "results" / "b1"
 
 
 @dataclass(frozen=True)
@@ -60,14 +59,6 @@ class RunOptions:
     n_pieces: int | None
     top_k: int
     sanity_crops: int = DEFAULT_SANITY_CROPS
-
-
-def crop_rows(n_units: int, count: int) -> tuple[int, ...]:
-    """Wiersze train do kontroli sensu, równo rozłożone od 0 do n_units-1, jak w metodzie clamp3."""
-    count = min(count, n_units)
-    if count <= 0:
-        return ()
-    return tuple(int(row) for row in np.linspace(0, n_units - 1, count).astype(np.int64))
 
 
 def load_selection(pieces_json: Path, generated: Path, *, n_pieces: int) -> PiecesSelection:
@@ -234,8 +225,8 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="partb gradcos", description="GradCos i GradDot na gradientach")
     parser.add_argument("--run", default="base", help="przebieg z runs/ albo ścieżka katalogu")
     parser.add_argument("--generated", type=Path, default=None, help="domyślnie data/interim/generated.npy")
-    parser.add_argument("--pieces-json", type=Path, default=DEFAULT_OUT_DIR / "pieces.json")
-    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
+    parser.add_argument("--pieces-json", type=Path, default=DEFAULT_PIECES)
+    parser.add_argument("--out-dir", type=Path, default=RESULTS_B1)
     parser.add_argument("--config", type=Path, default=None, help="domyślnie configs/experiment.toml")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--n-pieces", type=int, default=None, help="domyślnie experiment.n_eval_pieces")

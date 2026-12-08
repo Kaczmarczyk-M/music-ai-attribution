@@ -32,7 +32,7 @@ from partb import paths
 from partb.code_hash import code_sha256
 from partb.config import MAX_SEED, Config, load_config
 from partb.dataset import load_processed
-from partb.fileio import read_json_object, sha256_json, write_json_atomic
+from partb.fileio import is_json_int, read_json_object, sha256_json, write_json_atomic
 from partb.logp_store import ensure_run_logp
 from partb.manifest import (
     LogpOutput,
@@ -67,10 +67,6 @@ class QueueLockedError(RuntimeError):
     """Inna kolejka działa już na tym samym katalogu przebiegów."""
 
 
-def _is_int(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
 @dataclass(frozen=True)
 class RunSpec:
     """Jeden przebieg: ziarno i posortowane unit_id usuniętych utworów. Tagi tylko go opisują."""
@@ -83,11 +79,11 @@ class RunSpec:
     def __post_init__(self) -> None:
         if not isinstance(self.run_id, str) or RUN_ID_PATTERN.fullmatch(self.run_id) is None:
             raise ValueError(f"run_id {self.run_id!r}: dozwolone litery, cyfry, kropka, minus i podkreślnik")
-        if not _is_int(self.seed) or not 0 <= self.seed <= MAX_SEED:
+        if not is_json_int(self.seed) or not 0 <= self.seed <= MAX_SEED:
             raise ValueError(
                 f"{self.run_id}: seed musi być liczbą całkowitą 0..{MAX_SEED}, jest {self.seed!r}"
             )
-        if not isinstance(self.removed, tuple) or not all(_is_int(unit) for unit in self.removed):
+        if not isinstance(self.removed, tuple) or not all(is_json_int(unit) for unit in self.removed):
             raise ValueError(f"{self.run_id}: removed musi być krotką liczb całkowitych")
         if list(self.removed) != sorted(set(self.removed)):
             raise ValueError(f"{self.run_id}: removed muszą być posortowane i bez powtórzeń")
@@ -117,7 +113,7 @@ class RunSpec:
         if unknown or missing:
             raise ValueError(f"specyfikacja: nieznane pola {unknown}, brakujące pola {missing}")
         removed, tags = raw.get("removed", []), raw.get("tags", [])
-        if not isinstance(removed, list | tuple) or not all(_is_int(unit) for unit in removed):
+        if not isinstance(removed, list | tuple) or not all(is_json_int(unit) for unit in removed):
             raise ValueError(f"removed musi być listą liczb całkowitych, jest {removed!r}")
         if len(set(removed)) != len(removed):
             raise ValueError("removed zawiera powtórzone unit_id")

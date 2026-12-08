@@ -35,35 +35,22 @@ from typing import Any
 import numpy as np
 
 from partb import paths
-from partb.analysis.pieces import DEFAULT_OUT as DEFAULT_PIECES
-from partb.analysis.pieces import PiecesSelection, load_verified_selection
+from partb.analysis.b1_common import train_unit_ids
+from partb.analysis.pieces import DEFAULT_PIECES, RESULTS_B1, PiecesSelection, load_verified_selection
 from partb.config import load_config
-from partb.dataset import manifest_file_sha256, read_units, split_unit_ids
-from partb.fileio import file_sha256, read_json_object, write_text_atomic
+from partb.fileio import read_json_object, write_text_atomic
 from partb.harness import RunSpec, load_queue
 
 logger = logging.getLogger(__name__)
 
 RANDOM_DRAW_SEED = 20261205
 RUNS_CONFIG_DIR = paths.CONFIGS_DIR / "runs"
-RESULTS_B1 = paths.PARTB_ROOT / "results" / "b1"
 METHOD_PATTERN = re.compile(r"[a-z0-9][a-z0-9_]{0,40}")
 SEED_ALT_RUN_ID = "s1"
 REPEAT_RUN_ID = "base-repeat"
 GATE_RANDOM_RUNS = 6
 TOP20_METHODS = ("gradcos", "clamp3", "ngram")
 TOP20_QUEUE = "top20.json"
-
-
-def train_unit_ids(processed_dir: Path) -> tuple[int, ...]:
-    """unit_id kolejnych wierszy train.npy. units.csv musi mieć sha256 z manifestu danych."""
-    root = Path(processed_dir)
-    units_path = root / "units.csv"
-    expected = manifest_file_sha256(read_json_object(root / "manifest.json"), "units.csv")
-    if file_sha256(units_path) != expected:
-        raise ValueError(f"{units_path}: sha256 różni się od manifestu danych")
-    n_rows = int(np.load(root / "train.npy", mmap_mode="r", allow_pickle=False).shape[0])
-    return split_unit_ids(read_units(units_path), "train", n_rows, units_path)
 
 
 def random_specs(
@@ -181,7 +168,7 @@ def _cmd_baseline(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
     n_runs = args.n_runs or cfg.experiment.n_random
     k = args.k or cfg.experiment.units_removed
-    units = train_unit_ids(paths.processed_dir())
+    units = tuple(int(unit) for unit in train_unit_ids(paths.processed_dir()))
     random = random_specs(units, n_runs=n_runs, k=k, draw_seed=args.draw_seed, train_seed=cfg.train.seed)
     alt = seed_alt_spec(cfg.experiment.seed_alt)
     gate = gate_specs(random, alt, train_seed=cfg.train.seed, n_random=min(GATE_RANDOM_RUNS, n_runs))
@@ -208,7 +195,7 @@ def _cmd_top20(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
     k = args.k or cfg.experiment.units_removed
     selection = load_verified_selection(args.pieces, args.generated)
-    units = train_unit_ids(paths.processed_dir())
+    units = tuple(int(unit) for unit in train_unit_ids(paths.processed_dir()))
     per_method = [
         _method_specs(method, args.results_dir, selection, units, k=k, seed=cfg.train.seed)
         for method in args.methods

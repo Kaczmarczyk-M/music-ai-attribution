@@ -13,17 +13,6 @@ from partb.harness import RunSpec, load_queue
 from tests.helpers import SyntheticProcessed, write_tiny_config
 
 
-def test_train_unit_ids_follow_rows(processed: SyntheticProcessed) -> None:
-    assert queues.train_unit_ids(processed.directory) == processed.unit_ids["train"]
-
-
-def test_train_unit_ids_detects_changed_units_csv(processed: SyntheticProcessed) -> None:
-    units = processed.directory / "units.csv"
-    units.write_text(units.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="sha256"):
-        queues.train_unit_ids(processed.directory)
-
-
 def test_random_specs_sample_without_replacement() -> None:
     units = tuple(range(100, 150))
     specs = queues.random_specs(units, n_runs=5, k=7, draw_seed=3, train_seed=0)

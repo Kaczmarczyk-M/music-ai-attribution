@@ -237,22 +237,22 @@ def _cmd_check(args: argparse.Namespace) -> int:
     return 0 if report.identical else 1
 
 
-@dataclass(frozen=True)
-class LogpSettings:
-    batch_size: int
-    device: str
-
-
 def _logp_output(
-    run_dir: Path, run_device: str | None, pieces: Path, used: LogpSettings, queue_batch_size: int
+    run_dir: Path,
+    pieces: Path,
+    *,
+    batch_size: int,
+    device: str,
+    queue_batch_size: int,
+    run_device: str | None,
 ) -> Path:
     """Domyślny plik wyniku. Należy do kolejki, więc inny batch albo urządzenie niż w kolejce to błąd."""
     from partb.fileio import file_sha256
     from partb.logp_store import default_logp_path
 
-    if used.batch_size != queue_batch_size or used.device != run_device:
+    if batch_size != queue_batch_size or device != run_device:
         raise ValueError(
-            f"batch {used.batch_size} i urządzenie {used.device} różnią się od ustawień kolejki: batch "
+            f"batch {batch_size} i urządzenie {device} różnią się od ustawień kolejki: batch "
             f"{queue_batch_size}, urządzenie przebiegu {run_device}. Domyślny plik log p należy "
             "do kolejki. Podaj --out z inną ścieżką."
         )
@@ -273,8 +273,15 @@ def _cmd_logp(args: argparse.Namespace) -> int:
     run_dir = run_dir_from_arg(args.run)
     run_device = verified_manifest(run_dir).get("device")
     device = resolve_device(args.device)
-    used = LogpSettings(args.batch_size or cfg.eval.logp_batch_size, str(device))
-    out = args.out or _logp_output(run_dir, run_device, args.pieces, used, cfg.eval.logp_batch_size)
+    batch_size = args.batch_size or cfg.eval.logp_batch_size
+    out = args.out or _logp_output(
+        run_dir,
+        args.pieces,
+        batch_size=batch_size,
+        device=str(device),
+        queue_batch_size=cfg.eval.logp_batch_size,
+        run_device=run_device,
+    )
     vocab = load_vocab(paths.processed_dir() / "vocab.json")
     record = compute_logp(
         run_dir,
@@ -283,7 +290,7 @@ def _cmd_logp(args: argparse.Namespace) -> int:
         out,
         bos_id=vocab.bos_id,
         pad_id=vocab.pad_id,
-        batch_size=used.batch_size,
+        batch_size=batch_size,
         device=device,
     )
     values = np.load(record.path, allow_pickle=False)
@@ -293,14 +300,19 @@ def _cmd_logp(args: argparse.Namespace) -> int:
 
 def _cmd_generate(args: argparse.Namespace) -> int:
     from partb.config import load_config
-    from partb.generate import GenerateOptions, default_out_path, generate_for_run
+    from partb.generate import default_out_path, generate_for_run
     from partb.train import resolve_device
 
     out = args.out or default_out_path()
-    options = GenerateOptions(
-        seed=args.seed, batch_size=args.batch_size, device=resolve_device(args.device), force=args.force
+    record = generate_for_run(
+        args.run,
+        load_config(args.config),
+        out,
+        seed=args.seed,
+        batch_size=args.batch_size,
+        device=resolve_device(args.device),
+        force=args.force,
     )
-    record = generate_for_run(args.run, load_config(args.config), out, options=options)
     print(
         f"wygenerowano {record['count']} utworów po {record['length']} tokenów, "
         f"ziarno {record['seed']}, zapis: {out} i opis .json obok"

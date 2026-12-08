@@ -130,6 +130,11 @@ def read_json_object(path: Path) -> dict[str, Any]:
     return data
 
 
+def is_json_int(value: Any) -> bool:
+    """Liczba całkowita z JSON. bool jest w Pythonie podklasą int, więc tu odpada."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def npy_record_path(npy: Path) -> Path:
     """Ścieżka opisu .json obok pliku .npy."""
     return Path(npy).with_suffix(".json")
