@@ -150,14 +150,11 @@ def test_queue_command(
     queue.write_text(json.dumps([{"run_id": "q1", "seed": 0}]), encoding="utf-8")
     seen: list[str] = []
 
-    def fake_runner_factory(**kwargs: object) -> harness.Runner:
-        def run(spec: harness.RunSpec, spec_file: Path) -> int:
-            seen.append(spec.run_id)
-            return 5
+    def fake_train(spec_file: Path, **kwargs: object) -> int:
+        seen.append(harness.load_spec_file(spec_file).run_id)
+        return 5
 
-        return run
-
-    monkeypatch.setattr(harness, "subprocess_runner", fake_runner_factory)
+    monkeypatch.setattr(harness, "train_in_subprocess", fake_train)
     assert main(["queue", str(queue), "--config", str(config)]) == 1
     assert seen == ["q1"]
     assert "q1" in capsys.readouterr().out

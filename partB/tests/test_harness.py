@@ -57,7 +57,10 @@ def _complete(spec: harness.RunSpec, config_path: Path, **extra: object) -> Path
 
 
 class FakeRunner:
-    """Zamiast procesu z treningiem zapisuje małe wagi i gotowy manifest albo zwraca błąd."""
+    """Zamiast procesu z treningiem zapisuje małe wagi i gotowy manifest albo zwraca błąd.
+
+    Jak prawdziwy proces dostaje tylko plik specyfikacji.
+    """
 
     def __init__(
         self, config_path: Path, fail: frozenset[str] = frozenset(), device: str = "auto", **extra: object
@@ -68,7 +71,8 @@ class FakeRunner:
         self.extra = extra
         self.calls: list[tuple[str, bool, dict]] = []
 
-    def __call__(self, spec: harness.RunSpec, spec_file: Path) -> int:
+    def __call__(self, spec_file: Path) -> int:
+        spec = harness.load_spec_file(spec_file)
         run_dir = harness.paths.runs_dir() / spec.run_id
         self.calls.append((spec.run_id, run_dir.exists(), json.loads(spec_file.read_text(encoding="utf-8"))))
         run_dir.mkdir(parents=True)
@@ -98,6 +102,9 @@ def test_run_spec_validation_and_normalisation() -> None:
         {"run_id": "a", "seed": True},
         {"run_id": "a", "seed": 0, "removed": [1, 1]},
         {"run_id": "a", "seed": 0, "removed": "1,2"},
+        {"run_id": "a", "seed": 0, "removed": [2, "a"]},
+        {"run_id": "a", "seed": 0, "removed": [1.0]},
+        {"run_id": "a", "seed": 0, "tags": "ab"},
         {"run_id": "a", "seed": 0, "tags": [1]},
         {"run_id": "a", "seed": 0, "extra": 1},
         {"seed": 0},
@@ -183,6 +190,7 @@ def test_queue_resumes_with_one_complete_and_one_partial_run(
     assert report.ok
     assert report.completed == ("partial", "fresh")
     assert report.skipped == ("done",)
+    assert report.message == "Kolejka zakończona: 2 wykonanych, 1 gotowych wcześniej."
     assert [(run_id, existed) for run_id, existed, _ in runner.calls] == [
         ("partial", False),
         ("fresh", False),
@@ -223,7 +231,7 @@ def test_runner_exit_zero_without_manifest_is_a_failure(
 ) -> None:
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     queue = _write_queue(tmp_path / "queue.json", [_spec("a")])
-    report = harness.run_queue(queue, config_path=config_path, runner=lambda spec, spec_file: 0)
+    report = harness.run_queue(queue, config_path=config_path, runner=lambda spec_file: 0)
     assert report.failed == "a"
     assert "manifest" in report.message
 

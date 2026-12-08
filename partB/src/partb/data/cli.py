@@ -12,7 +12,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from partb import paths
+from partb import LOG_FORMAT, paths
 from partb.data import registry
 from partb.data.download import download_all
 from partb.data.pipeline import STATS_NAME, default_workers, run_prepare, run_stats
@@ -21,7 +21,6 @@ from partb.data.stats import format_table
 
 logger = logging.getLogger("partb.data")
 
-LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 MEBIBYTE = 1 << 20
 
 

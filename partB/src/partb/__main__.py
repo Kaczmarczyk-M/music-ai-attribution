@@ -23,12 +23,12 @@ from collections.abc import Sequence
 from pathlib import Path
 from types import MappingProxyType
 
+from partb import LOG_FORMAT
 from partb.config import SDPA_BACKENDS
 
 DATA_COMMANDS = ("download", "prepare", "stats")
 DATA_CLI = "partb.data.cli"
 DEVICES = ("auto", "cpu", "cuda")
-LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 DEFAULT_CHECK_STEPS = 30
 VERBOSE_FLAGS = ("-v", "--verbose")
 # Te same wartości co CUBLAS_DEFAULT i TRITON_FP_FUSION_DEFAULT w partb.determinism. Stamtąd

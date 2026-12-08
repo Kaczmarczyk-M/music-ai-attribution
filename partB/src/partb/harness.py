@@ -14,7 +14,6 @@ Pełny ślad błędu przebiegu trafia do train.log, na konsolę idzie krótki ko
 from __future__ import annotations
 
 import fcntl
-import json
 import logging
 import re
 import shutil
@@ -28,11 +27,11 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from partb import paths
+from partb import LOG_FORMAT, paths
 from partb.code_hash import code_sha256
 from partb.config import MAX_SEED, Config, load_config
 from partb.dataset import load_processed
-from partb.fileio import is_json_int, read_json_object, sha256_json, write_json_atomic
+from partb.fileio import is_json_int, read_json, read_json_object, sha256_json, write_json_atomic
 from partb.logp_store import ensure_run_logp
 from partb.manifest import (
     LogpOutput,
@@ -57,10 +56,6 @@ RUN_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 SPEC_KEYS = ("run_id", "seed", "removed", "tags")
 QUEUE_DIR = ".queue"
 LOCK_NAME = ".queue.lock"
-LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
-
-Runner = Callable[["RunSpec", Path], int]
-LogpJob = Callable[[Path], object]
 
 
 class QueueLockedError(RuntimeError):
@@ -84,7 +79,7 @@ class RunSpec:
                 f"{self.run_id}: seed musi być liczbą całkowitą 0..{MAX_SEED}, jest {self.seed!r}"
             )
         if not isinstance(self.removed, tuple) or not all(is_json_int(unit) for unit in self.removed):
-            raise ValueError(f"{self.run_id}: removed musi być krotką liczb całkowitych")
+            raise ValueError(f"{self.run_id}: removed musi zawierać liczby całkowite, jest {self.removed!r}")
         if list(self.removed) != sorted(set(self.removed)):
             raise ValueError(f"{self.run_id}: removed muszą być posortowane i bez powtórzeń")
         if not isinstance(self.tags, tuple) or not all(isinstance(tag, str) for tag in self.tags):
@@ -105,7 +100,7 @@ class RunSpec:
 
     @classmethod
     def from_dict(cls, raw: Any) -> RunSpec:
-        """Specyfikacja z JSON. removed jest sortowane, powtórzenia i nieznane pola to błąd."""
+        """Specyfikacja z JSON. Sprawdza pola i sortuje removed. Wartości sprawdza __post_init__."""
         if not isinstance(raw, Mapping):
             raise ValueError(f"specyfikacja musi być obiektem JSON, jest {raw!r}")
         unknown = sorted(set(raw) - set(SPEC_KEYS))
@@ -113,33 +108,25 @@ class RunSpec:
         if unknown or missing:
             raise ValueError(f"specyfikacja: nieznane pola {unknown}, brakujące pola {missing}")
         removed, tags = raw.get("removed", []), raw.get("tags", [])
-        if not isinstance(removed, list | tuple) or not all(is_json_int(unit) for unit in removed):
-            raise ValueError(f"removed musi być listą liczb całkowitych, jest {removed!r}")
-        if len(set(removed)) != len(removed):
-            raise ValueError("removed zawiera powtórzone unit_id")
-        if not isinstance(tags, list | tuple):
-            raise ValueError(f"tags musi być listą napisów, jest {tags!r}")
-        return cls(run_id=raw["run_id"], seed=raw["seed"], removed=tuple(sorted(removed)), tags=tuple(tags))
-
-
-def _load_json(path: Path) -> Any:
-    try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))
-    except json.JSONDecodeError as err:
-        raise ValueError(f"{path}: niepoprawny JSON: {err}") from err
+        if not isinstance(removed, list | tuple) or not isinstance(tags, list | tuple):
+            raise ValueError(f"removed i tags muszą być listami, są {removed!r} i {tags!r}")
+        # Sortuję tylko same liczby. Listę z innymi wartościami odrzuci __post_init__.
+        if all(is_json_int(unit) for unit in removed):
+            removed = sorted(removed)
+        return cls(run_id=raw["run_id"], seed=raw["seed"], removed=tuple(removed), tags=tuple(tags))
 
 
 def load_spec_file(path: Path) -> RunSpec:
     """Czyta specyfikację przebiegu z pliku JSON."""
     try:
-        return RunSpec.from_dict(_load_json(path))
+        return RunSpec.from_dict(read_json(path))
     except ValueError as err:
         raise ValueError(f"{path}: {err}") from err
 
 
 def load_queue(path: Path) -> tuple[RunSpec, ...]:
     """Plik kolejki to lista specyfikacji JSON z unikalnymi run_id."""
-    raw = _load_json(path)
+    raw = read_json(path)
     if not isinstance(raw, list):
         raise ValueError(f"{path}: kolejka musi być listą specyfikacji JSON")
     specs: list[RunSpec] = []
@@ -181,9 +168,14 @@ def remove_partial(run_dir: Path) -> None:
     shutil.rmtree(target)
 
 
-def prepare_run_dir(run_dir: Path, spec: RunSpec) -> bool:
-    """True, gdy przebieg trzeba wykonać. Przerwany katalog usuwa, gotowy zostawia, obcy zgłasza."""
+def prepare_run_dir(run_dir: Path, spec: RunSpec, expected: Mapping[str, str | None]) -> bool:
+    """True, gdy przebieg trzeba wykonać. Przerwany katalog usuwa, obcy zgłasza jako RunConflictError.
+
+    Gotowy zostawia, ale tylko z pochodzeniem expected w manifeście, inaczej też RunConflictError.
+    """
     if is_complete(run_dir, spec):
+        check_provenance(run_dir, expected)
+        logger.info("przebieg %s jest gotowy, pomijam trening", spec.run_id)
         return False
     manifest_path = Path(run_dir) / "manifest.json"
     if manifest_path.is_file():
@@ -215,6 +207,14 @@ def _file_logging(path: Path) -> Iterator[None]:
         for target in targets:
             target.removeHandler(handler)
         handler.close()
+
+
+def _checked_inputs(cfg: Config, device: str, pieces: Path | None) -> dict[str, str | None]:
+    """Sprawdza dane i utwory, zanim powstanie katalog przebiegu. Zwraca bieżące pochodzenie."""
+    require_processed()
+    if pieces is not None:
+        check_pieces(pieces, cfg)
+    return current_provenance(cfg, device)
 
 
 def _record_logp(run_dir: Path, cfg: Config, pieces: Path, device: str) -> LogpOutput:
@@ -254,13 +254,9 @@ def execute_run(
     Z pieces dolicza wtedy brakujący log p. Inne pochodzenie to RunConflictError.
     Brak danych albo złe utwory przerywają pracę przed utworzeniem katalogu przebiegu.
     """
-    require_processed()
-    if pieces is not None:
-        check_pieces(pieces, cfg)
+    expected = _checked_inputs(cfg, device, pieces)
     run_dir = run_dir_for(spec)
-    if not prepare_run_dir(run_dir, spec):
-        check_provenance(run_dir, current_provenance(cfg, device))
-        logger.info("przebieg %s jest gotowy, pomijam trening", spec.run_id)
+    if not prepare_run_dir(run_dir, spec, expected):
         if pieces is not None:
             ensure_run_logp(run_dir, cfg=cfg, pieces=Path(pieces), device=device)
         return read_json_object(run_dir / "manifest.json")
@@ -278,30 +274,38 @@ def execute_run(
 
 @dataclass(frozen=True)
 class QueueReport:
+    """Wynik kolejki. failed i error opisują przebieg, na którym kolejka stanęła."""
+
     completed: tuple[str, ...]
     skipped: tuple[str, ...]
-    failed: str | None
-    message: str
+    failed: str | None = None
+    error: str | None = None
 
     @property
     def ok(self) -> bool:
         """Prawda, gdy żaden przebieg w kolejce nie zakończył się błędem."""
         return self.failed is None
 
+    @property
+    def message(self) -> str:
+        """Jedno zdanie dla człowieka: podsumowanie albo przebieg, na którym kolejka stanęła, i błąd."""
+        if self.ok:
+            done, ready = len(self.completed), len(self.skipped)
+            return f"Kolejka zakończona: {done} wykonanych, {ready} gotowych wcześniej."
+        reason = str(self.error).rstrip().rstrip(".")
+        return f"Kolejka zatrzymana na przebiegu {self.failed}: {reason}. Ponowne uruchomienie wznowi pracę."
 
-def subprocess_runner(*, config_path: Path | None, device: str, pieces: Path | None) -> Runner:
-    """Runner uruchamiający python -m partb train --spec <plik> w osobnym procesie."""
 
-    def run(spec: RunSpec, spec_file: Path) -> int:
-        command = [sys.executable, "-m", "partb", "train", "--spec", str(spec_file), "--device", device]
-        if config_path is not None:
-            command += ["--config", str(Path(config_path).resolve())]
-        if pieces is not None:
-            command += ["--pieces", str(Path(pieces).resolve())]
-        logger.info("start przebiegu %s", spec.run_id)
-        return subprocess.run(command, check=False).returncode
-
-    return run
+def train_in_subprocess(
+    spec_file: Path, *, config_path: Path | None, device: str, pieces: Path | None
+) -> int:
+    """Uruchamia python -m partb train --spec <plik> w osobnym procesie i zwraca jego kod wyjścia."""
+    command = [sys.executable, "-m", "partb", "train", "--spec", str(spec_file), "--device", device]
+    if config_path is not None:
+        command += ["--config", str(Path(config_path).resolve())]
+    if pieces is not None:
+        command += ["--pieces", str(Path(pieces).resolve())]
+    return subprocess.run(command, check=False).returncode
 
 
 @contextmanager
@@ -328,26 +332,27 @@ def _write_spec_file(spec: RunSpec) -> Path:
     return path
 
 
-def _execute_or_skip(spec: RunSpec, expected: Mapping[str, str | None], runner: Runner) -> bool:
-    run_dir = run_dir_for(spec)
-    if not prepare_run_dir(run_dir, spec):
-        check_provenance(run_dir, expected)
-        logger.info("pomijam gotowy przebieg %s", spec.run_id)
-        return False
-    code = runner(spec, _write_spec_file(spec))
-    if code != 0:
-        raise RuntimeError(f"przebieg {spec.run_id} zakończył się kodem {code}. Log: {run_dir / 'train.log'}")
-    if not is_complete(run_dir, spec):
-        raise RuntimeError(f"przebieg {spec.run_id} zakończył się bez manifestu w {run_dir}")
-    check_provenance(run_dir, expected)
-    return True
-
-
-def _run_one(spec: RunSpec, expected: Mapping[str, str | None], runner: Runner, logp: LogpJob | None) -> bool:
+def _execute_or_skip(
+    spec: RunSpec,
+    expected: Mapping[str, str | None],
+    runner: Callable[[Path], int],
+    logp: Callable[[Path], object] | None,
+) -> bool:
     """True, gdy przebieg wykonano teraz. False, gdy był gotowy wcześniej. Potem dba o log p."""
-    executed = _execute_or_skip(spec, expected, runner)
+    run_dir = run_dir_for(spec)
+    executed = prepare_run_dir(run_dir, spec, expected)
+    if executed:
+        logger.info("start przebiegu %s", spec.run_id)
+        code = runner(_write_spec_file(spec))
+        if code != 0:
+            raise RuntimeError(
+                f"przebieg {spec.run_id} zakończył się kodem {code}. Log: {run_dir / 'train.log'}"
+            )
+        if not is_complete(run_dir, spec):
+            raise RuntimeError(f"przebieg {spec.run_id} zakończył się bez manifestu w {run_dir}")
+        check_provenance(run_dir, expected)
     if logp is not None:
-        logp(run_dir_for(spec))
+        logp(run_dir)
     return executed
 
 
@@ -357,31 +362,27 @@ def run_queue(
     config_path: Path | None = None,
     device: str = "auto",
     pieces: Path | None = None,
-    runner: Runner | None = None,
+    runner: Callable[[Path], int] | None = None,
 ) -> QueueReport:
-    """Wykonuje po kolei niegotowe przebiegi z pliku kolejki. Staje na pierwszym błędzie."""
+    """Wykonuje po kolei niegotowe przebiegi z pliku kolejki. Staje na pierwszym błędzie.
+
+    runner dostaje plik specyfikacji i zwraca kod wyjścia. Domyślnie to train_in_subprocess.
+    """
     specs = load_queue(path)
     cfg = load_config(config_path)
-    require_processed()
-    if pieces is not None:
-        check_pieces(pieces, cfg)
-    expected = current_provenance(cfg, device)
+    expected = _checked_inputs(cfg, device, pieces)
     logp = None if pieces is None else partial(ensure_run_logp, cfg=cfg, pieces=Path(pieces), device=device)
-    run = runner or subprocess_runner(config_path=config_path, device=device, pieces=pieces)
+    run = runner or partial(train_in_subprocess, config_path=config_path, device=device, pieces=pieces)
     completed: list[str] = []
     skipped: list[str] = []
     with queue_lock(paths.runs_dir()):
         for spec in specs:
             try:
-                executed = _run_one(spec, expected, run, logp)
+                executed = _execute_or_skip(spec, expected, run, logp)
             except (RuntimeError, ValueError, OSError) as err:
                 logger.error("kolejka zatrzymana na %s: %s", spec.run_id, err)
-                message = (
-                    f"Kolejka zatrzymana na przebiegu {spec.run_id}: {str(err).rstrip().rstrip('.')}. "
-                    "Ponowne uruchomienie wznowi pracę."
-                )
-                return QueueReport(tuple(completed), tuple(skipped), spec.run_id, message)
+                return QueueReport(tuple(completed), tuple(skipped), spec.run_id, str(err))
             (completed if executed else skipped).append(spec.run_id)
-    summary = f"Kolejka zakończona: {len(completed)} wykonanych, {len(skipped)} gotowych wcześniej."
-    logger.info(summary)
-    return QueueReport(tuple(completed), tuple(skipped), None, summary)
+    report = QueueReport(tuple(completed), tuple(skipped))
+    logger.info(report.message)
+    return report
