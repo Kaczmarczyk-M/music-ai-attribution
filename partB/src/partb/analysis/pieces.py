@@ -11,9 +11,6 @@ muszą być prefiksem permutacji z zapisanym seedem. Seed wyboru jest tym samym 
 którego używa bootstrap. Pola pieces_seed w konfiguracji nie dodaję, bo zmiana experiment.toml
 unieważnia gotowe przebiegi. Bootstrap bierze więc osobny strumień z bootstrap_rng: pierwsze dziecko
 `numpy.random.SeedSequence(seed).spawn`, niezależne od strumienia `default_rng(seed)` z wyboru utworów.
-
-Polecenie: uv run python -m partb pieces [--generated data/interim/generated.npy]
-[--out results/b1/pieces.json] [--config configs/experiment.toml]
 """
 
 from __future__ import annotations
@@ -161,7 +158,6 @@ def bootstrap_rng(seed: int) -> np.random.Generator:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb pieces."""
     parser = argparse.ArgumentParser(prog="python -m partb pieces", description=__doc__)
     parser.add_argument("--generated", type=Path, default=paths.interim_dir() / "generated.npy")
     parser.add_argument("--out", type=Path, default=DEFAULT_PIECES)
@@ -188,5 +184,4 @@ def _run(args: argparse.Namespace) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. Zwraca kod wyjścia procesu."""
     return _run(build_parser().parse_args(argv))

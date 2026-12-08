@@ -46,7 +46,6 @@ def verified_unit_ids(processed: Path, split: str) -> tuple[str, ...]:
 
 
 def train_unit_ids(processed: Path) -> tuple[str, ...]:
-    """unit_id kolejnych wierszy train.npy jako tekst."""
     return verified_unit_ids(processed, "train")
 
 

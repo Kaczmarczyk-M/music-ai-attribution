@@ -56,7 +56,6 @@ class SplitWindows:
 
     @property
     def n_windows(self) -> int:
-        """Liczba okien w zbiorze."""
         return int(self.windows.shape[0])
 
 

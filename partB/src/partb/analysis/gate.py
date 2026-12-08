@@ -1,23 +1,13 @@
 """Gate przed B1, krok 15 raportu: czy usunięcie 20 utworów widać ponad szumem treningu.
 
-Dla każdego utworu treningowego liczę średni log p tokenu na jego oknach z treningu, opis
-i cache wyniku w data/interim/unit_logp są w partb.analysis.unit_logp.
-Szum utworu to s1 minus base, czyli różnica dwóch treningów z innym seedem. noise_sd to jego
-odchylenie standardowe po 1000 utworach, z ddof=1. Spadek utworu w przebiegu R to base minus R.
-Przebieg R przechodzi, gdy mediana spadku usuniętych przekracza medianę spadku zostawionych
-o co najmniej threshold_sd razy noise_sd. Gate efektu patrzy na wszystkie przebiegi R razem:
-mediana spadku po wszystkich parach przebieg i usunięty utwór kontra ta sama mediana dla
-zostawionych. Wynik każdego przebiegu R jest w pliku obok.
+Średni log p tokenu każdego utworu treningowego na jego oknach liczy partb.analysis.unit_logp.
+Szum utworu to s1 minus base, noise_sd to jego odchylenie standardowe po utworach z ddof=1.
+Spadek utworu w przebiegu R to base minus R. Przebieg R przechodzi, gdy mediana spadku usuniętych
+przekracza medianę spadku zostawionych o co najmniej threshold_sd razy noise_sd. Gate efektu liczy
+te same dwie mediany po wszystkich parach przebieg R i utwór naraz.
 Druga część to dokładne powtórzenie: log p wygenerowanych utworów pod base i base-repeat różni
 się najwyżej o 1e-4 nata. Cały gate przechodzi, gdy przechodzą obie części.
-Przed liczeniem sprawdzam specyfikację z manifestu każdego przebiegu. base i base-repeat mają seed
-train.seed i nic nie usuwają, s1 ma seed experiment.seed_alt i nic nie usuwa, każdy R ma seed
-train.seed i dokładnie experiment.units_removed usuniętych utworów. Wszystkie, razem z base-repeat,
-mają tę samą konfigurację, dane, kod treningu i urządzenie.
-
-Polecenie, na wspólnej karcie pod flock ~/code/siwy/scratch/gpu.lock:
-uv run python -m partb gate --pieces data/interim/generated.npy --device cuda
-Kod wyjścia 0, gdy gate przechodzi, 1 przy niezdanym gate albo błędzie.
+Rodzaj każdego przebiegu i wspólne pochodzenie sprawdza przed liczeniem partb.analysis.gate_runs.
 """
 
 from __future__ import annotations
@@ -129,7 +119,6 @@ def repeat_check(base_dir: Path, repeat_dir: Path, pieces: Path, *, tolerance: f
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb gate."""
     parser = argparse.ArgumentParser(prog="python -m partb gate", description=__doc__)
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--pieces", type=Path, default=paths.interim_dir() / "generated.npy")
@@ -214,7 +203,6 @@ def _print_summary(result: Mapping[str, Any], out: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. 0, gdy gate przechodzi, 1 przy niezdanym gate. Błąd idzie wyjątkiem."""
     args = build_parser().parse_args(argv)
     result = _run(args)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

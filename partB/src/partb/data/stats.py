@@ -129,7 +129,6 @@ def _quantile_row(label: str, values: Mapping[str, Any]) -> str:
 
 
 def format_table(result: Mapping[str, Any]) -> str:
-    """Tekst do wypisania w terminalu."""
     counts = result["counts"]
     tokens = result["tokens"]
     lines = [

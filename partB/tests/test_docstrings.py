@@ -1,4 +1,8 @@
-"""Każda publiczna funkcja i metoda modułów src/partb/*.py ma docstring."""
+"""Każdy moduł pakietu partb, razem z partb.data i partb.analysis, ma docstring modułu.
+
+Funkcje i klasy nie muszą mieć docstringu. Docstring piszę tam, gdzie mówi coś ponad nazwę
+i sygnaturę: jednostki, kształty, niezmienniki albo powód wyboru metody.
+"""
 
 from __future__ import annotations
 
@@ -7,27 +11,15 @@ from pathlib import Path
 
 import partb
 
-CORE_DIR = Path(partb.__file__).parent
+PACKAGE_DIR = Path(partb.__file__).parent
 
 
-def _public_without_docstring(path: Path) -> list[str]:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    missing = []
-    scopes: list[tuple[str, ast.AST]] = [("", tree)]
-    while scopes:
-        prefix, scope = scopes.pop()
-        for node in ast.iter_child_nodes(scope):
-            if isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
-                scopes.append((f"{prefix}{node.name}.", node))
-            elif (
-                isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
-                and not node.name.startswith("_")
-                and ast.get_docstring(node) is None
-            ):
-                missing.append(f"{path.name}:{node.lineno} {prefix}{node.name}")
-    return missing
-
-
-def test_public_functions_have_docstrings() -> None:
-    missing = [item for path in sorted(CORE_DIR.glob("*.py")) for item in _public_without_docstring(path)]
+def test_every_module_has_docstring() -> None:
+    paths = sorted(PACKAGE_DIR.rglob("*.py"))
+    missing = [
+        str(path.relative_to(PACKAGE_DIR))
+        for path in paths
+        if ast.get_docstring(ast.parse(path.read_text(encoding="utf-8"))) is None
+    ]
+    assert paths
     assert missing == []

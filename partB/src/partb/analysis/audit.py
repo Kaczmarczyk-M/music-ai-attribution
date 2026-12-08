@@ -1,17 +1,11 @@
 """Audyt memoryzacji i hubów list top-20, przed retrainingami top-20.
 
 Skopiowane źródło utworu to utwór train, z którym utwór ma wspólny ciąg interwałów dłuższy niż próg B3.
-Długości par biorę z results/b3/pair_max_len.npy, próg z results/b3/summary.json. Dla każdej metody
-liczę udział skopiowanych źródeł w jej top-20 na ocenianych utworach. Ten sam udział liczę dla
-zbiorów losowych R1..R20 z configs/runs/random.json wobec tych samych utworów. Jeśli metoda bije
-losowe tylko na utworach ze skopiowanym źródłem, znajduje kopie, a nie wpływ.
-
-Huby: ile różnych utworów train zajmuje miejsca w listach każdej metody i które wracają najczęściej.
-Retrainingi metody z silnymi hubami usuwają w dużej części ten sam zbiór, więc wyniki na utworach
-nie są od siebie niezależne. Obok jest średnia część wspólna list dwóch metod na utwór.
-
-Polecenie: uv run python -m partb audit
-Wynik: results/b1/audit.json.
+Długości par biorę z results/b3/pair_max_len.npy, próg z results/b3/summary.json. Udział skopiowanych
+źródeł liczę w top-20 każdej metody i w zbiorach losowych R1..R20 z configs/runs/random.json na tych
+samych utworach. Jeśli metoda bije losowe tylko na utworach ze skopiowanym źródłem, znajduje kopie,
+a nie wpływ. Huby i średnia część wspólna list dwóch metod pokazują, na ile retrainingi metod usuwają
+ten sam zbiór. Wynik: results/b1/audit.json.
 """
 
 from __future__ import annotations
@@ -120,7 +114,6 @@ def copy_audit(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb audit."""
     parser = argparse.ArgumentParser(prog="python -m partb audit", description=__doc__)
     parser.add_argument("--generated", type=Path, default=paths.interim_dir() / "generated.npy")
     parser.add_argument("--pieces", type=Path, default=DEFAULT_PIECES)
@@ -148,7 +141,6 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. Zwraca 0 po zapisaniu audytu. Błąd idzie wyjątkiem."""
     args = build_parser().parse_args(argv)
     result = _run(args)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

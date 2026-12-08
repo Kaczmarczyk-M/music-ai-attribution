@@ -5,19 +5,12 @@ wiersz train.npy, czyli pierwsze E tokenów. Utwór wygenerowany to cały wiersz
 MIDI dostaje 480 ticków na ćwierćnutę zamiast 8 z tokenizera, bo tekst MTF zawiera surowe liczby
 ticków, a CLaMP 3 uczył się na typowych plikach MIDI. Przeliczenie jest dokładne, czynnik 60.
 Embeddingi liczy osobny projekt uv w tools/clamp3, opis wywołania w partb.analysis.clamp3_io.
-Wynik: scores.npy float32 [utwory, train], top20.json we wspólnym formacie B1 i run.json z opisem.
-train.npy, units.csv i tokenizer.json muszą mieć sha256 z manifest.json danych.
 
 Sanity check: początki kilku utworów treningowych o długości utworu wygenerowanego idą przez
-ten sam proces. W run.json jest, jak często ich najbliższym utworem jest utwór, z którego pochodzą.
-
-Diagnostyka hubów: run.json zapisuje, ile różnych utworów train zajmuje miejsca w listach top-20.
-Drugi wariant dzieli każdy utwór train na okna o długości utworu wygenerowanego i bierze największy
-cosinus po oknach. Ten wariant nie zmienia scores.npy ani top20.json. Pokazuje tylko, czy huby biorą
-się z różnicy długości. Jego macierz leży w katalogu roboczym jako scores_windows.npy.
-
-Polecenie: uv run python -m partb clamp3 [--pieces results/b1/pieces.json]
-[--generated data/interim/generated.npy] [--out-dir results/b1/clamp3] [--device auto]
+ten sam proces, a run.json zapisuje rangę utworu, z którego pochodzą.
+Wariant z oknami dzieli każdy utwór train na okna o długości utworu wygenerowanego i bierze największy
+cosinus po oknach. Nie zmienia scores.npy ani top20.json, pokazuje tylko, czy huby biorą się
+z różnicy długości.
 """
 
 from __future__ import annotations
@@ -63,8 +56,6 @@ DATA_FILES = ("train.npy", "units.csv", "tokenizer.json")
 
 @dataclass(frozen=True)
 class Options:
-    """Ustawienia jednego przebiegu metody."""
-
     pieces: Path
     generated: Path
     out_dir: Path
@@ -240,7 +231,6 @@ def run(options: Options) -> dict[str, Any]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb clamp3."""
     parser = argparse.ArgumentParser(prog="python -m partb clamp3", description=__doc__.splitlines()[0])
     parser.add_argument("--pieces", type=Path, default=DEFAULT_PIECES, help="pieces.json z kolejnością oceny")
     parser.add_argument("--generated", type=Path, default=None, help="domyślnie data/interim/generated.npy")
@@ -294,7 +284,6 @@ def _print_summary(meta: dict[str, Any], out_dir: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Punkt wejścia CLI. Zwraca kod wyjścia procesu."""
     options = _options(build_parser().parse_args(argv))
     meta = run(options)
     _print_summary(meta, options.out_dir)

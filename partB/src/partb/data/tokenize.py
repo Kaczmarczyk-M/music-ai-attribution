@@ -165,12 +165,10 @@ class TokenCount:
     error: str | None
 
     def to_dict(self) -> dict[str, Any]:
-        """Słownik pól do zapisu w cache JSONL."""
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> TokenCount:
-        """Odtwarza wynik ze słownika zapisanego przez to_dict."""
         return cls(**{key: data[key] for key in cls.__dataclass_fields__})
 
 
@@ -190,7 +188,6 @@ def count_tokens_bytes(data: bytes, sha256: str, tokenizer: Any) -> TokenCount:
 
 
 def count_tokens_file(path: Path, sha256: str, tokenizer: Any) -> TokenCount:
-    """Liczba tokenów pliku z dysku, opis w count_tokens_bytes."""
     return count_tokens_bytes(Path(path).read_bytes(), sha256, tokenizer)
 
 

@@ -52,12 +52,10 @@ class ContentInfo:
     error: str | None
 
     def to_dict(self) -> dict[str, Any]:
-        """Słownik pól do zapisu w cache JSONL."""
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> ContentInfo:
-        """Odtwarza wynik ze słownika zapisanego przez to_dict."""
         return cls(**{key: data[key] for key in cls.__dataclass_fields__})
 
 
@@ -114,7 +112,6 @@ def analyze_bytes(data: bytes, sha256: str, settings: DataSettings) -> ContentIn
 
 
 def analyze_file(path: Path, sha256: str, settings: DataSettings) -> ContentInfo:
-    """Analiza treści pliku z dysku, opis w analyze_bytes."""
     return analyze_bytes(Path(path).read_bytes(), sha256, settings)
 
 

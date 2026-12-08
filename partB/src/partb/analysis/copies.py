@@ -1,8 +1,7 @@
 """B3: najdłuższy wspólny ciąg interwałów utworu z utworami treningowymi.
 
-Dla każdego utworu wygenerowanego liczę długość najdłuższego wspólnego spójnego podciągu jego ciągu
-interwałów z ciągiem dowolnego utworu train i wskazuję ten utwór. Długość liczę w interwałach,
-L interwałów to L+1 kolejnych nut melodii. Remis wygrywa niższy wiersz train.npy.
+Długość liczę w interwałach, L interwałów to L+1 kolejnych nut melodii. Remis wygrywa niższy
+wiersz train.npy.
 
 Algorytm: jeden automat sufiksowy nad połączonymi ciągami train, każdy zakończony własnym
 separatorem. Separatora nie ma w żadnym zapytaniu, więc dopasowanie nie przechodzi przez granicę
@@ -12,11 +11,8 @@ w train. Pierwsze wystąpienie stanu wskazuje najniższy wiersz z tym podciągie
 Próg flagi kopii to percentyl tej samej statystyki dla utworów heldout wobec train. Heldout tnę
 do tej samej liczby tokenów co utwory wygenerowane, bo dłuższy utwór ma dłuższe przypadkowe
 dopasowania. Flagę dostaje utwór, którego max_len jest większe od progu.
-
-Obok copies.csv powstaje pair_max_len.npy, int16 [utwory, train]: ta sama statystyka dla każdej pary
-utwór i utwór train, liczona w partb.analysis.copy_pairs. Z niej audyt memoryzacji liczy udział
-skopiowanych źródeł w top-20 metod i w zbiorach losowych. train.npy, heldout.npy, units.csv
-i tokenizer.json muszą mieć sha256 z manifest.json danych.
+pair_max_len.npy, int16 [utwory, train], to ta sama statystyka dla każdej pary, liczona
+w partb.analysis.copy_pairs. Z niej korzysta audyt memoryzacji.
 """
 
 from __future__ import annotations
@@ -185,7 +181,6 @@ def run_b3(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser argumentów komendy B3."""
     parser = argparse.ArgumentParser(description="B3: najdłuższy wspólny ciąg interwałów z utworami train")
     parser.add_argument(
         "--pieces", type=Path, default=None, help="utwory .npy, domyślnie data/interim/generated.npy"
@@ -203,7 +198,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Punkt wejścia B3. Zwraca 0 po sukcesie."""
     args = build_parser().parse_args(argv)
     summary = run_b3(
         args.pieces or paths.interim_dir() / "generated.npy",

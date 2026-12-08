@@ -76,7 +76,6 @@ def check_specs(
     seed_alt: int,
     k: int,
 ) -> None:
-    """Każdy przebieg gate ma specyfikację swojego rodzaju, opis w docstringu modułu."""
     if seed_alt == train_seed:
         raise ValueError(f"seed_alt {seed_alt} jest równe train.seed, s1 nie mierzy szumu seedu")
     _expect(base, train_seed, 0)

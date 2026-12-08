@@ -31,32 +31,28 @@ MAX_SEED = 2**32 - 1
 SUPPORTED_TOKENIZATIONS = ("REMI",)
 TOKENIZER_KEYS = ("tokenization", "remi", "config")
 
+# Sprawdzenie wartości zwraca opis błędu albo None, gdy wartość jest dobra.
 Check = Callable[[Any], str | None]
 
 
 def positive(value: int) -> str | None:
-    """Opis błędu dla liczby niedodatniej albo None."""
     return None if value > 0 else "musi być większe od zera"
 
 
 def unit_fraction(value: float) -> str | None:
-    """Opis błędu dla wartości spoza przedziału od 0 do 1 albo None."""
     return None if 0.0 < value <= 1.0 else "musi spełniać 0 < wartość <= 1"
 
 
 def seed_range(value: int) -> str | None:
-    """Opis błędu dla seedu spoza zakresu uint32 albo None."""
     return None if 0 <= value <= MAX_SEED else f"musi spełniać 0 <= ziarno <= {MAX_SEED}"
 
 
 def known_asset(value: str) -> str | None:
-    """Opis błędu dla nazwy spoza rejestru albo None."""
     names = asset_names()
     return None if value in names else f"nieznana pozycja rejestru, dozwolone: {', '.join(names)}"
 
 
 def single_component(value: str) -> str | None:
-    """Opis błędu dla ścieżki dłuższej niż jeden katalog albo None."""
     parts = PurePosixPath(value).parts
     if len(parts) == 1 and parts[0] not in (".", "..", "/") and "\\" not in value:
         return None
@@ -64,7 +60,6 @@ def single_component(value: str) -> str | None:
 
 
 def extension_list(values: tuple[str, ...]) -> str | None:
-    """Opis błędu dla pustej listy albo rozszerzenia bez kropki, inaczej None."""
     if values and all(len(item) > 1 and item.startswith(".") for item in values):
         return None
     return "oczekiwano niepustej listy rozszerzeń zaczynających się od kropki"

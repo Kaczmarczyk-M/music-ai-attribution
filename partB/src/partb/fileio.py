@@ -40,7 +40,6 @@ def sha256_json(obj: Any) -> str:
 
 
 def sha256_bytes(data: bytes) -> str:
-    """sha256 bajtów jako tekst hex."""
     return hashlib.sha256(data).hexdigest()
 
 
@@ -89,7 +88,6 @@ def write_atomic_with(path: Path, write: Callable[[BinaryIO], object], *, mode: 
 
 
 def write_bytes_atomic(path: Path, payload: bytes, *, mode: int = FILE_MODE) -> None:
-    """Zapis atomowy bajtów, opis w write_atomic_with."""
     write_atomic_with(path, lambda handle: handle.write(payload), mode=mode)
 
 

@@ -30,8 +30,6 @@ ma znak większości. Wartość bliska 1 znaczy, że wszystkie zapytania przesuw
 Przed liczeniem sprawdzam orientację: kształt scores.npy musi być [liczba utworów z pieces.json,
 liczba utworów train], a wyniki z top20.json każdej metody muszą się zgadzać z scores.npy w tych
 samych komórkach.
-
-Polecenie: uv run python -m partb collapse
 Wynik: results/b1/collapse.json.
 """
 
@@ -212,7 +210,6 @@ def method_record(method_dir: Path, selection: PiecesSelection, rows: Mapping[st
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb collapse."""
     parser = argparse.ArgumentParser(prog="python -m partb collapse", description=__doc__)
     parser.add_argument("--generated", type=Path, default=paths.interim_dir() / "generated.npy")
     parser.add_argument("--pieces", type=Path, default=DEFAULT_PIECES)
@@ -239,7 +236,6 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. Zwraca 0 po zapisaniu collapse.json. Błąd idzie wyjątkiem."""
     args = build_parser().parse_args(argv)
     result = _run(args)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

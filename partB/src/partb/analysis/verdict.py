@@ -6,17 +6,10 @@ przekracza średnią z losowych o więcej niż k ich odchyleń z ddof=1. k liczy
 partb.analysis.stats.prediction_factor z liczby losowych n. Przy n równym experiment.n_random
 musi wyjść experiment.pi_threshold z dokładnością 0,005, inaczej konfiguracja i kod się rozjechały.
 
-Wynik ma dwa warianty. raw to reguła z planu. specific to ta sama reguła na spadku swoistym: spadek
-na utworze minus średni spadek na pozostałych utworach wygenerowanych w tym samym przebiegu. Wygrana
-tylko w raw znaczy, że retraining top-20 obniżył log p wszystkich utworów, a nie tego jednego.
-off_target_z mówi wprost, o ile odchyleń losowych spadek poza utworem przekracza losowe.
-
-Bootstrap losuje naraz utwory i przebiegi losowe, seed z pieces.bootstrap_rng. Wynik z mniej niż
-min_pieces utworów albo mniej niż experiment.n_random losowych jest wstępny i zapisuje się tylko
-z --allow-provisional. Wyniki osobno dla utworów z flagą kopii B3 i bez niej.
-
-Polecenie: uv run python -m partb verdict [--allow-provisional]
-Wynik: results/b2/verdict.json.
+raw to reguła z planu. specific to ta sama reguła na spadku swoistym: spadek na utworze minus średni
+spadek na pozostałych utworach w tym samym przebiegu. Uzasadnienie wariantu specific jest w README.
+Wynik z mniej niż min_pieces utworów albo mniej niż experiment.n_random losowych jest wstępny
+i zapisuje się tylko z --allow-provisional. Wynik: results/b2/verdict.json.
 """
 
 from __future__ import annotations
@@ -158,7 +151,6 @@ def analyse(data: RetrainSet, *, factor: float, n_resamples: int, seed: int, fla
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb verdict."""
     parser = argparse.ArgumentParser(prog="python -m partb verdict", description=__doc__)
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--generated", type=Path, default=paths.interim_dir() / "generated.npy")
@@ -248,7 +240,6 @@ def _print_summary(result: Mapping[str, Any], out: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. 0 po zapisaniu wyniku. Błąd i niepełne dane bez zgody idą wyjątkiem."""
     args = build_parser().parse_args(argv)
     result = _run(args)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

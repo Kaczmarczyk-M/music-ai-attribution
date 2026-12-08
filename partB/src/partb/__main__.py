@@ -1,12 +1,10 @@
 """CLI części B: python -m partb <komenda>.
 
-download, prepare i stats idą w całości do partb.data.cli, który sam obsługuje -v, logi i błędy.
-Moduł danych ładowany jest dopiero wtedy, więc te komendy nie importują torch.
-Komendy analizy z ANALYSIS_COMMANDS idą do main(argv) modułu z partb.analysis, importowanego dopiero
-w chwili wywołania. Moduł dostaje argumenty bez nazwy komendy i bez -v.
-train, queue, check-determinism, logp, generate i check-config obsługuje ten moduł.
-Dla komend analizy i core logi, -v i komunikat "Błąd: ..." są tylko tutaj. -v przed komendą
-albo po niej włącza logi DEBUG i pełny ślad błędu.
+download, prepare i stats idą w całości do partb.data.cli, ładowanego dopiero wtedy, więc te komendy
+nie importują torch. Komendy z ANALYSIS_COMMANDS idą do main(argv) modułu z partb.analysis, bez nazwy
+komendy i bez -v. Pozostałe komendy obsługuje ten moduł. Dla komend analizy i core logi, -v
+i komunikat "Błąd: ..." są tylko tutaj. -v przed komendą albo po niej włącza logi DEBUG i pełny
+ślad błędu.
 Przed importem torch CLI ustawia CUBLAS_WORKSPACE_CONFIG=:4096:8 i TRITON_DEFAULT_FP_FUSION=1,
 jeśli zmiennych nie ma. Nie robi tego dla clamp3: narzędzie CLaMP 3 dziedziczy środowisko podprocesu
 z własnym torch, a jego wyniki powstały bez tych zmiennych.
@@ -161,7 +159,6 @@ def _add_check_config_parser(commands: argparse._SubParsersAction) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser argumentów CLI ze wszystkimi komendami części B."""
     parser = argparse.ArgumentParser(
         prog="python -m partb", description="X5 część B: dane, trening, log p i analiza."
     )
@@ -312,7 +309,6 @@ def _run(arguments: list[str]) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. Zwraca kod wyjścia procesu."""
     arguments = list(sys.argv[1:] if argv is None else argv)
     verbose = any(item in VERBOSE_FLAGS for item in arguments)
     rest = [item for item in arguments if item not in VERBOSE_FLAGS]

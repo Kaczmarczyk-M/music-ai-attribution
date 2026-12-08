@@ -305,7 +305,6 @@ def manifest_metadata(
 
 
 def run_prepare(cfg: DataSettings, *, workers: int, force: bool = False) -> dict[str, Any]:
-    """Cały przebieg prepare. Zwraca zapisany manifest."""
     out = paths.processed_dir()
     if (out / MANIFEST_NAME).exists() and not force:
         raise FileExistsError(

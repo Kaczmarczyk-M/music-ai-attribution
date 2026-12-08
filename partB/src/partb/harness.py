@@ -86,7 +86,6 @@ class RunSpec:
             raise ValueError(f"{self.run_id}: tags musi być krotką napisów")
 
     def to_dict(self) -> dict[str, Any]:
-        """Specyfikacja przebiegu jako słownik gotowy do zapisu w JSON."""
         return {
             "run_id": self.run_id,
             "seed": self.seed,
@@ -117,7 +116,6 @@ class RunSpec:
 
 
 def load_spec_file(path: Path) -> RunSpec:
-    """Czyta specyfikację przebiegu z pliku JSON."""
     try:
         return RunSpec.from_dict(read_json(path))
     except ValueError as err:
@@ -143,7 +141,6 @@ def load_queue(path: Path) -> tuple[RunSpec, ...]:
 
 
 def run_dir_for(spec: RunSpec) -> Path:
-    """Katalog przebiegu o tym run_id."""
     return paths.runs_dir() / spec.run_id
 
 
@@ -283,7 +280,6 @@ class QueueReport:
 
     @property
     def ok(self) -> bool:
-        """Prawda, gdy żaden przebieg w kolejce nie zakończył się błędem."""
         return self.failed is None
 
     @property

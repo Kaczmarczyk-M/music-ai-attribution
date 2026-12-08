@@ -108,7 +108,6 @@ def _cmd_stats(args: argparse.Namespace) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia komend danych. Zwraca kod wyjścia: 0 sukces, 1 błąd."""
     args = build_parser().parse_args(sys.argv[1:] if argv is None else list(argv))
     if not logging.getLogger().handlers:
         logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format=LOG_FORMAT)

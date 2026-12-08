@@ -196,7 +196,6 @@ def run_check(settings: CheckSettings) -> CheckReport:
 
 
 def format_report(report: CheckReport, settings: CheckSettings) -> str:
-    """Tekst raportu ze sprawdzenia determinizmu do wypisania w CLI."""
     verdict = "IDENTYCZNE" if report.identical else "RÓŻNE"
     model = "z experiment.toml" if settings.real_model else "mały"
     return "\n".join(

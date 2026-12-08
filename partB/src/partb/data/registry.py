@@ -212,7 +212,6 @@ def validate_assets(assets: tuple[Asset, ...]) -> None:
 
 
 def asset_names(assets: tuple[Asset, ...] | None = None) -> tuple[str, ...]:
-    """Nazwy pozycji rejestru w kolejności rejestru."""
     return tuple(asset.name for asset in (ASSETS if assets is None else assets))
 
 

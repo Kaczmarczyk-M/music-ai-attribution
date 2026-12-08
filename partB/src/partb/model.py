@@ -56,7 +56,6 @@ class MLP(nn.Module):
         self.drop = nn.Dropout(cfg.dropout)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Przepuszcza wejście przez dwie linear layers z aktywacją."""
         return self.drop(self.proj(self.act(self.fc(x))))
 
 

@@ -66,7 +66,6 @@ class _Builder:
         return clone
 
     def extend(self, symbol: int, position: int) -> None:
-        """Dopisuje symbol na pozycji position połączonego tekstu."""
         cur = self._new_state(self.lengths[self.last] + 1, 0, {}, position)
         p = self.last
         while p != -1 and symbol not in self.transitions[p]:

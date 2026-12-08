@@ -25,37 +25,31 @@ SDPA_BACKENDS = ("math", "flash", "efficient", "cudnn")
 PRECISIONS = ("bf16", "fp32")
 MAX_SEED = 2**32 - 1
 
+# Sprawdzenie wartości zwraca opis błędu albo None, gdy wartość jest dobra.
 Check = Callable[[Any], str | None]
 
 
 def positive(value: float) -> str | None:
-    """Sprawdza, że liczba jest większa od zera."""
     return None if value > 0 else "musi być większe od zera"
 
 
 def non_negative(value: float) -> str | None:
-    """Sprawdza, że liczba nie jest ujemna."""
     return None if value >= 0 else "nie może być ujemne"
 
 
 def seed_range(value: int) -> str | None:
-    """Sprawdza, że seed mieści się w zakresie od 0 do MAX_SEED."""
     return None if 0 <= value <= MAX_SEED else f"musi spełniać 0 <= ziarno <= {MAX_SEED}"
 
 
 def unit_interval(value: float) -> str | None:
-    """Sprawdza, że liczba należy do przedziału od 0 włącznie do 1 wyłącznie."""
     return None if 0 <= value < 1 else "musi spełniać 0 <= x < 1"
 
 
 def each_unit_interval(values: tuple[float, ...]) -> str | None:
-    """Sprawdza, że każda liczba w krotce należy do przedziału od 0 włącznie do 1 wyłącznie."""
     return None if all(0 <= v < 1 for v in values) else "każda wartość musi spełniać 0 <= x < 1"
 
 
 def one_of(*allowed: str) -> Check:
-    """Buduje sprawdzenie, które przepuszcza tylko podane teksty."""
-
     def check(value: str) -> str | None:
         return None if value in allowed else f"dozwolone wartości: {', '.join(allowed)}"
 
@@ -124,8 +118,6 @@ class ExperimentConfig:
 
 @dataclass(frozen=True)
 class Config:
-    """Cała konfiguracja eksperymentu."""
-
     model: ModelConfig
     train: TrainConfig
     eval: EvalConfig

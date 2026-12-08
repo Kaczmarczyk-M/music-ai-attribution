@@ -58,7 +58,6 @@ def _single(pattern: str, directory: Path) -> Path:
 
 
 def find_raw_files(raw: Path) -> RawFiles:
-    """Archiwum kodu, wagi C2 i xlm-roberta-base z katalogu raw CLaMP 3."""
     raw = Path(raw)
     text_model = raw / "xlm-roberta-base"
     if not text_model.is_dir():
@@ -80,7 +79,6 @@ def tokens_to_midi(tokenizer: Any, tokens: np.ndarray, path: Path, *, tpq: int) 
 def write_midis(
     tokenizer: Any, rows: np.ndarray, directory: Path, names: Sequence[str], tpq: int
 ) -> list[Path]:
-    """Jeden plik MIDI na wiersz rows, nazwy z names."""
     out = [Path(directory) / f"{name}.mid" for name in names]
     for row, path in zip(rows, out, strict=True):
         tokens_to_midi(tokenizer, row, path, tpq=tpq)

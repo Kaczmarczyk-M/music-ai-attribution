@@ -112,7 +112,6 @@ def _unit(candidate: Candidate, split: str, row: int) -> Unit:
 
 
 def split_size(settings: SplitSettings) -> int:
-    """Liczba utworów we wszystkich podziałach razem."""
     return settings.n_train + settings.n_val + settings.n_heldout
 
 

@@ -15,10 +15,6 @@ metodami, a raport może iść na pierwszych ukończonych utworach, minimum 20.
 pieces_sha256 w top20.json musi być sha256 pliku pieces.json, a pieces.json musi przejść
 load_verified_selection wobec generated.npy.
 Istniejący plik kolejki o innej treści zatrzymuje zapis.
-
-Polecenia:
-uv run python -m partb queues baseline
-uv run python -m partb queues top20
 """
 
 from __future__ import annotations
@@ -203,7 +199,6 @@ def _cmd_top20(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser polecenia python -m partb queues."""
     parser = argparse.ArgumentParser(prog="python -m partb queues", description=__doc__)
     parser.add_argument("--config", type=Path, default=None)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -231,6 +226,5 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Punkt wejścia CLI. Zwraca kod wyjścia procesu."""
     args = build_parser().parse_args(argv)
     return int(args.handler(args))

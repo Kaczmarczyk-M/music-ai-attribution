@@ -2,9 +2,8 @@
 
 Melodia i ciąg interwałów pochodzą z partb.analysis.intervals. Cechy to wszystkie n-gramy interwałów
 dla n z {3, 4, 5, 6} w jednym worku, więc 3-gram i 6-gram są osobnymi cechami. Waga cechy to
-liczba wystąpień razy IDF. IDF liczę na 1000 utworach train w wersji wygładzonej. Do N, liczby
-utworów train, i do df, liczby utworów train z danym n-gramem, dodaję po jeden. IDF to logarytm
-naturalny ich ilorazu plus jeden:
+liczba wystąpień razy IDF. IDF liczę na utworach train w wersji wygładzonej. N to liczba utworów
+train, df to liczba utworów train z danym n-gramem:
 
     idf = ln((1 + N) / (1 + df)) + 1
 
@@ -15,10 +14,6 @@ Krótkie n-gramy od 3 interwałów łapią wspólne figury, długie do 6 dostaj�
 i ważą więcej przy dłuższych wspólnych fragmentach. Interwały zamiast wysokości nie zależą
 od transpozycji. Ranking jest po wartościach float32 zapisanych w scores.npy. Remis wygrywa niższy
 wiersz train.npy.
-
-train.npy, units.csv i tokenizer.json muszą mieć sha256 z manifest.json danych. meta.json zapisuje
-te hashe. Wybór utworów musi być w pieces.json, sprawdzony przez load_verified_selection wobec
---generated, domyślnie data/interim/generated.npy.
 """
 
 from __future__ import annotations
@@ -50,7 +45,6 @@ DATA_FILES = ("train.npy", "units.csv", "tokenizer.json")
 
 
 def ngram_counts(sequence: Sequence[int], ns: Sequence[int]) -> Counter[tuple[int, ...]]:
-    """Liczba wystąpień każdego n-gramu ciągu dla wszystkich n z ns."""
     if any(n < 1 for n in ns):
         raise ValueError(f"każde n musi być dodatnie, jest {list(ns)}")
     values = tuple(sequence)
@@ -180,7 +174,6 @@ def run_ngram(
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Parser argumentów komendy ngram."""
     parser = argparse.ArgumentParser(description="B1 ngram: TF-IDF n-gramów interwałów wobec utworów train")
     parser.add_argument("--pieces-json", type=Path, default=DEFAULT_PIECES)
     parser.add_argument("--generated", type=Path, default=None, help="domyślnie data/interim/generated.npy")
@@ -191,7 +184,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Punkt wejścia metody ngram. Zwraca 0 po sukcesie."""
     args = build_parser().parse_args(argv)
     generated = args.generated or paths.interim_dir() / "generated.npy"
     meta = run_ngram(args.pieces_json, generated, args.out_dir, ns=tuple(args.ns), k=args.top_k)
