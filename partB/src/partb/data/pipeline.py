@@ -25,7 +25,6 @@ from partb.data.download import verify_file
 from partb.data.jobs import KIND_CONTENT, KIND_COUNT, Job, progress, run_jobs
 from partb.data.lakh import MidiFile, ScanResult, read_marker, safe_extract, scan, verify_against_marker
 from partb.data.near_dup import HASH_VERSION as NGRAM_HASH_VERSION
-from partb.data.provenance import git_state, library_versions, utc_now
 from partb.data.registry import get_asset
 from partb.data.selection import (
     NEAR_DUPLICATES_NAME,
@@ -51,6 +50,7 @@ from partb.data.tokenize import (
     vocab_info,
 )
 from partb.fileio import write_json_atomic
+from partb.provenance import git_state, library_versions, utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -279,6 +279,7 @@ def manifest_metadata(
         "license": asset.license,
         "license_url": asset.license_url,
     }
+    commit, dirty = git_state(paths.PARTB_ROOT)
     return {
         "created_utc": utc_now(),
         "settings_hash": settings_hash(cfg),
@@ -289,7 +290,7 @@ def manifest_metadata(
             "groups_eligible": len(candidates),
             "near_duplicates_dropped": n_near_duplicates,
         },
-        "git": git_state(paths.PARTB_ROOT),
+        "git": {"commit": commit, "dirty": dirty},
         "versions": library_versions(),
         "rules": {
             "grouping": GROUPING_RULE,

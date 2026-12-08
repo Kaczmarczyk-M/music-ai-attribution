@@ -41,8 +41,8 @@ from partb.manifest import (
     build_manifest,
     check_provenance,
     current_provenance,
-    utc_now,
 )
+from partb.provenance import utc_now
 from partb.run_inputs import check_pieces, require_processed
 from partb.train import train_run
 

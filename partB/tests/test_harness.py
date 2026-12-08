@@ -378,18 +378,6 @@ def test_failed_run_logs_traceback_and_stays_partial(
     assert not harness.is_complete(run_dir, _spec("boom"))
 
 
-def test_git_state_without_git_is_null(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from partb import manifest as run_manifest
-
-    assert run_manifest.git_state(tmp_path) == (None, None)
-
-    def missing(*args: object, **kwargs: object) -> None:
-        raise FileNotFoundError("git")
-
-    monkeypatch.setattr(run_manifest.subprocess, "run", missing)
-    assert run_manifest.git_state(run_manifest.paths.PARTB_ROOT) == (None, None)
-
-
 def test_queue_runs_real_subprocess_with_tiny_config(processed: SyntheticProcessed, tmp_path: Path) -> None:
     config_path = write_tiny_config(tmp_path / "tiny.toml")
     spec = _spec("sub", removed=(processed.unit_ids["train"][1],))

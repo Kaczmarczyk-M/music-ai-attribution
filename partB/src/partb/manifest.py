@@ -11,13 +11,9 @@ Inaczej gotowy przebieg pochodzi z innego kodu, środowiska, konfiguracji albo d
 
 from __future__ import annotations
 
-import hashlib
-import logging
 import platform
-import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -27,11 +23,9 @@ from partb import determinism, paths
 from partb.code_hash import code_sha256
 from partb.config import Config, config_hash, config_to_dict
 from partb.fileio import file_sha256, read_json_object
+from partb.provenance import git_diff_sha256, git_state
 from partb.train import TrainResult, resolve_device
 
-logger = logging.getLogger(__name__)
-
-GIT_TIMEOUT_S = 30
 PROVENANCE_KEYS = (
     "config_hash",
     "data_manifest_sha256",
@@ -59,44 +53,6 @@ class RunTiming:
     started_utc: str
     finished_utc: str
     duration_s: float
-
-
-def utc_now() -> str:
-    """Bieżący czas UTC jako tekst ISO 8601 z dokładnością do sekundy."""
-    return datetime.now(UTC).isoformat(timespec="seconds")
-
-
-def _git(root: Path, *args: str) -> str:
-    completed = subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, text=True, check=True, timeout=GIT_TIMEOUT_S
-    )
-    return completed.stdout.strip()
-
-
-def git_state(root: Path) -> tuple[str | None, bool | None]:
-    """Commit HEAD i flaga niezacommitowanych zmian w root. Bez gita albo poza repo: None, None."""
-    try:
-        commit = _git(root, "rev-parse", "HEAD")
-        dirty = bool(_git(root, "status", "--porcelain", "--", "."))
-    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as err:
-        logger.warning("brak informacji z gita dla %s: %s", root, err)
-        return None, None
-    return commit, dirty
-
-
-def git_diff_sha256(root: Path) -> str | None:
-    """sha256 wyniku git diff HEAD dla root. Bez gita albo poza repo: None."""
-    try:
-        completed = subprocess.run(
-            ["git", "-C", str(root), "diff", "HEAD", "--binary", "--", "."],
-            capture_output=True,
-            check=True,
-            timeout=GIT_TIMEOUT_S,
-        )
-    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as err:
-        logger.warning("brak diffu z gita dla %s: %s", root, err)
-        return None
-    return hashlib.sha256(completed.stdout).hexdigest()
 
 
 def device_name(device: str) -> str:
