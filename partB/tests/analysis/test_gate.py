@@ -15,7 +15,7 @@ from partb.analysis import gate, gate_runs, unit_logp
 from partb.dataset import load_processed
 from partb.fileio import write_json_atomic
 from partb.model import load_gpt
-from tests.helpers import BOS_ID, PAD_ID, SyntheticProcessed, tiny_config, write_tiny_config, write_tiny_model
+from tests.helpers import SyntheticProcessed, tiny_config, write_tiny_config, write_tiny_model
 
 CFG = tiny_config()
 CPU = torch.device("cpu")
@@ -172,18 +172,10 @@ def _pieces(path: Path) -> Path:
 
 
 def _logp(run_dir: Path, pieces: Path) -> None:
-    logp_store.ensure_logp(
-        run_dir,
-        CFG.model,
-        pieces,
-        bos_id=BOS_ID,
-        pad_id=PAD_ID,
-        batch_size=CFG.eval.logp_batch_size,
-        device=CPU,
-    )
+    logp_store.ensure_run_logp(run_dir, cfg=CFG, pieces=pieces, device="cpu")
 
 
-def test_repeat_check(tmp_path: Path) -> None:
+def test_repeat_check(tmp_path: Path, processed: SyntheticProcessed) -> None:
     runs = tmp_path / "runs"
     pieces = _pieces(tmp_path / "generated.npy")
     base, same, other = (

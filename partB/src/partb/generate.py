@@ -33,8 +33,9 @@ from partb import paths
 from partb.config import MAX_SEED, Config
 from partb.dataset import Vocab, load_vocab
 from partb.determinism import sdpa_context
-from partb.fileio import file_sha256, read_json_object, save_npy_atomic, write_json_atomic
+from partb.fileio import npy_record_path, save_npy_atomic, write_npy_record
 from partb.model import GPT, load_gpt
+from partb.runs import run_dir_from_arg, verified_manifest
 
 logger = logging.getLogger(__name__)
 
@@ -68,19 +69,6 @@ class GenerateOptions:
 def default_out_path() -> Path:
     """Domyślny plik wyniku: data/interim/generated.npy w katalogu danych."""
     return paths.interim_dir() / DEFAULT_OUT_NAME
-
-
-def complete_run_dir(run: str | Path) -> Path:
-    """Katalog ukończonego przebiegu, którego model.pt ma sha256 z manifestu."""
-    text = str(run)
-    run_dir = Path(text) if ("/" in text or Path(text).is_absolute()) else paths.runs_dir() / text
-    if not (run_dir / "manifest.json").is_file():
-        raise FileNotFoundError(f"{run_dir}: brak manifest.json, przebieg nie jest ukończony")
-    expected = read_json_object(run_dir / "manifest.json").get("model_sha256")
-    model_path = run_dir / "model.pt"
-    if not model_path.is_file() or file_sha256(model_path) != expected:
-        raise ValueError(f"{model_path}: model_sha256 pliku różni się od manifestu, przebieg jest uszkodzony")
-    return run_dir
 
 
 def _validate(model: GPT, vocab: Vocab, settings: GenerateSettings) -> None:
@@ -152,8 +140,10 @@ def _settings_from_config(cfg: Config, options: GenerateOptions) -> GenerateSett
     )
 
 
-def _record(run_dir: Path, settings: GenerateSettings, out: Path, device: torch.device) -> dict[str, Any]:
-    manifest = read_json_object(run_dir / "manifest.json")
+def _record_fields(
+    run_dir: Path, manifest: dict[str, Any], settings: GenerateSettings, device: torch.device
+) -> dict[str, Any]:
+    """Pola opisu .json bez pieces_sha256, które dopisuje write_npy_record."""
     return {
         "run_id": manifest.get("run_id", run_dir.name),
         "model_sha256": manifest["model_sha256"],
@@ -162,7 +152,6 @@ def _record(run_dir: Path, settings: GenerateSettings, out: Path, device: torch.
         "count": settings.count,
         "length": settings.length,
         "batch_size": settings.batch_size,
-        "pieces_sha256": file_sha256(out),
         "torch_version": torch.__version__,
         "device": str(device),
         "eos_masked": True,
@@ -176,18 +165,18 @@ def generate_for_run(run: str | Path, cfg: Config, out: Path, *, options: Genera
     Zwraca opis zapisany w .json.
     """
     target = Path(out)
-    record_file = target.with_suffix(".json")
     if target.suffix != ".npy":
         raise ValueError(f"{target}: plik wyniku musi mieć rozszerzenie .npy")
-    if (target.exists() or record_file.exists()) and not options.force:
+    if (target.exists() or npy_record_path(target).exists()) and not options.force:
         raise FileExistsError(f"{target}: plik już jest. Podaj --force, żeby go nadpisać")
-    run_dir = complete_run_dir(run)
+    run_dir = run_dir_from_arg(run)
+    manifest = verified_manifest(run_dir)
     vocab = load_vocab(paths.processed_dir() / "vocab.json")
     settings = _settings_from_config(cfg, options)
     model = load_gpt(run_dir / "model.pt", cfg.model, options.device)
     pieces = sample_pieces(model, vocab, settings, options.device)
     save_npy_atomic(target, pieces)
-    record = _record(run_dir, settings, target, options.device)
-    write_json_atomic(record_file, record)
+    fields = _record_fields(run_dir, manifest, settings, options.device)
+    record = write_npy_record(target, fields, hash_key="pieces_sha256")
     logger.info("wygenerowano %d utworów po %d tokenów: %s", settings.count, settings.length, target)
     return record

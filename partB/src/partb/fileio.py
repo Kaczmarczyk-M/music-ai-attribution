@@ -3,6 +3,9 @@
 Moduł nie importuje torch ani partb.data, więc używają go kod treningu, analizy i pakiet danych.
 Każdy zapis idzie przez write_atomic_with: plik tymczasowy w tym samym katalogu, fsync, chmod,
 os.replace i fsync katalogu. Po awarii zostaje stary plik albo nowy, nigdy jego część.
+
+Wynik .npy może mieć obok opis .json z sha256 pliku i polami, od których zależy. Opis zapisuje
+write_npy_record zawsze po pliku .npy. npy_record_problem sprawdza opis przy odczycie.
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ import json
 import logging
 import os
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, BinaryIO
 
@@ -125,3 +128,30 @@ def read_json_object(path: Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError(f"{path}: oczekiwano obiektu JSON, jest {type(data).__name__}")
     return data
+
+
+def npy_record_path(npy: Path) -> Path:
+    """Ścieżka opisu .json obok pliku .npy."""
+    return Path(npy).with_suffix(".json")
+
+
+def write_npy_record(npy: Path, fields: Mapping[str, Any], *, hash_key: str) -> dict[str, Any]:
+    """Zapisuje opis obok gotowego pliku .npy: fields i sha256 pliku pod hash_key. Zwraca opis."""
+    record = {**fields, hash_key: file_sha256(npy)}
+    write_json_atomic(npy_record_path(npy), record)
+    return record
+
+
+def npy_record_problem(
+    npy: Path, record: Mapping[str, Any], expected: Mapping[str, Any], *, hash_key: str
+) -> str | None:
+    """Pierwsza niezgodność opisu z expected albo z plikiem .npy. None, gdy wynik jest ważny."""
+    for key, value in expected.items():
+        if record.get(key) != value:
+            return f"{key} {record.get(key)} zamiast {value}"
+    if not Path(npy).is_file():
+        return f"brak pliku {npy}"
+    actual = file_sha256(npy)
+    if record.get(hash_key) != actual:
+        return f"{hash_key} {record.get(hash_key)}, a plik ma {actual}"
+    return None

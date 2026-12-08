@@ -237,25 +237,19 @@ def _cmd_check(args: argparse.Namespace) -> int:
     return 0 if report.identical else 1
 
 
-def _complete_run_dir(run: str) -> Path:
-    """Katalog ukończonego przebiegu, którego model.pt ma sha256 z manifestu."""
-    from partb.generate import complete_run_dir
-
-    return complete_run_dir(run)
-
-
 @dataclass(frozen=True)
 class LogpSettings:
     batch_size: int
     device: str
 
 
-def _logp_output(run_dir: Path, pieces: Path, used: LogpSettings, queue_batch_size: int) -> Path:
+def _logp_output(
+    run_dir: Path, run_device: str | None, pieces: Path, used: LogpSettings, queue_batch_size: int
+) -> Path:
     """Domyślny plik wyniku. Należy do kolejki, więc inny batch albo urządzenie niż w kolejce to błąd."""
-    from partb.fileio import file_sha256, read_json_object
+    from partb.fileio import file_sha256
     from partb.logp_store import default_logp_path
 
-    run_device = read_json_object(run_dir / "manifest.json").get("device")
     if used.batch_size != queue_batch_size or used.device != run_device:
         raise ValueError(
             f"batch {used.batch_size} i urządzenie {used.device} różnią się od ustawień kolejki: batch "
@@ -272,13 +266,15 @@ def _cmd_logp(args: argparse.Namespace) -> int:
     from partb.config import load_config
     from partb.dataset import load_vocab
     from partb.logp_store import compute_logp
+    from partb.runs import run_dir_from_arg, verified_manifest
     from partb.train import resolve_device
 
     cfg = load_config(args.config)
-    run_dir = _complete_run_dir(args.run)
+    run_dir = run_dir_from_arg(args.run)
+    run_device = verified_manifest(run_dir).get("device")
     device = resolve_device(args.device)
     used = LogpSettings(args.batch_size or cfg.eval.logp_batch_size, str(device))
-    out = args.out or _logp_output(run_dir, args.pieces, used, cfg.eval.logp_batch_size)
+    out = args.out or _logp_output(run_dir, run_device, args.pieces, used, cfg.eval.logp_batch_size)
     vocab = load_vocab(paths.processed_dir() / "vocab.json")
     record = compute_logp(
         run_dir,

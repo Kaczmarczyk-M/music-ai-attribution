@@ -32,7 +32,7 @@ from partb import paths
 from partb.code_hash import code_sha256
 from partb.config import MAX_SEED, Config, load_config
 from partb.dataset import load_processed
-from partb.fileio import file_sha256, read_json_object, sha256_json, write_json_atomic
+from partb.fileio import read_json_object, sha256_json, write_json_atomic
 from partb.logp_store import ensure_run_logp
 from partb.manifest import (
     LogpOutput,
@@ -44,6 +44,7 @@ from partb.manifest import (
 )
 from partb.provenance import utc_now
 from partb.run_inputs import check_pieces, require_processed
+from partb.runs import model_matches
 from partb.train import train_run
 
 logger = logging.getLogger(__name__)
@@ -163,18 +164,13 @@ def run_dir_for(spec: RunSpec) -> Path:
     return paths.runs_dir() / spec.run_id
 
 
-def _model_matches(run_dir: Path, manifest: dict[str, Any]) -> bool:
-    model_path = Path(run_dir) / "model.pt"
-    return model_path.is_file() and file_sha256(model_path) == manifest.get("model_sha256")
-
-
 def is_complete(run_dir: Path, spec: RunSpec) -> bool:
     """Przebieg jest gotowy, gdy ma manifest z tym samym spec_hash i model.pt o sha256 z manifestu."""
     manifest_path = Path(run_dir) / "manifest.json"
     if not manifest_path.is_file():
         return False
     manifest = read_json_object(manifest_path)
-    return manifest.get("spec_hash") == spec.spec_hash() and _model_matches(run_dir, manifest)
+    return manifest.get("spec_hash") == spec.spec_hash() and model_matches(run_dir, manifest)
 
 
 def remove_partial(run_dir: Path) -> None:

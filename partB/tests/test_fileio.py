@@ -189,3 +189,25 @@ def test_write_atomic_with_streams_and_keeps_old_file_on_error(tmp_path: Path) -
         fileio.write_atomic_with(target, half_then_fail)
     assert target.read_bytes() == b"old"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["model.pt"]
+
+
+def test_write_npy_record_puts_file_hash_under_hash_key(tmp_path: Path) -> None:
+    npy = tmp_path / "wynik.npy"
+    fileio.save_npy_atomic(npy, np.arange(4.0))
+    record = fileio.write_npy_record(npy, {"model_sha256": "m", "batch_size": 2}, hash_key="logp_sha256")
+    assert record == {"model_sha256": "m", "batch_size": 2, "logp_sha256": fileio.file_sha256(npy)}
+    assert fileio.npy_record_path(npy) == tmp_path / "wynik.json"
+    assert fileio.read_json_object(fileio.npy_record_path(npy)) == record
+
+
+def test_npy_record_problem_checks_expected_fields_then_file(tmp_path: Path) -> None:
+    npy = tmp_path / "wynik.npy"
+    fileio.save_npy_atomic(npy, np.arange(4.0))
+    record = fileio.write_npy_record(npy, {"model_sha256": "m"}, hash_key="h")
+    assert fileio.npy_record_problem(npy, record, {"model_sha256": "m"}, hash_key="h") is None
+    problem = fileio.npy_record_problem(npy, record, {"model_sha256": "x"}, hash_key="h")
+    assert problem == "model_sha256 m zamiast x"
+    fileio.save_npy_atomic(npy, np.zeros(4))
+    assert fileio.npy_record_problem(npy, record, {"model_sha256": "m"}, hash_key="h").startswith("h ")
+    npy.unlink()
+    assert fileio.npy_record_problem(npy, record, {}, hash_key="h") == f"brak pliku {npy}"

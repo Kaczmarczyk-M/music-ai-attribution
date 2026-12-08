@@ -22,7 +22,8 @@ from partb import paths
 from partb.config import Config, ModelConfig
 from partb.dataset import load_vocab
 from partb.evaluate import logp_for_run
-from partb.fileio import file_sha256, read_json_object, write_json_atomic
+from partb.fileio import file_sha256, npy_record_path, npy_record_problem, read_json_object, write_npy_record
+from partb.runs import verified_manifest
 from partb.train import resolve_device
 
 logger = logging.getLogger(__name__)
@@ -54,14 +55,9 @@ def default_logp_path(run_dir: Path, pieces_sha256: str) -> Path:
     return Path(run_dir) / f"{PREFIX}{pieces_sha256[:HASH_CHARS]}.npy"
 
 
-def record_path(logp_path: Path) -> Path:
-    """Ścieżka pliku .json z opisem wyniku log p, obok pliku .npy."""
-    return Path(logp_path).with_suffix(".json")
-
-
 def read_record(logp_path: Path) -> LogpRecord | None:
     """Opis wyniku albo None, gdy opisu nie ma. Opis z brakującym polem to ValueError."""
-    path = record_path(logp_path)
+    path = npy_record_path(logp_path)
     if not path.is_file():
         return None
     raw = read_json_object(path)
@@ -71,18 +67,10 @@ def read_record(logp_path: Path) -> LogpRecord | None:
     return LogpRecord(Path(logp_path), *(raw[key] for key in RECORD_KEYS))
 
 
-def record_problem(record: LogpRecord, *, pieces_sha256: str, model_sha256: str) -> str | None:
-    """Opis niezgodności wyniku z utworami, modelem albo plikiem .npy. None, gdy wynik jest ważny."""
-    if record.pieces_sha256 != pieces_sha256:
-        return f"pieces_sha256 {record.pieces_sha256} zamiast {pieces_sha256}"
-    if record.model_sha256 != model_sha256:
-        return f"model_sha256 {record.model_sha256} zamiast {model_sha256}"
-    if not record.path.is_file():
-        return f"brak pliku {record.path}"
-    actual = file_sha256(record.path)
-    if record.logp_sha256 != actual:
-        return f"logp_sha256 {record.logp_sha256}, a plik ma {actual}"
-    return None
+def _record_problem(record: LogpRecord, *, pieces_sha256: str, model_sha256: str) -> str | None:
+    """Niezgodność wyniku z utworami, modelem albo plikiem .npy. None, gdy wynik jest ważny."""
+    expected = {"pieces_sha256": pieces_sha256, "model_sha256": model_sha256}
+    return npy_record_problem(record.path, record.to_dict(), expected, hash_key="logp_sha256")
 
 
 def compute_logp(
@@ -109,67 +97,46 @@ def compute_logp(
         batch_size=batch_size,
         device=device,
     )
-    record = LogpRecord(
-        path=Path(out),
-        logp_sha256=file_sha256(out),
-        pieces_path=str(Path(pieces).resolve()),
-        pieces_sha256=pieces_sha256,
-        model_sha256=model_sha256,
-        batch_size=batch_size,
-        device=str(device),
-    )
-    write_json_atomic(record_path(out), record.to_dict())
-    return record
-
-
-def ensure_logp(
-    run_dir: Path,
-    model_cfg: ModelConfig,
-    pieces: Path,
-    *,
-    bos_id: int,
-    pad_id: int,
-    batch_size: int,
-    device: torch.device,
-) -> tuple[LogpRecord, bool]:
-    """Ważny wynik log p dla tych utworów, modelu, batcha i urządzenia. True, gdy policzony teraz."""
-    pieces_sha256 = file_sha256(pieces)
-    out = default_logp_path(run_dir, pieces_sha256)
-    record = read_record(out)
-    if record is not None and (record.batch_size, record.device) == (batch_size, str(device)):
-        model_sha256 = file_sha256(Path(run_dir) / "model.pt")
-        problem = record_problem(record, pieces_sha256=pieces_sha256, model_sha256=model_sha256)
-        if problem is None:
-            return record, False
-        logger.warning("%s: wynik log p nieważny, liczę od nowa: %s", out, problem)
-    computed = compute_logp(
-        run_dir,
-        model_cfg,
-        pieces,
-        out,
-        bos_id=bos_id,
-        pad_id=pad_id,
-        batch_size=batch_size,
-        device=device,
-    )
-    return computed, True
+    fields = {
+        "pieces_path": str(Path(pieces).resolve()),
+        "pieces_sha256": pieces_sha256,
+        "model_sha256": model_sha256,
+        "batch_size": batch_size,
+        "device": str(device),
+    }
+    return LogpRecord(Path(out), **write_npy_record(out, fields, hash_key="logp_sha256"))
 
 
 def ensure_run_logp(run_dir: Path, *, cfg: Config, pieces: Path, device: str) -> LogpRecord:
-    """ensure_logp z BOS i PAD z processed/vocab.json i batchem z cfg.eval. Tak liczy kolejka."""
+    """Ważny wynik log p utworów pod modelem przebiegu, tak jak liczy go kolejka.
+
+    BOS i PAD pochodzą z processed/vocab.json, batch z cfg.eval.logp_batch_size. Wynik z tym samym
+    batchem i urządzeniem, zgodny z utworami, modelem i plikiem, zostaje. Inny liczę od nowa.
+    """
     vocab = load_vocab(paths.processed_dir() / "vocab.json")
-    record, computed = ensure_logp(
+    batch_size = cfg.eval.logp_batch_size
+    torch_device = resolve_device(device)
+    pieces_sha256 = file_sha256(pieces)
+    out = default_logp_path(run_dir, pieces_sha256)
+    record = read_record(out)
+    if record is not None and (record.batch_size, record.device) == (batch_size, str(torch_device)):
+        model_sha256 = file_sha256(Path(run_dir) / "model.pt")
+        problem = _record_problem(record, pieces_sha256=pieces_sha256, model_sha256=model_sha256)
+        if problem is None:
+            return record
+        logger.warning("%s: wynik log p nieważny, liczę od nowa: %s", out, problem)
+    computed = compute_logp(
         run_dir,
         cfg.model,
         pieces,
+        out,
         bos_id=vocab.bos_id,
         pad_id=vocab.pad_id,
-        batch_size=cfg.eval.logp_batch_size,
-        device=resolve_device(device),
+        batch_size=batch_size,
+        device=torch_device,
     )
-    if computed:
-        logger.info("log p dla %s policzone teraz: %s", Path(run_dir).name, record.path.name)
-    return record
+    logger.info("log p dla %s policzone teraz: %s", Path(run_dir).name, computed.path.name)
+    return computed
 
 
 def _queue_settings_problem(record: LogpRecord, manifest: dict[str, Any]) -> str | None:
@@ -196,12 +163,8 @@ def load_logp(run_dir: Path, pieces: Path) -> np.ndarray:
     record = read_record(out)
     if record is None:
         raise ValueError(f"{run_dir}: brak wyniku log p dla utworów {pieces} o sha256 {pieces_sha256}")
-    manifest = read_json_object(Path(run_dir) / "manifest.json")
-    manifest_model = manifest.get("model_sha256")
-    model_path = Path(run_dir) / "model.pt"
-    if not isinstance(manifest_model, str) or file_sha256(model_path) != manifest_model:
-        raise ValueError(f"{model_path}: model_sha256 pliku różni się od manifestu przebiegu")
-    problem = record_problem(record, pieces_sha256=pieces_sha256, model_sha256=manifest_model)
+    manifest = verified_manifest(run_dir)
+    problem = _record_problem(record, pieces_sha256=pieces_sha256, model_sha256=manifest["model_sha256"])
     problem = problem or _queue_settings_problem(record, manifest)
     if problem is not None:
         raise ValueError(f"{out}: {problem}")

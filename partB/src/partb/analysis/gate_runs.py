@@ -1,7 +1,8 @@
 """Gotowe przebiegi do analizy: manifest, model ze zgodnym sha256 i sprawdzenie rodzaju przebiegu.
 
-read_run czyta manifest.json przebiegu i porównuje sha256 model.pt. check_same_provenance pilnuje,
-żeby porównywane przebiegi miały tę samą konfigurację, dane, kod treningu i urządzenie.
+read_run czyta manifest przez runs.verified_manifest, więc model.pt musi mieć sha256 z manifestu.
+check_same_provenance pilnuje, żeby porównywane przebiegi miały tę samą konfigurację, dane,
+kod treningu i urządzenie.
 check_specs sprawdza rodzaj przebiegów bramki: ziarno i liczbę usuniętych utworów.
 """
 
@@ -12,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from partb.fileio import file_sha256, read_json_object
+from partb.runs import verified_manifest
 
 SAME_FIELDS = ("config_hash", "data_manifest_sha256", "code_sha256", "device")
 
@@ -31,18 +32,14 @@ class RunInfo:
 
 def read_run(run_dir: Path) -> RunInfo:
     """Czyta manifest przebiegu. model.pt musi mieć sha256 z manifestu."""
-    manifest = read_json_object(Path(run_dir) / "manifest.json")
-    expected = manifest.get("model_sha256")
-    actual = file_sha256(Path(run_dir) / "model.pt")
-    if actual != expected:
-        raise ValueError(f"{run_dir}: model.pt ma sha256 {actual}, a manifest model_sha256 {expected}")
+    manifest = verified_manifest(run_dir)
     spec = manifest.get("spec")
     if not isinstance(spec, Mapping):
         raise ValueError(f"{run_dir}: manifest bez specyfikacji przebiegu")
     return RunInfo(
         run_id=str(manifest.get("run_id")),
         run_dir=Path(run_dir),
-        model_sha256=actual,
+        model_sha256=manifest["model_sha256"],
         seed=int(spec["seed"]),
         removed=tuple(int(unit) for unit in spec.get("removed", [])),
         provenance={key: manifest.get(key) for key in SAME_FIELDS},

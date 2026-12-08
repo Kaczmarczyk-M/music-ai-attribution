@@ -7,14 +7,13 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-import torch
 
 from partb import logp_store
 from partb.analysis import pieces, queues, verdict
 from partb.analysis.verdict_data import complete_pieces, load_retrain_set, top20_run_id
 from partb.fileio import write_json_atomic
 from partb.harness import RunSpec
-from tests.helpers import BOS_ID, PAD_ID, SyntheticProcessed, tiny_config, write_tiny_config, write_tiny_model
+from tests.helpers import SyntheticProcessed, tiny_config, write_tiny_config, write_tiny_model
 
 CFG = tiny_config()
 PROVENANCE = {"config_hash": "c", "data_manifest_sha256": "d", "code_sha256": "k", "device": "cpu"}
@@ -33,15 +32,7 @@ def _write_run(runs: Path, spec: RunSpec, model_seed: int, generated: Path) -> P
         "config": {"eval": {"logp_batch_size": CFG.eval.logp_batch_size}},
     }
     write_json_atomic(run_dir / "manifest.json", manifest)
-    logp_store.ensure_logp(
-        run_dir,
-        CFG.model,
-        generated,
-        bos_id=BOS_ID,
-        pad_id=PAD_ID,
-        batch_size=CFG.eval.logp_batch_size,
-        device=torch.device("cpu"),
-    )
+    logp_store.ensure_run_logp(run_dir, cfg=CFG, pieces=generated, device="cpu")
     return run_dir
 
 

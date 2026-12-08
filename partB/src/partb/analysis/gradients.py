@@ -33,11 +33,11 @@ from partb.analysis.pieces import PiecesSelection, load_verified_selection
 from partb.config import load_config
 from partb.dataset import load_processed, load_vocab
 from partb.evaluate import load_pieces
-from partb.fileio import file_sha256, read_json_object, save_npy_atomic, write_json_atomic
-from partb.generate import complete_run_dir
+from partb.fileio import file_sha256, save_npy_atomic, write_json_atomic
 from partb.manifest import device_name
 from partb.model import count_parameters, load_gpt
 from partb.run_inputs import check_pieces
+from partb.runs import run_dir_from_arg, verified_manifest
 
 logger = logging.getLogger(__name__)
 
@@ -128,7 +128,8 @@ def _crops(windows: torch.Tensor, rows: Sequence[int], length: int) -> torch.Ten
 def _load_inputs(options: RunOptions) -> dict[str, Any]:
     """Model, okna utworów treningowych, ich unit_id, wybór, tokeny utworów i początki do kontroli."""
     cfg = load_config(options.config)
-    run_dir = complete_run_dir(options.run)
+    run_dir = run_dir_from_arg(options.run)
+    manifest = verified_manifest(run_dir)
     model = load_gpt(run_dir / "model.pt", cfg.model, options.device)
     vocab = load_vocab(paths.processed_dir() / "vocab.json")
     if vocab.vocab_size != model.vocab_size or next(model.parameters()).dtype != torch.float32:
@@ -155,7 +156,7 @@ def _load_inputs(options: RunOptions) -> dict[str, Any]:
         "crop_rows": rows,
         "crops": _crops(windows, rows, int(pieces.shape[1])),
         "bos_id": vocab.bos_id,
-        "manifest": read_json_object(run_dir / "manifest.json"),
+        "manifest": manifest,
         "data_manifest_sha256": data.manifest_sha256,
     }
 

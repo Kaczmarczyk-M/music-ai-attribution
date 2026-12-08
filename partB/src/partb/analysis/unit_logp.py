@@ -20,7 +20,13 @@ from partb.analysis.gate_runs import RunInfo, read_run
 from partb.config import ModelConfig
 from partb.dataset import ProcessedData, SplitWindows
 from partb.determinism import sdpa_context
-from partb.fileio import file_sha256, read_json_object, save_npy_atomic, write_json_atomic
+from partb.fileio import (
+    npy_record_path,
+    npy_record_problem,
+    read_json_object,
+    save_npy_atomic,
+    write_npy_record,
+)
 from partb.model import GPT, load_gpt
 
 logger = logging.getLogger(__name__)
@@ -70,15 +76,12 @@ def _cache_key(run: RunInfo, data: ProcessedData, batch_size: int, device: torch
 
 
 def _read_cache(npy: Path, key: Mapping[str, Any]) -> np.ndarray | None:
-    record_path = npy.with_suffix(".json")
+    record_path = npy_record_path(npy)
     if not (npy.is_file() and record_path.is_file()):
         return None
-    record = read_json_object(record_path)
-    if {name: record.get(name) for name in key} != dict(key):
-        logger.info("%s: inny model, dane albo ustawienia, liczę od nowa", record_path)
-        return None
-    if record.get("logp_sha256") != file_sha256(npy):
-        logger.warning("%s: plik wyniku zmieniony, liczę od nowa", npy)
+    problem = npy_record_problem(npy, read_json_object(record_path), key, hash_key="logp_sha256")
+    if problem is not None:
+        logger.info("%s: inny model, dane, ustawienia albo plik wyniku, liczę od nowa: %s", npy, problem)
         return None
     return np.load(npy, allow_pickle=False)
 
@@ -101,8 +104,7 @@ def cached_unit_logp(
         return cached
     model = load_gpt(Path(run_dir) / "model.pt", model_cfg, device)
     values = unit_mean_logp(model, data.train, batch_size)
-    npy.parent.mkdir(parents=True, exist_ok=True)
     save_npy_atomic(npy, values)
-    write_json_atomic(npy.with_suffix(".json"), {**key, "logp_sha256": file_sha256(npy)})
+    write_npy_record(npy, key, hash_key="logp_sha256")
     logger.info("log p utworów treningowych dla %s zapisane w %s", run.run_id, npy)
     return values
