@@ -1,0 +1,39 @@
+{
+  "result": {
+    "rows": 11200,
+    "minutes": 6.8
+  },
+  "run_manifest": {
+    "name": "interventions_v3_run",
+    "time": "2026-12-13 15:17",
+    "seed": 0,
+    "commit": "d599b42",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "raw": "results/experiments/interventions_raw_n50_v3.csv",
+      "thresholds": {
+        "D0_logistic": 0.5480393,
+        "D1_cnn": 0.33410217,
+        "D2_spectttra": 0.7593459784984589,
+        "D1_cnn_yt": 0.20505110919475555,
+        "D3_resnet18_yt": 0.12972544878721237
+      },
+      "IV_N": 50,
+      "NOTCH_BAND": [
+        20,
+        7980
+      ],
+      "CODEC_KBPS": 64,
+      "seed": 0,
+      "ffmpeg": "ffmpeg version 9.0.2",
+      "detectors": {
+        "D0_logistic": "clean",
+        "D1_cnn": "clean",
+        "D1_cnn_yt": "yt",
+        "D3_resnet18_yt": "yt"
+      }
+    }
+  }
+}
