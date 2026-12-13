@@ -1,0 +1,106 @@
+% Sekcja: analiza A1 (osoba 2). Źródła liczb (results/experiments/):
+%   codec_check.json (detekcja, kontrast pików), mass_test_common.json (test masy), notch_did.json (interwencje),
+%   a1_table.json (tabela wyników), attr_sanity_*.json (kontrola Adebayo), interventions_v3_run.json (manifest).
+% Odtworzenie: make a1  (python -m x5.a1 ...; dane: X5_DATA_ROOT).
+\section{Analysis A1: do detectors use the decoder peaks?}\label{sec:a1}
+
+\noindent\textbf{The codec shortcut is real for D1.}
+Detectors are evaluated on the real test clips against either the original generated clips (\emph{clean})
+or their codec-matched copies (\emph{yt}), with thresholds frozen on the validation split of the data the
+model was trained on (Table~\ref{tab:codec}). The original D1 is nearly perfect on clean fakes but loses
+most of its operating point once the fakes carry the same codec as the real clips: AUC falls to
+0.74--0.93 and TPR at the frozen threshold to 0.22--0.62. D0 does not change (AUC 0.994--0.998 on both
+inputs), and neither does the peak contrast in the fakeprint: the narrow-band contrast on each
+generator's grid and the share of clips above the real-clip 95th percentile are identical before and
+after re-encoding (e.g.\ MusicGen 0.068 and 0.88 vs 0.068 and 0.89), so the peaks survive a
+128\,kbps codec. Retrained on codec-matched fakes, D1 (D1\_yt) and ResNet18 (D3) recover AUC $\ge0.989$
+and TPR $\ge0.96$ on the yt input. The step-6 interventions show the same picture from the other side:
+Opus at 64\,kbps lowered the original D1's logit on fakes by 10.3--18.5, but changes D1\_yt by
+$-0.9$ to $0.3$.
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llcc}
+\toprule
+Detector & trained on & clean fakes & yt fakes \\
+\midrule
+D0 & clean & .994--.998 / .97--.99 & .994--.998 / .97--.99 \\
+D1 & clean & .999--1.00 / .998--1.00 & .735--.931 / .22--.62 \\
+D1\_yt & yt & .985--.998 / .93--1.00 & .992--.999 / .96--1.00 \\
+D3 & yt & .957--.993 / .75--.97 & .989--.998 / .96--.99 \\
+\bottomrule
+\end{tabular}
+\caption{Test AUC / TPR at the frozen threshold, range over the five generators, against the same
+real clips. Source: \emph{codec\_check.json}.}
+\label{tab:codec}
+\end{table}
+
+\noindent\textbf{Attribution maps of the learned detectors.}
+All four attribution methods pass the randomisation check on all three spectrogram detectors (Spearman
+$\rho$ between trained and random weights $-0.05$ to 0.44, threshold 0.5). On the common 7.81\,Hz grid, D0's
+gradient$\times$input is on the peaks for every generator (lift 1.08--1.54). For D1 and D1\_yt no method
+puts more mass on the peaks than on the shifted mask, random masks and real clips (0/4 methods for
+every generator; IG and DeepLIFT lifts 0.94--0.99). D3 is the exception: IG and DeepLIFT are on the
+peaks for MusicGen, AudioLDM2 and Mustango (lift 1.11--1.17, $p_\text{random}\le0.01$), Grad-CAM and
+occlusion are not, so D3 reaches our criterion of two methods out of four for these three generators.
+The Stable Audio rows are not resolvable on this grid (Section~\ref{subsec:grid}) and are not read as
+evidence for either answer.
+
+\noindent\textbf{Interventions: the notch relative to real clips.}
+The earlier reading of the notch, ``D0's logit drops by 26--38'', overstated the effect of the peaks:
+the same notch lowers D0's logit on real clips by 16.3--16.6 on the 50 and 100\,Hz grids and by 30.3 on
+the dense Stable Audio grid, because it flattens every bin that stands above its neighbourhood and D0
+has positive weights on all peak grids. Relative to that control, the peaks still matter for D0 well
+beyond the clip-to-clip scale for MusicGen, MusicLDM, AudioLDM2 and Mustango
+(DiD 10.4--17.4, lower bounds 6.9--14.3, clip scale 8.1--12.1; Table~\ref{tab:a1}). For Stable Audio
+the difference is not significant (4.4 [$-2.7$, 11.4]): on a 21.5\,Hz grid the notch touches about a
+tenth of all bins and moves real clips almost as much as fakes, so this intervention cannot isolate the
+peaks there. For the learned detectors the DiD is small: D1 at most 0.34, D1\_yt at most 0.96 and D3 at
+most 2.38 [1.95, 2.83]. It is significantly positive for 3 of 5 generators in each, so the peaks are not
+irrelevant, but in no case does it exceed the clip-to-clip scale (1.3--4.6), and at most 4\,\% of clips
+cross the threshold. Speed changes, which move the whole spectrum, shift the learned detectors far more:
+D1 by 8.6--19.0, D3 by 6.7--18.9 and D1\_yt by 1.0--4.9 logits.
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccc}
+\toprule
+ & MG & MLDM & ALDM2 & SA & Mus. \\
+\midrule
+D0 & U\,{\scriptsize 16.7} & U\,{\scriptsize 10.4} & U\,{\scriptsize 17.4} & C$^\ast$\,{\scriptsize 4.4} & U\,{\scriptsize 12.0} \\
+D1 & F\,{\scriptsize 0.34} & F\,{\scriptsize 0.06} & F\,{\scriptsize 0.17} & F$^\dagger$\,{\scriptsize $-$0.18} & F\,{\scriptsize 0.27} \\
+D1\_yt & F\,{\scriptsize 0.41} & F\,{\scriptsize 0.30} & F\,{\scriptsize 0.64} & F$^\dagger$\,{\scriptsize $-$0.14} & F\,{\scriptsize 0.96} \\
+D3 & C\,{\scriptsize 0.48} & F\,{\scriptsize 0.37} & C\,{\scriptsize 1.88} & F$^\dagger$\,{\scriptsize 0.11} & C\,{\scriptsize 2.38} \\
+\bottomrule
+\end{tabular}
+\caption{A1 outcome per detector and generator, with the notch DiD in logits. U: uses the peaks and the
+map shows it; C: the map shows the peaks but the notch effect stays below the clip-to-clip scale (a
+correlate, not the cause); F: neither, while speed changes move the score (another frequency-dependent
+feature). $^\dagger$mass test not resolvable. $^\ast$notch inconclusive on the dense grid (see text).
+Source: \emph{a1\_table.json}, \emph{notch\_did.json}.}
+\label{tab:a1}
+\end{table}
+
+\noindent\textbf{Reading.}
+The refuting result fixed in the plan (attribution mass at the random level \emph{and} no effect of
+removing the peaks) holds for D1 and, after removing the codec shortcut, for D1\_yt: both are accurate
+detectors that do not rely on the decoder peaks they could in principle resolve. D3 is the instructive
+case. Two gradient-based maps point at the peaks, yet removing them changes the decision by less than
+the difference between two ordinary clips. A practitioner reading those maps alone would conclude that
+the model uses the Fourier artifact of~\cite{afchar2025fourier}; the intervention says the artifact is
+at most a minor cue. This is the risk raised qualitatively by~\cite{morosanu2026edited} and it is why we
+report saliency only together with an intervention. D0 remains the only detector for which map and
+cause agree.
+
+\noindent\textbf{Limitations.}
+(i) On the 7.81\,Hz grid the Stable Audio peaks cannot be resolved, so for that generator A1 has no
+answer for D1, D1\_yt and D3; a finer STFT would trade time resolution and change the detectors.
+(ii) The notch control on real clips is weak on dense grids (D0, Stable Audio).
+(iii) The interventions use 50 test clips per class and one seed per detector; D1\_yt and D3 were
+trained once.
+(iv) The codec-matched copy reproduces the codec family and rate of each caption's real clip, not
+YouTube's exact encoder settings; it removes the shortcut we can measure, not every difference between
+the two sources.
+(v) The codec interventions depend on the ffmpeg build (we used 9.0.2; the earlier notebook run used
+7.1.1, with per-generator means for D0 and D1 differing by about 0.5 logit at most; notch, speed and
+16-bit results are identical).

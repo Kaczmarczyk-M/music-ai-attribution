@@ -1,0 +1,69 @@
+% Sekcja: napięcia w literaturze (część A). Każda liczba sprawdzona w PDF-ie (numer tabeli/rysunku w komentarzu).
+% Przed oddaniem: każda osoba cytująca dany artykuł powinna go przeczytać, nie tylko streszczenie.
+\section{Tensions in the literature}\label{sec:tensions}
+
+Recent work on detecting AI-generated music agrees on headline numbers in-distribution and disagrees
+almost everywhere else. We group the disagreements that motivate our experiments.
+
+\noindent\textbf{Is a simple detector enough?}
+Afchar et al.\ trace the artifacts of deconvolution-based decoders to a predictable grid of spectral
+peaks and show that a 10K-parameter logistic regression on this ``fakeprint'' is comparable to the
+20M-parameter SpecTTTra-$\alpha$ on the commercial generators of SONICS, while noting that the two are
+not evaluated on the same frequency band~\cite{afchar2025fourier}. The same table shows the limit:
+on Udio~32, unseen in training, the fakeprint detector reaches 39.83\,\% against 96\,\% reported for
+SpecTTTra (Table~2 there). ArtifactBench~\cite{oh2026artifactbench} evaluates the public research
+implementation of this logistic fakeprint detector on a lineage-aware cohort of 579 test tracks. On
+the 562 tracks scored by all models it obtains 0.761 AUROC (0.776 balanced accuracy), well below
+ArtifactNet (0.982) but far above the learned SpecTTTra-$\alpha$ and CLAM, whose AUROC of 0.299 and
+0.284 means a score ordering worse than chance on this cohort (Table~2 there). So the simple detector
+loses on one unseen generator in~\cite{afchar2025fourier} and beats two large learned detectors
+in~\cite{oh2026artifactbench}. The studies use different cohorts, generators and thresholds, so
+neither refutes the other; together they say that the ranking of ``simple'' and ``learned''
+detectors depends on the test population and cannot be read from in-distribution scores.
+ArtifactBench is also written by the author of ArtifactNet, the best model in that benchmark; the
+paper releases its protocol and per-track logs, but an independent replication would carry more
+weight.
+
+\noindent\textbf{Which generators do peak-based detectors miss?}
+In the per-source breakdown of ArtifactBench (Figure~1 there, thresholds chosen on calibration
+data), the fakeprint detector reaches a TPR of 0.00 on Stable Audio~v1 and v2 and 0.19--0.48 on the
+three MusicGen sizes, while ArtifactNet reaches 0.77--1.00 on the same sources. A dense peak grid
+would explain this: Stable Audio Open, the variant in FakeMusicCaps, has a latent rate of 21.5\,Hz,
+less than half that of 50\,Hz codecs. Whether Stable Audio v1 and v2 share this rate we have not
+checked. The same family is the one whose grid our spectrogram detectors cannot resolve
+(Section~\ref{subsec:grid}), so for it neither a peak-based detector nor a peak-based explanation
+should be expected to work.
+
+\noindent\textbf{Robustness: peaks are fragile under resampling.}
+If a detector relies on a fixed peak grid, any operation that moves the grid should break it.
+Dugelay et al.~\cite{dugelay2026robustness} confirm this for the fakeprint baseline: trained on clean
+audio and tested after continuous, non bin-aligned speed changes, it keeps a moderate AUC (0.893,
+0.745 and 0.864 on Suno~v3.5, Suno~v5 and Udio~v120) but its F1 at the trained operating point drops
+to 0.004--0.021 (Table~2 there); training with the attack restores it only partly. A detector can
+thus be ``robust'' by AUC and useless at its threshold. Park et al.~\cite{park2026tokenspaces} report
+the same gap under generator shift: trained with Udio as the only fake source, CLAM keeps a
+non-random out-of-distribution AUC of 66.51\,\% but detects only 2.6\,\% of fakes from the held-out
+sources at its validation-selected threshold (Tables~3--4 there). We therefore freeze thresholds on
+validation data and report balanced accuracy and per-generator TPR next to AUC
+(Section~\ref{subsec:detectors}).
+
+\noindent\textbf{Do saliency maps explain detectors?}
+Explanations of learned detectors are mostly qualitative. Moro\c{s}anu et al.\ show Grad-CAM maps on
+mel spectrograms for AI and edited versions of the same song and caution that ``a high Grad-CAM value
+does not mean that a region is uniquely AI-generated'', only that it was important for the current
+decision~\cite{morosanu2026edited}. Saliency methods can also be insensitive to the model they
+explain~\cite{adebayo2018sanity}. The Fourier account~\cite{afchar2025fourier} is the opposite case: a
+mechanistic explanation of the artifact, demonstrated with a linear model whose weights can be read
+directly. What is missing is a test of whether a \emph{learned} spectrogram detector uses the same
+peaks, with a quantitative criterion for ``the map shows the peaks'' and an intervention that checks
+whether the peaks cause the decision. This is the gap our analysis A1 addresses.
+
+\noindent\textbf{Data confounds.}
+In FakeMusicCaps~\cite{comanducci2024fakemusiccaps} the real clips are MusicCaps excerpts taken from
+YouTube; in the copy we use they carry AAC or Opus coding, while the generated clips are lossless decoder
+output (our inspection, Section~\ref{subsec:data}). Any detector trained on it may learn the codec instead of
+the generator. ArtifactBench explicitly treats codec pairs as a secondary analysis because its primary
+test set contains no derived codec variants~\cite{oh2026artifactbench}, and Moro\c{s}anu et al.\ use
+edited real audio as hard negatives for the same reason~\cite{morosanu2026edited}. We match the codec
+of the fakes to that of the real clips before training (Section~\ref{subsec:data}) and report how much
+of the detectors' accuracy disappears when the shortcut is removed.

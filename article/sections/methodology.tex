@@ -1,0 +1,98 @@
+% Sekcja: metodologia (część A, osoba 2: detektory, XAI, rzetelność).
+% Liczby i nazwy plików odpowiadają kodowi w x5/ i plikom results/experiments/*.json.
+\section{Methodology}\label{sec:methodology}
+
+\subsection{Data and splits}\label{subsec:data}
+We use FakeMusicCaps~\cite{comanducci2024fakemusiccaps}: 5\,521 clips from each of five
+text-to-music generators (MusicGen, MusicLDM, AudioLDM2, Mustango, Stable Audio Open), generated
+from MusicCaps captions~\cite{agostinelli2023musiclm}, and 5\,384 real MusicCaps clips, 32\,989
+clips in total, all resampled to 16\,kHz mono. The split is a deterministic hash of the caption
+identifier (70/10/20\,\% train/validation/test), so a caption and all its renditions fall into one
+split (23\,111 / 3\,356 / 6\,522 clips). Confidence intervals are bootstrap intervals that resample
+captions, not clips~\cite{efron1993bootstrap}.
+
+\noindent\textbf{Codec confound and codec-matched data.}
+The real clips were downloaded from YouTube and are lossy (1\,204 AAC at 44.1\,kHz, 4\,180 Opus at
+48\,kHz), whereas the generated clips are decoder output written to WAV. A detector can therefore
+separate the classes by the presence of a lossy codec rather than by generator artifacts. To remove
+this shortcut we build a codec-matched copy of the fake clips: each fake is resampled to the native
+rate of the real clip with the same caption (hash fallback for the 5.1\,\% of captions without a
+real clip), encoded with the codec that YouTube uses at that rate (AAC at 44.1\,kHz, Opus at
+48\,kHz, 128\,kbps), decoded and resampled back to 16\,kHz. Real clips are left unchanged. Models
+trained on this copy carry the suffix \emph{\_yt}.
+
+\subsection{Detectors}\label{subsec:detectors}
+\textbf{D0} is the fakeprint detector of~\cite{afchar2025fourier}: a Welch spectrum
+($n_\mathrm{FFT}=16\,384$, 0.98\,Hz per bin) in dB with a 200\,Hz running minimum subtracted,
+cut to 1--7\,kHz and min--max normalised, then standardised and classified by an $\ell_2$-regularised logistic regression with balanced class
+weights.
+\textbf{D1} is a CNN in the style of~\cite{afchar2025challenges} (five conv3$\times$3--BN--ReLU--max-pool
+blocks, global average pooling, two linear layers) on a linear-frequency log-magnitude STFT
+($n_\mathrm{FFT}=2\,048$, hop 512, 7.81\,Hz per bin) of a fixed 5\,s window starting at 2.5\,s.
+\textbf{D3} is a ResNet18~\cite{he2016resnet} with one input channel, as in the FakeMusicCaps
+baseline~\cite{comanducci2024fakemusiccaps}, but on the same STFT as D1: the original
+$n_\mathrm{FFT}=512$ (31.25\,Hz per bin) cannot resolve a 50\,Hz peak grid, which would make the
+attribution analysis below meaningless by construction.
+D1 and D3 are trained from scratch with AdamW (learning rate $10^{-3}$, weight decay $10^{-4}$,
+batch 32) for 8 epochs of class-balanced samples, on random 3\,s crops of the window, keeping the
+epoch with the best validation AUC.
+\textbf{D2} is SpecTTTra~\cite{rahman2025sonics} (pretrained, mel input); a mel front end cannot
+resolve the predicted peak grids, so D2 is evaluated for detection only.
+All decision thresholds are frozen on the validation split of the data the model was trained on
+(the score that flags 5\,\% of validation real clips as generated) and then applied unchanged to every test condition; we report balanced accuracy
+and per-generator TPR at that threshold next to AUC, because a model can keep a moderate AUC while its
+operating point collapses~\cite{dugelay2026robustness,park2026tokenspaces}.
+
+\subsection{Attribution methods}\label{subsec:attribution}
+For D1 and D3 we compute four attribution maps per clip with respect to the fake logit:
+Integrated Gradients (IG, zero baseline)~\cite{sundararajan2017ig},
+Grad-CAM on the last convolutional stage~\cite{selvaraju2017gradcam},
+occlusion of single frequency bins over the whole window~\cite{zeiler2014occlusion}
+and DeepLIFT (rescale rule, zero baseline)~\cite{shrikumar2017deeplift},
+using Captum~\cite{kokhlikyan2020captum} (in-place ReLUs are replaced, which DeepLIFT requires).
+Each map is reduced to a frequency profile by summing absolute attributions over time.
+For D0, which is linear, the profile is gradient$\times$input on the fakeprint.
+Every method is first subjected to the model-randomisation sanity check of~\cite{adebayo2018sanity}:
+a method passes when the Spearman correlation between profiles of the trained and of a randomly
+re-initialised network is below 0.5.
+
+\subsection{Common time--frequency grid and resolvability}\label{subsec:grid}
+Profiles of different detectors live on different frequency grids. We map all of them to one common
+grid, the bins of a 2\,048-point real FFT at 16\,kHz (7.81\,Hz), by adding each fine bin to its
+nearest common bin. Each generator has a predicted peak grid $k\cdot f_\mathrm{lat}$ given by its
+decoder's latent frame rate (MusicGen 50\,Hz; MusicLDM, AudioLDM2 and Mustango 100\,Hz; Stable Audio
+Open 21.53\,Hz)~\cite{afchar2025fourier}. A grid is \emph{resolvable} on a given frequency grid only
+if half its spacing exceeds the Hann main lobe ($\pm 2$ bins), i.e.\ $f_\mathrm{lat}/2 > 2\,\Delta f$.
+On the 7.81\,Hz grid the Stable Audio peaks (10.8\,Hz apart from the shifted control) fail this test,
+so for D1 and D3 the Stable Audio mass test cannot distinguish the peak mask from its control and is
+reported as uninformative rather than as negative evidence.
+
+\subsection{Mass test}\label{subsec:masstest}
+For each detector, method and generator we measure the share of the in-band (1--7\,kHz) profile mass
+that falls within $\pm 3$\,Hz of the predicted peaks (at least half a bin), divided by the share of
+bins in that mask (\emph{lift}; 1 means no preference). A row counts as \emph{on peaks} only if all
+four controls agree: the lower bootstrap bound of the lift exceeds 1; the paired difference to the
+same mask shifted by $f_\mathrm{lat}/2$ on the same clips is positive; the lift beats 200 random masks
+with the same number of peaks ($p<0.05$); and it exceeds the upper bound of the lift of the same mask
+on real clips.
+
+\subsection{Interventions}\label{subsec:interventions}
+A map showing the peaks does not prove that the detector uses them. On 50 test clips per class we
+apply interventions to the waveform and measure $\Delta\mathrm{logit} = \mathrm{logit}_\text{before}
+- \mathrm{logit}_\text{after}$ on raw logits: a notch on the predicted peaks ($\pm1$\,Hz, bins lowered
+to the local 15\,Hz median, 20\,Hz--7.98\,kHz), the same notch shifted by $f_\mathrm{lat}/2$,
+16-bit requantisation, MP3/AAC/Opus at 64\,kbps and speed changes of $\times 0.9$ and $\times 1.1$.
+Codec-matched detectors receive codec-matched fakes. Because a notch also lowers any spectral bin that
+stands above its neighbourhood, it changes the score of real clips too. We therefore report the notch
+effect as a difference in differences. With $\delta = \Delta\mathrm{logit}_\text{peaks} -
+\Delta\mathrm{logit}_\text{shifted}$ per clip,
+\begin{equation}
+\mathrm{DiD}_{g} = \bar\delta_{\,\text{fakes of } g} - \bar\delta_{\,\text{real, grid of } g},
+\end{equation}
+with a two-sample caption bootstrap interval. The peaks matter for a detector when the lower bound of
+$\mathrm{DiD}_g$ is positive, and they matter beyond ordinary clip-to-clip variation when
+$\mathrm{DiD}_g$ also exceeds the median absolute logit difference between two different clips of
+generator $g$. Combining the mass test (at least two of four methods on peaks for D1/D3) with the
+notch result gives one of four outcomes per detector and generator: the detector uses the peaks and
+the map shows it; it uses them but the map hides it; the map shows a correlate, not the cause; or no
+sign of the peaks.
