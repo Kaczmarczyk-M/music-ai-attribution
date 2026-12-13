@@ -50,6 +50,17 @@ shasum -a 256 results/osoba2/X_fakeprint_nfft16384_win200_1000-7000.npy
 
 Cache okien audio dla D1 (`audio_win5s_from2.5s.npy`, 9,8 GB) nie jest udostępniany. Notebook policzy go sam przy pierwszym uruchomieniu.
 
+**Cache po kodeku YouTube (A1, krok 6b).** Te same tablice z fake'ami zakodowanymi jak klip real o tym samym opisie
+(`x5/codec.py`; klipy real bez zmian). Tworzy je `python -m x5.a1 codec-cache` (ok. 12 min na 8 rdzeniach, wymaga
+pełnych danych i ffmpeg); sha256 zapisane w `results/experiments/codec_cache.json`.
+
+| plik | rozmiar | sha256 |
+|---|---|---|
+| `X_fakeprint_nfft16384_win200_1000-7000_yt.npy` | 773 MB | `793c5c9791454893d2aa210cb6f366d42d72f4f60162d2f29c63121e51b13046` |
+| `audio_win5s_from2.5s_yt.npy` | 9,8 GB | `a0de0913842c3aed1a2dba03622808b100bff825efe8b284ed5a52fde8a980b5` |
+
+Wynik kodeka zależy od wersji ffmpeg (cache policzony z ffmpeg 9.0.2), więc sha256 innej maszyny może się różnić.
+
 ## 4. Podział (K1)
 
 Do czasu `contracts/splits.csv` od Osoby 3 podział liczy reguła hash: md5(`caption_id`) mod 10, czyli 0–6 train, 7 val, 8–9 test (`x5.data.split_of`). Jeśli plik `contracts/splits.csv` istnieje (kolumny `caption_id`, `split`), `load_meta` używa go automatycznie.
