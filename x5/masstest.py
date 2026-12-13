@@ -43,15 +43,19 @@ def random_lift(P, fr, n_peaks, n=N_RANDOM, seed=0, delta=DELTA_HZ, band=BAND):
 
 
 def mass_row(P, fr, cls, cap, gen, peaks, peaks_shifted, n_random=N_RANDOM, seed=0, delta=DELTA_HZ):
-    """Jeden wiersz tabeli testu masy dla profili P [N, F] klipów o klasach `cls` i opisach `cap`."""
-    cls, cap = np.asarray(cls), np.asarray(cap)
-    sel, real_sel = cls == gen, cls == "real"
+    """Jeden wiersz tabeli testu masy dla profili P [N, F] klipów o klasach `cls` i opisach `cap`.
+    Klipy z zerowym profilem w paśmie (np. Grad-CAM po ReLU) nie mają rozkładu masy i są pomijane (n_empty)."""
+    cls, cap, P = np.asarray(cls), np.asarray(cap), np.asarray(P)
+    fr = np.asarray(fr, float)
+    nonzero = P[:, (fr >= BAND[0]) & (fr <= BAND[1])].sum(1) > 0
+    sel, real_sel = (cls == gen) & nonzero, (cls == "real") & nonzero
+    n_empty = int(((cls == gen) & ~nonzero).sum())
     ms, exp = mass(P[sel], fr, peaks, delta)
     ms_sh, exp_sh = mass(P[sel], fr, peaks_shifted, delta)
     ms_re, _ = mass(P[real_sel], fr, peaks, delta)
     lift, lift_sh, lift_re = ms / exp, ms_sh / exp_sh, ms_re / exp
     rnd = random_lift(P[sel], fr, len(peaks), n_random, seed, delta)
-    row = dict(gen=gen, n=int(sel.sum()), expected=round(float(exp), 3),
+    row = dict(gen=gen, n=int(sel.sum()), n_empty=n_empty, expected=round(float(exp), 3),
                lift=bootstrap_ci(lift, cap[sel]), lift_shifted=bootstrap_ci(lift_sh, cap[sel]),
                lift_real=bootstrap_ci(lift_re, cap[real_sel]), diff_vs_shifted=vs_control(lift, lift_sh, cap[sel]),
                p_random=float((1 + (rnd >= lift.mean()).sum()) / (1 + n_random)))

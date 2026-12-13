@@ -64,3 +64,15 @@ def test_mass_row_detects_peaks_and_rejects_uniform():
     flat = mass_row(np.ones_like(P), FP_FREQS, cls, cap, g, predicted_peaks(g), predicted_peaks(g, shift=0.5),
                     n_random=50)
     assert not flat["on_peaks"]
+
+
+def test_mass_row_skips_empty_profiles():
+    """Grad-CAM po ReLU bywa zerowy w całym paśmie: taki klip nie ma rozkładu masy i nie może dać nan w wierszu."""
+    g = "TTM01_MusicGen"
+    P = np.vstack([_profiles(g, 30, True), _profiles(g, 30, False)])
+    P[:5] = 0
+    cls = np.array([g] * 30 + ["real"] * 30)
+    cap = np.tile(np.arange(30), 2)
+    row = mass_row(P, FP_FREQS, cls, cap, g, predicted_peaks(g), predicted_peaks(g, shift=0.5), n_random=50)
+    assert row["n"] == 25 and row["n_empty"] == 5
+    assert np.all(np.isfinite(row["lift"])) and row["on_peaks"]
