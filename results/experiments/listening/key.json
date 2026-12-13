@@ -1,0 +1,142 @@
+[
+ {
+  "pair": 1,
+  "gen": "TTM02_MusicLDM",
+  "caption_id": "-m9pH0WXQto",
+  "interv": "notch_peaks",
+  "processed": "B"
+ },
+ {
+  "pair": 2,
+  "gen": "TTM05_Mustango",
+  "caption_id": "-BIMKnb3tlo",
+  "interv": "notch_shifted",
+  "processed": "A"
+ },
+ {
+  "pair": 3,
+  "gen": "TTM02_MusicLDM",
+  "caption_id": "0KCVgexi4yU",
+  "interv": "notch_peaks",
+  "processed": "A"
+ },
+ {
+  "pair": 4,
+  "gen": "TTM01_MusicGen",
+  "caption_id": "1WlvXneu6oY",
+  "interv": "notch_peaks",
+  "processed": "A"
+ },
+ {
+  "pair": 5,
+  "gen": "TTM04_StableAudio",
+  "caption_id": "2G5bSYHcJSM",
+  "interv": "notch_shifted",
+  "processed": "A"
+ },
+ {
+  "pair": 6,
+  "gen": "TTM05_Mustango",
+  "caption_id": "-0Gj8-vB1q4",
+  "interv": "notch_peaks",
+  "processed": "A"
+ },
+ {
+  "pair": 7,
+  "gen": "TTM01_MusicGen",
+  "caption_id": "1WlvXneu6oY",
+  "interv": "notch_shifted",
+  "processed": "A"
+ },
+ {
+  "pair": 8,
+  "gen": "TTM03_AudioLDM2",
+  "caption_id": "-OAyRsvFGgc",
+  "interv": "notch_shifted",
+  "processed": "A"
+ },
+ {
+  "pair": 9,
+  "gen": "TTM03_AudioLDM2",
+  "caption_id": "-OAyRsvFGgc",
+  "interv": "notch_peaks",
+  "processed": "A"
+ },
+ {
+  "pair": 10,
+  "gen": "TTM03_AudioLDM2",
+  "caption_id": "-FlvaZQOr2I",
+  "interv": "notch_peaks",
+  "processed": "A"
+ },
+ {
+  "pair": 11,
+  "gen": "TTM01_MusicGen",
+  "caption_id": "1PKxdTlquCA",
+  "interv": "notch_peaks",
+  "processed": "B"
+ },
+ {
+  "pair": 12,
+  "gen": "TTM04_StableAudio",
+  "caption_id": "2G5bSYHcJSM",
+  "interv": "notch_peaks",
+  "processed": "B"
+ },
+ {
+  "pair": 13,
+  "gen": "TTM02_MusicLDM",
+  "caption_id": "0KCVgexi4yU",
+  "interv": "notch_shifted",
+  "processed": "B"
+ },
+ {
+  "pair": 14,
+  "gen": "TTM02_MusicLDM",
+  "caption_id": "-m9pH0WXQto",
+  "interv": "notch_shifted",
+  "processed": "A"
+ },
+ {
+  "pair": 15,
+  "gen": "TTM05_Mustango",
+  "caption_id": "-BIMKnb3tlo",
+  "interv": "notch_peaks",
+  "processed": "B"
+ },
+ {
+  "pair": 16,
+  "gen": "TTM05_Mustango",
+  "caption_id": "-0Gj8-vB1q4",
+  "interv": "notch_shifted",
+  "processed": "B"
+ },
+ {
+  "pair": 17,
+  "gen": "TTM04_StableAudio",
+  "caption_id": "2Ui85-AOLyo",
+  "interv": "notch_peaks",
+  "processed": "A"
+ },
+ {
+  "pair": 18,
+  "gen": "TTM03_AudioLDM2",
+  "caption_id": "-FlvaZQOr2I",
+  "interv": "notch_shifted",
+  "processed": "A"
+ },
+ {
+  "pair": 19,
+  "gen": "TTM01_MusicGen",
+  "caption_id": "1PKxdTlquCA",
+  "interv": "notch_shifted",
+  "processed": "B"
+ },
+ {
+  "pair": 20,
+  "gen": "TTM04_StableAudio",
+  "caption_id": "2Ui85-AOLyo",
+  "interv": "notch_shifted",
+  "processed": "B"
+ }
+]
