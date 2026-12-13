@@ -4,11 +4,12 @@
     D0 = load("D0")                     # regresja logistyczna na fakeprincie
     D1 = load("D1", device="mps")       # CNN na log-STFT (7,81 Hz/bin)
     D2 = load("D2")                     # SONICS SpecTTTra-α 5 s (fork z poprawką resamplingu)
+    D1y = load("D1_cnn_yt")             # D1 trenowany na fake'ach po kodeku YouTube (x5.codec)
+    D3 = load("D3_resnet18_yt")         # ResNet18 na tym samym STFT, też po kodeku YouTube
     p = D1.predict_proba(wave, sr)      # dowolna Fs: resampling do 16 kHz w środku
 
-Wagi D0 i D1 leżą w results/osoba2/ (trening: python -m x5.train_detector).
-D1 ma też wejście spektrogramowe (D1.spec, D1.net) do atrybucji (IG, Grad-CAM, Occlusion; Captum też zadziała).
-Kod jest skopiowany z notebooks/X5_osoba2_lab.ipynb; wyniki w results/ policzył notebook.
+Wagi D0, D1 i D3 leżą w results/osoba2/ (trening: python -m x5.train_detector).
+D1 i D3 mają wejście spektrogramowe (det.spec, det.net) do atrybucji (x5.attribution).
 """
 from pathlib import Path
 
@@ -102,20 +103,50 @@ def _spec_cnn(ch=(16, 32, 64, 128, 256)):
     return SpecCNN()
 
 
+def _resnet18():
+    """D3: ResNet18 jak w FMC24 (bez wag ImageNet, 1 kanał wejścia, 1 logit), ale na tym samym STFT co D1.
+    FMC24 używa n_fft = 512 (31 Hz na bin), co nie rozdziela pików co 50 Hz; tutaj wspólna siatka 7,81 Hz na bin."""
+    import timm
+    import torch.nn as nn
+
+    class ResNet18Spec(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.body = timm.create_model("resnet18", pretrained=False, in_chans=1, num_classes=1)
+
+        def forward(self, s):  # s: [B, 1, F, T]
+            return self.body(s).squeeze(-1)
+
+    return ResNet18Spec()
+
+
+ARCHS = {"cnn": _spec_cnn, "resnet18": _resnet18}
+
+
 class SpecDetector(Detector):
-    """D1: CNN na liniowym log-STFT. Wejście sieci to spektrogram [B, 1, F, T] (spec), więc atrybucje liczy się na nim."""
+    """D1 (arch="cnn") i D3 (arch="resnet18"): sieć na liniowym log-STFT. Wejście sieci to spektrogram [B, 1, F, T]
+    (spec), więc atrybucje liczy się na nim. Oba detektory mają tę samą siatkę (x5.grid)."""
     name = "D1_cnn"
 
-    def __init__(self, device="cpu", cfg=D1_CFG, weights=None):
+    def __init__(self, device="cpu", cfg=D1_CFG, weights=None, arch="cnn", name=None):
         import torch
-        self.torch, self.cfg, self.device = torch, cfg, torch.device(device)
+        self.torch, self.cfg, self.device, self.arch = torch, cfg, torch.device(device), arch
+        self.name = name or ("D1_cnn" if arch == "cnn" else f"D3_{arch}")
         self.n_fft, self.hop = cfg["N_FFT"], cfg["HOP"]
         self.freqs = np.fft.rfftfreq(self.n_fft, 1 / SR)
         self.window = torch.hann_window(self.n_fft, device=self.device)
-        self.net = _spec_cnn().to(self.device)
+        self.net = ARCHS[arch]().to(self.device)
         if weights is not None:
             self.net.load_state_dict(torch.load(weights, map_location=self.device))
         self.net.eval()
+
+    def cam_layer(self, net=None):
+        """Warstwa dla Grad-CAM: ostatnia konwolucja CNN (jak w notebooku), wyjście ostatniego bloku ResNet."""
+        net = net or self.net
+        if self.arch == "resnet18":
+            return net.body.layer4
+        from .attribution import last_conv
+        return last_conv(net)
 
     def spec(self, audio):
         """audio [B, N] (tensor na device) → znormalizowany log-|STFT| [B, 1, F, T] (top_db = 80 per klip)."""
@@ -174,14 +205,25 @@ class SonicsDetector(Detector):
 
 
 # ---------------------------------------------------------------- fabryka
+# Detektory spektrogramowe: nazwa → (architektura, plik wag w results/osoba2). Sufiks _yt: trening na fake'ach po kodeku
+# YouTube (x5.codec), czyli bez różnicy kodeka między klasami.
+SPEC_MODELS = {
+    "D1_cnn": ("cnn", f"D1_cnn_nfft{D1_CFG['N_FFT']}_hop{D1_CFG['HOP']}.pt"),
+    "D1_cnn_yt": ("cnn", "D1_cnn_all_yt.pt"),
+    "D3_resnet18_yt": ("resnet18", "D3_resnet18_all_yt.pt"),
+}
+
+
 def load(name, device="cpu", results=RESULTS, weights=None):
-    """name: D0 | D1 | D2 (albo pełne nazwy D0_logistic, D1_cnn, D2_spectttra). weights: inny plik wag (np. model bez g)."""
-    key = name.split("_")[0].upper()
+    """name: D0 | D1 | D2 albo pełna nazwa (D0_logistic, D1_cnn, D1_cnn_yt, D3_resnet18_yt, D2_spectttra).
+    weights: inny plik wag (np. model bez generatora g)."""
     results = Path(results)
-    if key == "D0":
+    full = {"D0": "D0_logistic", "D1": "D1_cnn", "D2": "D2_spectttra", "D3": "D3_resnet18_yt"}.get(name.upper(), name)
+    if full == "D0_logistic":
         return LogisticFakeprint.from_file(weights or results / "D0_logistic.joblib")
-    if key == "D1":
-        return SpecDetector(device, weights=weights or results / f"D1_cnn_nfft{D1_CFG['N_FFT']}_hop{D1_CFG['HOP']}.pt")
-    if key == "D2":
+    if full in SPEC_MODELS:
+        arch, file = SPEC_MODELS[full]
+        return SpecDetector(device, weights=weights or results / file, arch=arch, name=full)
+    if full == "D2_spectttra":
         return SonicsDetector(device=device)
     raise ValueError(f"nieznany detektor: {name}")

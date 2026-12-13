@@ -1,0 +1,19 @@
+# Część A (x5/). Część B ma własny projekt w partB/ (uv, Python 3.11).
+[project]
+name = "x5"
+version = "0.1.0"
+description = "X5, część A: czy detektory muzyki AI patrzą na piki dekodera (SIWY 2026Z)"
+requires-python = ">=3.14"
+
+[tool.ruff]
+line-length = 130
+target-version = "py314"
+extend-exclude = ["notebooks", "partB", "article"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E731", "B905"]   # lambdy w słownikach interwencji; zip bez strict (długości sprawdzane osobno)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

@@ -1,0 +1,42 @@
+"""Skrypt treningowy na małym syntetycznym FakeMusicCaps (CPU, sekundy)."""
+import json
+
+import pytest
+
+from x5 import train_detector
+
+
+def run(tiny_fmc, tmp_path, *args):
+    out = tmp_path / "out"
+    train_detector.main(["--data-root", str(tiny_fmc), "--out", str(out), "--fp-cache", "", "--audio-cache", "",
+                         *args])
+    return out
+
+
+def test_d0_learns_synthetic_peaks(tiny_fmc, tmp_path):
+    out = run(tiny_fmc, tmp_path, "--detector", "D0")
+    assert (out / "D0_logistic_all.joblib").exists()
+    res = json.loads((out / "train_D0_all.json").read_text())["result"]
+    assert res["val_auc"] > 0.9
+    assert {r["gen"] for r in res["test"]} == {"TTM01_MusicGen", "TTM02_MusicLDM", "TTM03_AudioLDM2",
+                                               "TTM04_StableAudio", "TTM05_Mustango"}
+
+
+def test_holdout_is_reported(tiny_fmc, tmp_path):
+    out = run(tiny_fmc, tmp_path, "--detector", "D0", "--holdout", "TTM05_Mustango")
+    res = json.loads((out / "train_D0_without_TTM05_Mustango.json").read_text())["result"]
+    held = [r for r in res["test"] if r["held_out"]]
+    assert [r["gen"] for r in held] == ["TTM05_Mustango"]
+
+
+@pytest.mark.parametrize("detector,model", [("D1", "D1_cnn_all_t.pt"), ("D3", "D3_resnet18_all_t.pt")])
+def test_spec_detectors_train_one_epoch(tiny_fmc, tmp_path, detector, model):
+    out = run(tiny_fmc, tmp_path, "--detector", detector, "--epochs", "1", "--tag", "t")
+    assert (out / model).exists()
+    man = json.loads((out / f"train_{detector}_all_t.json").read_text())["run_manifest"]
+    assert man["inputs"]["epochs"] == 1
+
+
+def test_holdout_must_be_in_classes(tiny_fmc, tmp_path):
+    with pytest.raises(AssertionError):
+        run(tiny_fmc, tmp_path, "--detector", "D0", "--classes", "real", "TTM01_MusicGen", "--holdout", "TTM02_MusicLDM")
