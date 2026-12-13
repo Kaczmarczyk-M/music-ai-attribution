@@ -111,12 +111,12 @@
   ],
   "run_manifest": {
     "name": "fakeprint_peak_check",
-    "time": "2026-11-14 14:34",
+    "time": "2026-12-01 13:05",
     "seed": 0,
-    "commit": "brak-git",
+    "commit": "646b371",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
-    "python": "3.14.3",
+    "python": "3.14.5",
     "inputs": {
       "K5": "zast\u0119pnik",
       "K2": "kalkulator"

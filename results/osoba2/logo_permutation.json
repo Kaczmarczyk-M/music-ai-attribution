@@ -2,7 +2,7 @@
   "result": [
     {
       "similarity": "surowy fakeprint",
-      "rho": 0.5382155483552964,
+      "rho": 0.5191994521714322,
       "p_perm_rho": 0.058333333333333334,
       "top1": "3/5",
       "p_perm_top1": 0.16666666666666666,
@@ -10,7 +10,7 @@
     },
     {
       "similarity": "w\u0105ska sk\u0142adowa",
-      "rho": 0.2855595877840171,
+      "rho": 0.289580613039982,
       "p_perm_rho": 0.075,
       "top1": "4/5",
       "p_perm_top1": 0.016666666666666666,
@@ -19,12 +19,12 @@
   ],
   "run_manifest": {
     "name": "logo_permutation",
-    "time": "2026-11-14 16:40",
+    "time": "2026-12-01 13:21",
     "seed": 0,
-    "commit": "brak-git",
+    "commit": "646b371",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
-    "python": "3.14.3",
+    "python": "3.14.5",
     "inputs": {
       "logo": "logo.json",
       "test": "dok\u0142adny, wszystkie permutacje"

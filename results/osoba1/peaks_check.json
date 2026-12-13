@@ -1,0 +1,288 @@
+{
+  "result": {
+    "criterion": "wersja 1 (2026-12-01). Zapisane przed uruchomieniem na danych; zmiana = nowa wersja z dat\u0105.\n\nStatystyka na klip: kontrast c = \u015brednia w\u0105skiej sk\u0142adowej fakeprintu w \u00b11,5 Hz wok\u00f3\u0142 pik\u00f3w z kontraktu\n(k\u00b7f_lat w pa\u015bmie 1\u20137 kHz) minus to samo w \u00b11,5 Hz wok\u00f3\u0142 siatki przesuni\u0119tej ((k+\u00bd)\u00b7f_lat).\nW\u0105ska sk\u0142adowa = fakeprint \u2212 mediana z okna 15 Hz (jak w kroku 2 notebooka). Fakeprinty z cache X (fakeprint_v0).\nEtykiety liczone na splicie train, kopie \u201e<id> 2.wav\u201d pomini\u0119te, dla siatki danego generatora:\n  (a) dolna granica 95% CI \u015bredniego kontrastu generatora (bootstrap po caption_id, 2000 losowa\u0144, seed 0)\n      > g\u00f3rna granica 95% CI \u015bredniego kontrastu klip\u00f3w real na tej samej siatce;\n  (b) co najmniej 50% klip\u00f3w generatora ma kontrast powy\u017cej 95. percentyla kontrastu klip\u00f3w real na tej siatce.\n\u201ez pikami\u201d = (a) i (b); \u201es\u0142abe piki\u201d = (a) bez (b); \u201ebez pik\u00f3w\u201d = brak (a).\nW ocenie wyniku obalaj\u0105cego A1 (tabela A8) \u201es\u0142abe piki\u201d licz\u0105 si\u0119 jak \u201ebez pik\u00f3w\u201d.\nSplit test daje te same liczby jako replikacj\u0119; nie zmienia etykiet.\nZastrze\u017cenie: \u015brednie fakeprinty na train (krok 2 notebooka, results/osoba2/fakeprint_peak_check.json) by\u0142y\nju\u017c ogl\u0105dane, wi\u0119c (a) nie jest \u015blepe. Liczby per klip i kryterium (b) nie by\u0142y ogl\u0105dane.",
+    "labels": {
+      "TTM01_MusicGen": {
+        "f_lat_hz": 50.0,
+        "train": {
+          "n": 3868,
+          "n_real": 3670,
+          "delta": [
+            0.06667768193056882,
+            0.06519104357963008,
+            0.06815597683522305
+          ],
+          "delta_real": [
+            0.0006399651374748258,
+            0.00033111978409148515,
+            0.0009805198982375648
+          ],
+          "real_q95": 0.012214725173941326,
+          "prevalence": 0.8852119958634953
+        },
+        "test": {
+          "n": 1092,
+          "n_real": 1031,
+          "delta": [
+            0.068469008369575,
+            0.06556567358754853,
+            0.07129766557326833
+          ],
+          "delta_real": [
+            0.0007326456788835732,
+            0.000148651811890662,
+            0.0014052569172906565
+          ],
+          "real_q95": 0.011572974890288,
+          "prevalence": 0.8818681318681318
+        },
+        "label": "z pikami",
+        "label_test": "z pikami"
+      },
+      "TTM02_MusicLDM": {
+        "f_lat_hz": 100.0,
+        "train": {
+          "n": 3868,
+          "n_real": 3670,
+          "delta": [
+            0.021898258863883368,
+            0.021065042091902037,
+            0.02271724364076577
+          ],
+          "delta_real": [
+            -1.0120944708639246e-05,
+            -0.0004338724589055353,
+            0.0003587342076431644
+          ],
+          "real_q95": 0.017210211046527923,
+          "prevalence": 0.47905894519131337
+        },
+        "test": {
+          "n": 1092,
+          "n_real": 1031,
+          "delta": [
+            0.02294177489622106,
+            0.021403177523227415,
+            0.02448967618343832
+          ],
+          "delta_real": [
+            0.0005368909684236632,
+            -5.7026971352258054e-05,
+            0.0011774691002344822
+          ],
+          "real_q95": 0.0161267060383469,
+          "prevalence": 0.5045787545787546
+        },
+        "label": "s\u0142abe piki",
+        "label_test": "z pikami"
+      },
+      "TTM03_AudioLDM2": {
+        "f_lat_hz": 100.0,
+        "train": {
+          "n": 3868,
+          "n_real": 3670,
+          "delta": [
+            0.04678053269163558,
+            0.0457200730745757,
+            0.047878951318655376
+          ],
+          "delta_real": [
+            -1.0120944708639246e-05,
+            -0.0004338724589055353,
+            0.0003587342076431644
+          ],
+          "real_q95": 0.017210211046527923,
+          "prevalence": 0.8665977249224406
+        },
+        "test": {
+          "n": 1092,
+          "n_real": 1031,
+          "delta": [
+            0.04737512646359224,
+            0.045342525768344834,
+            0.04952989164125147
+          ],
+          "delta_real": [
+            0.0005368909684236632,
+            -5.7026971352258054e-05,
+            0.0011774691002344822
+          ],
+          "real_q95": 0.0161267060383469,
+          "prevalence": 0.8763736263736264
+        },
+        "label": "z pikami",
+        "label_test": "z pikami"
+      },
+      "TTM04_StableAudio": {
+        "f_lat_hz": 21.533203125,
+        "train": {
+          "n": 3868,
+          "n_real": 3670,
+          "delta": [
+            0.012098277206837286,
+            0.011673869616148053,
+            0.012528605422010747
+          ],
+          "delta_real": [
+            8.580589914500836e-06,
+            -0.0001313659016031173,
+            0.00014772324797513313
+          ],
+          "real_q95": 0.0068540784529054245,
+          "prevalence": 0.6028955532574974
+        },
+        "test": {
+          "n": 1092,
+          "n_real": 1031,
+          "delta": [
+            0.012282077815785556,
+            0.01148727128880924,
+            0.013142087511773457
+          ],
+          "delta_real": [
+            -0.0002648901740632521,
+            -0.0005129159171390817,
+            2.2040169450867154e-06
+          ],
+          "real_q95": 0.006127675133918402,
+          "prevalence": 0.6584249084249084
+        },
+        "label": "z pikami",
+        "label_test": "z pikami"
+      },
+      "TTM05_Mustango": {
+        "f_lat_hz": 100.0,
+        "train": {
+          "n": 3868,
+          "n_real": 3670,
+          "delta": [
+            0.06385533697327324,
+            0.06297589193615263,
+            0.06472973005799311
+          ],
+          "delta_real": [
+            -1.0120944708639246e-05,
+            -0.0004338724589055353,
+            0.0003587342076431644
+          ],
+          "real_q95": 0.017210211046527923,
+          "prevalence": 0.9868148914167528
+        },
+        "test": {
+          "n": 1092,
+          "n_real": 1031,
+          "delta": [
+            0.06476367094123678,
+            0.06312408315869347,
+            0.0664440876199983
+          ],
+          "delta_real": [
+            0.0005368909684236632,
+            -5.7026971352258054e-05,
+            0.0011774691002344822
+          ],
+          "real_q95": 0.0161267060383469,
+          "prevalence": 0.98992673992674
+        },
+        "label": "z pikami",
+        "label_test": "z pikami"
+      }
+    },
+    "width": {
+      "TTM01_MusicGen": {
+        "fakeprint": {
+          "center_hz": 0.25,
+          "fwhm_hz": 1.4864976388898867,
+          "hw10_hz": 1.1602538330607703,
+          "excess": 0.12028356080373938
+        },
+        "fft": {
+          "center_hz": 0.0,
+          "fwhm_hz": 0.14482158125044328,
+          "hw10_hz": 0.29844539177960716,
+          "excess": 12.442540539247574
+        }
+      },
+      "TTM02_MusicLDM": {
+        "fakeprint": {
+          "center_hz": -0.25,
+          "fwhm_hz": 1.2777426243105445,
+          "hw10_hz": 0.8996847338060397,
+          "excess": 0.062496976191680494
+        },
+        "fft": {
+          "center_hz": 0.0,
+          "fwhm_hz": 0.1110434578708717,
+          "hw10_hz": 0.11064880491883315,
+          "excess": 8.528049219938191
+        }
+      },
+      "TTM03_AudioLDM2": {
+        "fakeprint": {
+          "center_hz": -0.25,
+          "fwhm_hz": 1.283518606691576,
+          "hw10_hz": 1.0303188982124205,
+          "excess": 0.11851241910228447
+        },
+        "fft": {
+          "center_hz": 0.0,
+          "fwhm_hz": 0.11877144479843316,
+          "hw10_hz": 0.17983268327176544,
+          "excess": 10.576510366970917
+        }
+      },
+      "TTM04_StableAudio": {
+        "fakeprint": {
+          "center_hz": 0.0,
+          "fwhm_hz": 1.224326376410984,
+          "hw10_hz": 0.8505319923241857,
+          "excess": 0.03277986058815193
+        },
+        "fft": {
+          "center_hz": 0.0,
+          "fwhm_hz": 0.14576428961500482,
+          "hw10_hz": 0.19528147003584284,
+          "excess": 5.938725021887531
+        }
+      },
+      "TTM05_Mustango": {
+        "fakeprint": {
+          "center_hz": -0.25,
+          "fwhm_hz": 1.47404129900866,
+          "hw10_hz": 1.2801471463696212,
+          "excess": 0.13349460798641655
+        },
+        "fft": {
+          "center_hz": 0.0,
+          "fwhm_hz": 0.1553996305572295,
+          "hw10_hz": 0.39638251920602685,
+          "excess": 8.762633104754965
+        }
+      }
+    },
+    "notebook_settings": {
+      "DELTA_HZ": 3.0,
+      "NOTCH_HZ": 1.0
+    },
+    "bin_hz": {
+      "fakeprint": 0.9765625,
+      "fft": 0.1
+    }
+  },
+  "run_manifest": {
+    "name": "peaks_check",
+    "time": "2026-12-01 17:15",
+    "seed": 0,
+    "commit": "8d1be44",
+    "device": "cpu",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.5",
+    "inputs": {
+      "fakeprint_cache": "X_fakeprint_nfft16384_win200_1000-7000.npy",
+      "K5": "fakeprint_v0",
+      "K2": "contracts/peaks/*.json",
+      "split": "K1 (load_meta)",
+      "n_fft_clips": 50
+    }
+  }
+}
