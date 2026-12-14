@@ -169,6 +169,7 @@ make queues-top20
 flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/random.json PIECES=data/interim/generated.npy
 flock ~/code/siwy/scratch/gpu.lock make queue QUEUE=configs/runs/top20.json PIECES=data/interim/generated.npy
 make verdict
+make verdict-all
 ```
 
 Czasy z RTX 5080 dla pełnych danych: `pieces`, `b3` z `ARGS="--workers 16"`, `ngram` i `audit` po kilka
@@ -356,11 +357,18 @@ pierwsza oś jest wspólna dla 29 z 30 zapytań. ngram zostaje w rankingu z adno
 pochodzi ze skali jednej kolumny, a po standaryzacji r1 jest poniżej 0,5. Wyniki clamp3 z retrainingów
 raportuję dalej jako opis, bez miejsca w rankingu.
 
+Plan używa dwóch progów. "Podział pracy" pisze o kappa bliskim 1, a baza wiedzy o r1 powyżej 0,5.
+ARIA nie podaje progu dla kappa, więc biorę r1 >= 0,5. kappa clamp3 wynosi 0,527 i jest najwyższa z
+czterech metod, ale daleko jej do 1. Wariant `specific` z B2 nie zastępuje tej decyzji: collapse
+dotyczy macierzy wyników B1, a `specific` spadku log p po retrainingu.
+
 ### krok 19: verdict
 
 Kolejka z `PIECES=data/interim/generated.npy` zapisuje log p 100 utworów pod każdym przebiegiem
 w `runs/<run_id>/logp_<hash>.npy`. `make verdict` czyta je przez `partb.logp_store.load_logp`
-i zapisuje `results/b2/verdict.json`. Dla utworu `p = indices[i]` i metody m spadek to log p pod base
+i zapisuje `results/b2/verdict.json` z rankingiem gradcos i ngram. clamp3 jest tam w polach
+`excluded_methods` i `exclusion_reason`. `make verdict-all` liczy to samo z clamp3 i zapisuje
+`results/b2/verdict_with_clamp3.json`, jako opis. Dla utworu `p = indices[i]` i metody m spadek to log p pod base
 minus log p pod `top20-m-p<p>`. Ten sam spadek liczę dla każdego ukończonego R z `random.json`.
 Specyfikacja z manifestu każdego przebiegu musi być taka sama jak w kolejce.
 
@@ -392,25 +400,33 @@ samo jak losowy. Metoda z hubami albo z utworami o dużej normie gradientu może
 i wygrać w `raw` na wielu utworach bez atrybucji. Spadek swoisty to wychwytuje. Jego odchylenie po
 6 R ma medianę 22,4 nata, prawie tyle samo co spadek surowy, więc kontrola nie zabiera mocy testu.
 
-Wynik z 7.12.2026, 30 utworów, 20 losowych, k = 2,351, `provisional` false. Wariant `raw`: na 26 z 30
-utworów żadna metoda nie wygrywa, udział 0,867, przedział bootstrapu 0,667 do 0,967. Warunek obalający
-wymaga 0,9, więc formalnie nie zachodzi, ale 0,9 leży w przedziale. Wygrane: gradcos na utworach 72 i 11,
-ngram na 11, 7 i 88, clamp3 nigdzie. Wariant `specific`: 25 z 30 bez zwycięzcy, wygrane gradcos na 72,
-clamp3 na 9 i 86, ngram na 11 i 88. Utwory 72, 11 i 88 wygrywają w obu wariantach.
+Wynik z 14.12.2026, ranking gradcos i ngram, 30 utworów, 20 losowych, k = 2,351, `provisional` false.
+k zostaje policzone dla trzech metod z planu, bo regułę ustaliłem przed wynikami. Dla dwóch metod
+byłoby niższe, więc to wybór ostrożny.
+
+Wariant `raw`: na 26 z 30 utworów żadna metoda nie wygrywa, udział 0,867, przedział bootstrapu 0,733
+do 0,967. Warunek obalający wymaga 0,9, więc formalnie nie zachodzi, ale 0,9 leży w przedziale.
+Wygrane: gradcos na utworach 72 i 11, ngram na 11, 7 i 88. Wariant `specific`: 27 z 30 bez zwycięzcy,
+udział 0,9, przedział od 0,733 do 1,0, więc tu warunek obalający zachodzi. Wygrane: gradcos na 72,
+ngram na 11 i 88. Utwory 72, 11 i 88 wygrywają w obu wariantach.
 
 Średnia nadwyżka spadku nad losowymi w `raw`: gradcos 10,9 nata, przedział od -0,4 do 22,0, ngram 8,0,
-od -2,1 do 18,3, clamp3 -3,2, od -14,3 do 8,1. Wspólny spadek po usunięciu 20 utworów to ok. 313 natów
-na utwór, 0,31 nata na token, więc nadwyżka gradcos to ok. 3,5% tego spadku. Wszystkie przedziały
-obejmują zero i żadna para metod się nie różni. Kolejność po średniej to gradcos, ngram, clamp3 w obu
-wariantach. clamp3 wypada z rankingu przez collapse, opis przy `collapse.json`, więc zostaje para gradcos
-i ngram bez rozstrzygnięcia: różnica 3,0 nata, przedział od -11,6 do 16,9.
+od -2,1 do 18,3. W `specific`: gradcos 8,8, od -1,4 do 19,2, ngram 5,3, od -2,8 do 13,6. Wspólny spadek
+po usunięciu 20 utworów to ok. 313 natów na utwór, 0,31 nata na token, więc nadwyżka gradcos to ok. 3,5%
+tego spadku. Wszystkie przedziały obejmują zero. Różnica gradcos minus ngram to 3,0 nata, od -11,6
+do 16,9, w `specific` 3,6, od -9,0 do 15,5. Rankingu metod nie da się więc ustalić.
 
-Ile wygranych daje sam przypadek. Test ma poziom 0,05/3 na metodę, więc przy 3 niezależnych metodach
-utwór ma zwycięzcę z prawdopodobieństwem 0,049. Na 30 utworach to średnio 1,5 utworu. P(co najmniej
-4) wynosi 0,058, P(co najmniej 5) 0,015. Korelacja nadwyżek między metodami na utworach jest bliska
-zera, od -0,10 do 0,07, więc prawie tego nie zmienia. Kalibrację reguły sprawdziłem na samych
-przebiegach losowych: każdy R_j przeciw pozostałym 19 wygrywa w 9 z 600 testów `raw`, 0,015, przy
-nominalnym 1/60. W `raw` 4 utwory ze zwycięzcą to wynik na granicy przypadku. Wygrane rozkładają się
+Z clamp3 w `verdict_with_clamp3.json` wynik jest taki sam jak policzony 7.12.2026 dla trzech metod.
+clamp3 nie wygrywa w `raw` na żadnym utworze, więc `raw` się nie zmienia. W `specific` wygrywa na 9
+i 86, stąd 25 z 30 bez zwycięzcy. Jego średnia nadwyżka w `raw` to -3,2 nata, od -14,3 do 8,1.
+
+Ile wygranych daje sam przypadek. Test ma poziom 0,05/3 na metodę. Przy 2 niezależnych metodach utwór
+ma zwycięzcę z prawdopodobieństwem 0,033, na 30 utworach średnio 1,0 utworu. P(co najmniej 3) wynosi
+0,076, P(co najmniej 4) 0,016. Przy 3 metodach te liczby to 0,049, 1,5 utworu, 0,182 i 0,058.
+Korelacja nadwyżek między metodami na utworach jest bliska zera, od -0,10 do 0,07, więc prawie tego
+nie zmienia. Kalibrację reguły sprawdziłem na samych przebiegach losowych: każdy R_j przeciw pozostałym
+19 wygrywa w 9 z 600 testów `raw`, 0,015, przy nominalnym 1/60. 4 utwory ze zwycięzcą w `raw` są więc
+mało prawdopodobne pod samym przypadkiem, a 3 w `specific` mieszczą się w nim. Wygrane rozkładają się
 na różne utwory i różne metody, a off-target poza utworem przekracza k tylko raz, gradcos na utworze 1.
 
 B3 flaguje 2 ze 100 wygenerowanych utworów, 64 i 96. Żaden nie jest wśród 30 ocenianych, więc podział
@@ -542,7 +558,8 @@ Pełna lista z opisami: `make help`. Dodatkowe argumenty CLI podaje się przez `
 - `make ngram`, `make gradcos`, `make clamp3`: metody B1, wynik w `results/b1/<metoda>/`.
 - `make audit`: skopiowane źródła w top-20 i huby list, wynik w `results/b1/audit.json`.
 - `make collapse`: kappa, r1, r2:5 i p z ARIA dla czterech macierzy B1, wynik w `results/b1/collapse.json`.
-- `make verdict`: krok 19, wynik w `results/b2/verdict.json`.
+- `make verdict`: krok 19, ranking gradcos i ngram, wynik w `results/b2/verdict.json`.
+- `make verdict-all`: krok 19 z clamp3 jako opis, wynik w `results/b2/verdict_with_clamp3.json`.
 - `make b0-prepare`, `make b0-run`, `make b0-report`: B0 w `tools/b0`, wynik w `results/b0/b0.json`.
 - `make test-tools`: testy `tools/clamp3` i `tools/b0`, każde we własnym venv.
 
