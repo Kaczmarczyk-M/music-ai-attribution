@@ -1,0 +1,41 @@
+{
+  "result": {
+    "n_fake": 27605,
+    "seconds": 2138,
+    "fake_by_native_sr": {
+      "44100": 6155,
+      "48000": 21450
+    },
+    "real_by_native_sr": {
+      "44100": 1204,
+      "48000": 4180
+    },
+    "fake_with_real_caption": 0.9485600434703858,
+    "files": {
+      "results/osoba2/audio_win5s_from2.5s_yt.npy": "24d37d82322348adcd1fc71c9a4b86f821dba33cf580f4ae2ce8074fea7c0df4",
+      "results/osoba2/X_fakeprint_nfft16384_win200_1000-7000_yt.npy": "9f2c863c5181c92e88dcfd02e5ffd17a3ca4775d770f2204392b9a97992403ad"
+    }
+  },
+  "run_manifest": {
+    "name": "codec_cache",
+    "time": "2026-12-14 12:52",
+    "seed": 0,
+    "commit": "3981ab5",
+    "device": "cpu",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.5",
+    "inputs": {
+      "codec": {
+        "44100": "aac",
+        "48000": "opus"
+      },
+      "kbps": 128,
+      "ffmpeg": "ffmpeg version 7.1.1",
+      "base_caches": [
+        "results/osoba2/audio_win5s_from2.5s.npy",
+        "results/osoba2/X_fakeprint_nfft16384_win200_1000-7000.npy"
+      ],
+      "limit": null
+    }
+  }
+}
