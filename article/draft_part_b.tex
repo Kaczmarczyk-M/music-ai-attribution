@@ -1,0 +1,28 @@
+% Szkic części B artykułu X5 (osoba 3: walidacja atrybucji danych treningowych, audyt B3). Kompilacja w article/:
+%   latexmk -pdf draft_part_b.tex
+% Sekcja w sections/part_b.tex jest pisana tak, by dało się ją wkleić do wspólnego artykułu (\input{sections/part_b}).
+% Każda liczba w sections/part_b.tex pochodzi z partB/results/*, partB/configs/* albo z partB/README.md
+% (nazwa pliku w komentarzu przed akapitem). Bibliografia: x5.bib i part_b.bib.
+\documentclass{article}
+\usepackage{ismir,amsmath,cite,url}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\title{Does training-data attribution agree with retraining? (Part B draft)}
+\oneauthor{Anonymous}{X5 project}
+
+\sloppy
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Draft of the Part B section: validation of three music training-data attribution methods against
+retraining without their top-20 songs, and a memorization audit of the generated pieces.
+\end{abstract}
+
+\input{sections/part_b}
+
+\bibliography{x5,part_b}
+
+\end{document}

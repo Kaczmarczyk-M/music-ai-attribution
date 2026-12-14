@@ -1,0 +1,291 @@
+% Sekcja: część B (osoba 3), walidacja atrybucji danych treningowych i audyt kopiowania (B3).
+% Źródła liczb (partB/): configs/experiment.toml, configs/data.toml, README.md (sekcje B0, gate, B1,
+%   collapse, krok 19, B3), results/b0/b0.json, results/gate/effect.json, results/b1/pieces.json,
+%   results/b1/collapse.json, results/b1/audit.json, results/b1/{gradcos,graddot,ngram}/meta.json,
+%   results/b1/clamp3/run.json, results/b2/verdict.json, results/b2/verdict_with_clamp3.json,
+%   results/b3/summary.json, results/b3/copies.csv, partB/data/README.md.
+% Dokumenty planu (katalog główny repo): one-page-plan.md, karta projektu X5 w
+%   "MM_SIWY_26Z_student_projects (1).html" (What would refute it), "Podział pracy X5.html",
+%   "Baza wiedzy X5.html".
+% Nazwa pliku w komentarzu przed każdym akapitem. Odtworzenie: README.md części B, część Eksperyment.
+\section{Part B: validating training-data attribution}\label{sec:partb}
+
+% Źródła: pytanie z one-page-plan.md (Part B validation); 30 utworów i warunek obalający z 90 %
+%   z karty projektu X5 ("MM_SIWY_26Z_student_projects (1).html", What would refute it, Part B);
+%   one-page-plan.md: "Refuting result: None of the removals lowers log p(x) ... more than removing
+%   20 random songs", bez procentu; configs/experiment.toml (n_eval_pieces = 30).
+Part B asks which attribution method ranks training songs the same way as retraining does. We
+compare three methods: embedding similarity with CLaMP~3~\cite{wu2025clamp3}, gradient similarity
+(GradCos, the cosine between per-example loss gradients under the final model, a normalised
+single-checkpoint variant of TracIn~\cite{pruthi2020tracin}) and an interval $n$-gram match. For each
+of 30 evaluated generated pieces and each method we retrain the model without the method's top-20
+training songs and measure the drop in $\log p$ of the piece. We compare that drop with retraining
+without 20 random songs. Other music work attributes through unlearning~\cite{choi2025unlearning} or
+discusses how attribution outputs should be validated~\cite{kim2026tracing}; ARIA~\cite{han2026aria}
+gives the collapse diagnostic we use below. The refuting result comes from the project card: on
+90\,\% of the generated pieces, no method's top-20 removal changes the likelihood more than removing
+20 random songs. The one-page plan states the same without a percentage. We test it as at least
+90\,\% of the 30 evaluated pieces without a winner under the per-piece rule of
+Section~\ref{subsec:partb-rule}.
+
+\subsection{Setup}\label{subsec:partb-setup}
+
+% Źródła: configs/data.toml ([dedup], [filter], [units], [split], [tokenizer]), README.md (Licencje danych),
+%   partB/data/README.md (jak powstaje processed/: kroki 3 i 5; reguła reprezentanta; przebieg na pełnym
+%   archiwum: 9776 grup po łączeniu treści i aliasów, 8987 grup z reprezentantem przy E = 4096).
+\noindent\textbf{Data.} We use Lakh MIDI \emph{clean\_midi}~\cite{raffel2016lakh}. Drum tracks are
+dropped and all other tracks are merged into one REMI stream~\cite{huang2020pop} built with
+MidiTok~\cite{fradet2021miditok}, with 32 velocity bins and no tempo, time-signature or program
+tokens. Files with fewer than 64 notes are discarded. Files are grouped by normalised artist and
+title. Groups are then merged when they share a hash of the notes quantised to 24 steps per quarter
+note, or when their artist names are aliases and their titles match. Only groups with a file of at
+least 4\,096 tokens enter the split, 8\,987 of the 9\,776 merged groups, so short songs are left out.
+Near duplicates, pairs whose first 4\,096 tokens share at least 50\,\% of their 32-grams, are kept
+only once. Each song is one unit: its first 4\,096 tokens. A seeded permutation of the qualifying
+groups gives 1\,000 train, 100 validation and 400 held-out songs, with every group in at most one
+split.
+
+% Źródła: configs/experiment.toml ([model], [train], [experiment]), results/b1/gradcos/meta.json
+%   (n_params), results/gate/effect.json (repeat.max_abs_diff, tolerance), README.md
+%   (Powtarzalność; Eksperyment: czas retrainingu; Generowanie utworów; wybrane utwory).
+\noindent\textbf{Model and generation.} The model is a GPT-2-style decoder~\cite{radford2019gpt2}
+with 6 layers, 8 heads, width 256, context 1\,024 and tied embeddings, 5\,073\,664 parameters in
+total. Each unit gives four training windows of 1\,024 tokens. We train for 20 epochs with AdamW,
+batch 16, learning rate $10^{-3}$ with 100 warm-up steps and cosine decay to $10^{-4}$, weight decay
+0.1, bf16 and no gradient clipping. Training is deterministic. A repeat of the base run reproduces
+$\log p$ of all 100 generated pieces with a maximum difference of 0 (tolerance $10^{-4}$\,nats).
+Every retraining uses the seed and batch order of the base run. Removed songs stay in their batch
+with weight 0 in the loss, so the removal is the only change. One retraining takes 62--66\,s on an
+RTX 5080. From the base model we sample 100 pieces of 1\,024 tokens at temperature 1, with EOS
+masked so that all pieces have the same length. A seeded draw selects 30 of them for evaluation.
+
+% Źródła: one-page-plan.md (Part B validation: "twice without random 20 songs", "scale to 20 generated
+%   songs"; Part B memorization audit: "200 new songs", "from method top-20 songs"), karta projektu X5
+%   (30 utworów), configs/experiment.toml (n_random = 20, n_eval_pieces = 30), configs/data.toml
+%   ([split] n_heldout = 400), results/b3/summary.json (counts.heldout, settings.train_units).
+\noindent\textbf{Changes to the one-page plan.} The plan asked for two random removals, 20 evaluated
+pieces after a pilot, and a B3 baseline of 200 new songs compared with the top-20 songs. We use 20
+random removals, because the per-piece prediction interval needs a random spread. We evaluate 30
+pieces, the number in the project card. B3 uses the 400 held-out songs as its baseline and compares
+each piece with all 1\,000 train songs, which contain every top-20 list.
+
+\subsection{Attribution methods and the collapse diagnostic}\label{subsec:partb-methods}
+
+% Źródła: README.md (B1: metody), results/b1/gradcos/meta.json, results/b1/ngram/meta.json,
+%   results/b1/clamp3/run.json (sanity.self_top1, embedding_dim, ticks_per_quarter). ngram/meta.json nie ma
+%   pola sanity, a README.md (B1) opisuje sanity check tylko dla gradcos/graddot i clamp3.
+Each method scores the 30 pieces against the 1\,000 train songs. \textbf{GradCos} is the cosine
+between the gradient of $-\log p$ of the piece and the gradient of the summed loss over the four
+windows of a train song, under the base model. Gradients are full (5\,073\,664 dimensions), with no
+random projection as in TRAK~\cite{park2023trak} or the dattri default. GradDot, the dot product, is kept as a diagnostic and gets no retrainings.
+\textbf{CLaMP~3} converts tokens to MIDI (480 ticks per quarter note, tempo 120) and takes the cosine
+between global 768-dimensional C2 embeddings. \textbf{$N$-gram} extracts a melody (the highest pitch
+at each onset over all tracks) and compares bags of interval 3- to 6-grams, weighted by count times
+a smoothed IDF over the train set, by cosine. Intervals make it transposition-invariant. As a sanity
+check, the first 1\,024 tokens of 30 train songs are scored as queries. GradCos and GradDot rank the
+source song first for 30 of 30 queries, CLaMP~3 for 26 of 30. We did not run this check for
+$n$-gram.
+
+% Źródła: results/b0/b0.json (summary, aria_table1, lds_sem, n_test), README.md (B0).
+\noindent\textbf{B0: gradient code against ARIA.} Before B1 we ran GradDot and GradCos from
+dattri~0.3.0~\cite{deng2024dattri} on its MAESTRO MusicTransformer benchmark and computed the linear
+datamodeling score (LDS) on the 178 test pieces. With dattri's default 512-dimensional projection we
+obtain 0.0870 (GradDot) and 0.1092 (GradCos), against 0.089 and 0.112 in Table~1 of
+ARIA~\cite{han2026aria}. The standard error is about 0.011. Full gradients give 0.1226 and 0.1566, so
+the ARIA numbers match the projected version. B0 checks dattri's code, not ours; our GradCos code
+relies on the sanity check above.
+
+% Źródła: README.md (B1: definicje collapse, stan 7.12.2026, dno szumu 1000 x 30 i 5000 x 178, decyzja
+%   dla B2, "Plan używa dwóch progów"), results/b1/collapse.json, results/b1/audit.json (hubs, overlap),
+%   results/b1/clamp3/run.json (windows). Progi planu: "Podział pracy X5.html" (metoda zapadnięta,
+%   kappa bliskie 1, wypada z rankingu), "Baza wiedzy X5.html" (r1 powyżej 0,5 wyklucza z rankingu).
+%   Krotności dna szumu policzone z liczb README: 0,118 / 0,026 = 4,5; 0,123 / 0,011 = 11,2.
+%   Kolejność decyzji: git, commity 38aadde i 35bbb8e z 7.12.2026 (werdykt trzech metod i decyzja o clamp3
+%   w tym samym czasie).
+\noindent\textbf{Collapse.} Following Section~3.2 of ARIA and the authors' code, we arrange each score
+matrix as $S^\text{seg}$ with 1\,000 train rows and 30 query columns. $\kappa$ is the mean absolute
+Pearson correlation between columns, $r_1$ the share of the first squared singular value of the
+uncentred matrix, and $p$ the mean share of a column's energy carried by its mean
+(Table~\ref{tab:collapse}). ARIA gives no threshold for $\kappa$. Its only number is $r_1\ge0.5$,
+described as dominance of one component. Because $r_1$ depends on column offsets and scales, we also
+report it after centring and after standardising each column, and the share of queries in which the
+first centred axis has the majority sign. GradCos and GradDot are close to the MusicTransformer
+values in ARIA ($\kappa$ 0.123 and 0.129, $r_1$ 0.137 and 0.147), but the noise floor depends on the
+matrix shape. An i.i.d.\ $1000\times30$ matrix gives $r_1\approx0.045$ and $\kappa\approx0.026$; ARIA's
+$5000\times178$ shape gives 0.008 and 0.011. Our GradCos $\kappa$ is about 4.5 times its floor, ARIA's
+about 11 times, so matching values do not mean the same distance from noise. CLaMP~3 exceeds 0.5
+in raw, centred and standardised $r_1$, and its first axis has the same sign for 29 of 30 queries:
+one train-side direction shared by all queries. This matches its hubs. The 600 top-20 slots hold only
+243 distinct songs for CLaMP~3 (one song is in 21 of 30 lists), against 326 for $n$-gram and 430 for
+GradCos. Part of this comes from a length mismatch: a train embedding averages 4\,096 tokens, a query
+1\,024. Taking the best of four 1\,024-token train windows gives 305 distinct songs and shares on
+average 7.7 of 20 songs with the main lists. The $n$-gram flag comes from the scale of one column:
+after centring, the column of piece 73 carries 67\,\% of the energy, and after standardisation $r_1$
+falls to 0.382. Lists of two methods share on average 0.33 to 0.7 songs out of 20.
+
+\noindent\textbf{Exclusion rule.} The project planning documents give two rules for removing a
+collapsed method from the ranking: the division of work names $\kappa$ close to 1, the knowledge base
+$r_1$ above 0.5. Neither gives a usable decision here. No method has $\kappa$ near 1; the highest is
+CLaMP~3 with 0.527. The raw $r_1$ rule flags both CLaMP~3 and $n$-gram and would leave GradCos alone,
+with no ranking to make. We therefore applied our own rule: a method leaves the ranking when $r_1$
+stays at or above 0.5 after centring and after standardising each column. This rule is in neither
+ARIA nor the plan. We set it after computing the score matrices and recorded it together with the
+three-method B2 verdict, so it was not fixed in advance. Under it CLaMP~3 is excluded and reported
+only descriptively, and $n$-gram stays in the ranking with the note above.
+
+% Źródło: results/b1/collapse.json (kappa, r1, r1_centered, r1_standardized, p, v1_sign_share, collapsed).
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccccc}
+\toprule
+Method & $\kappa$ & $r_1$ & $r_1^\text{c}$ & $r_1^\text{s}$ & $p$ & sign & flag \\
+\midrule
+GradCos & .118 & .140 & .131 & .120 & .071 & 16/30 & no \\
+GradDot & .119 & .151 & .146 & .123 & .071 & 16/30 & no \\
+CLaMP~3 & .527 & .985 & .592 & .572 & .966 & 29/30 & yes \\
+$n$-gram & .279 & .938 & .931 & .382 & .433 & 25/30 & yes \\
+\bottomrule
+\end{tabular}
+\caption{Collapse diagnostic of the B1 score matrices. $r_1^\text{c}$, $r_1^\text{s}$: $r_1$ after
+centring and after standardising each column. Sign: queries whose first centred axis has the majority
+sign. Flag: $r_1\ge0.5$. Source: \emph{results/b1/collapse.json}.}
+\label{tab:collapse}
+\end{table}
+
+\subsection{Retraining test and decision rule}\label{subsec:partb-rule}
+
+% Źródła: results/gate/effect.json (noise.sd, pooled, random_runs, threshold_noise_sd), README.md (gate efektu).
+%   0,31 nata na token: średnia pieces[*].raw.random_mean z results/b2/verdict.json, 316,6 / 1024 = 0,309;
+%   wobec pooled.kept_median_drop 0,0096 to ok. 32 razy. 342 pod s1 i 302-324 pod R1..R6: README.md (krok 19).
+\noindent\textbf{Effect gate.} Before B1 we checked that removing 20 songs is visible above training
+noise, using the per-token $\log p$ of all 1\,000 train songs under the base run, a run with another
+seed and six random removals. The noise (other seed minus base) has a standard deviation of
+0.0209\,nats per token. Removed songs lose a median 0.346\,nats per token and kept songs 0.0096, a gap
+of 16.09 noise standard deviations against a threshold of 2. Each of the six runs passes on its own
+(13.94 to 18.53). The gate concerns the removed train songs themselves. On generated pieces every
+retraining lowers $\log p$ by about 0.31\,nats per token, about 30 times the median drop of kept train
+songs, and a change of seed alone lowers it more than a random removal does (below). Passing the gate
+therefore does not show that B2 has the power to detect method-specific effects.
+
+% Źródła: configs/experiment.toml (n_random, units_removed, pi_threshold, bootstrap_resamples),
+%   results/b2/verdict.json (settings.factor, factor_rule, methods, excluded_methods), README.md (krok 19).
+\noindent\textbf{Rule.} For piece $x$ and method $m$, the drop is $\log p_\text{base}(x)$ minus $\log p$
+under the run without the top-20 songs of $m$ for $x$. The same drop is computed under 20 random
+removals of 20 songs. A method wins on a piece when its drop exceeds the random mean by more than
+$k$ random standard deviations, $k=t_{n-1,\,1-0.05/3}\sqrt{1+1/n}$: a one-sided prediction interval
+at level $0.05/3$. With $n=20$, $k=2.351$, the pre-registered 2.35. We keep $k$ for three methods
+after excluding CLaMP~3, because the rule was fixed before the results; for two methods it would be
+lower. We ran all 90 top-20 retrainings (30 pieces, 3 methods), so CLaMP~3 can still be described.
+
+% Źródła: README.md (krok 19: dlaczego wariant specific; "Wariant raw to reguła z planu"; pilotaż na 100
+%   utworach pod R1..R6 i s1), results/b2/verdict.json (mediana pieces[*].specific.random_sd = 21,28,
+%   pieces[*].raw.random_sd = 22,75, po 30 utworach i 20 losowych przebiegach).
+\noindent\textbf{Raw and specific drop.} Every retraining lowers $\log p$ of all generated pieces.
+Under the six random removals of the gate the mean drop per run over the 100 pieces is 302 to
+324\,nats (342 under the other seed), and drops under different runs correlate at 0.89 to 0.92 across
+pieces. A method whose top-20 sets shift training more than a random set could therefore win in the
+raw drop on many pieces without any attribution. The raw drop is the rule of the plan. As our own
+addition we also apply the same rule to the \emph{specific} drop: the drop on the piece minus the
+mean drop on the other 99 pieces in the same run, computed in the same way for the random runs. Over
+the 20 random runs and 30 pieces of the final test, the median random standard deviation is
+21.3\,nats for the specific drop and 22.7\,nats for the raw drop, so the specific variant costs little
+power.
+
+% Źródła: results/b2/verdict.json (settings.bootstrap_resamples, bootstrap_stream), configs/experiment.toml.
+\noindent\textbf{Bootstrap.} Confidence intervals come from 10\,000 bootstrap resamples that draw
+pieces and random runs jointly, with replacement, and recompute the rule each
+time~\cite{efron1993bootstrap}. Methods are ranked by mean excess drop over the random mean. Two
+methods differ only if the 95\,\% interval of their difference excludes zero.
+
+\subsection{Results}\label{subsec:partb-results}
+
+% Źródła: results/b2/verdict.json (summary.raw, summary.specific, pieces), results/b2/verdict_with_clamp3.json.
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{raw} & \multicolumn{2}{c}{specific} \\
+Method & wins & mean excess & wins & mean excess \\
+\midrule
+GradCos & 2 & 10.9 [$-$0.4, 22.0] & 1 & 8.8 [$-$1.4, 19.2] \\
+$n$-gram & 3 & 8.0 [$-$2.1, 18.3] & 2 & 5.3 [$-$2.8, 13.6] \\
+\midrule
+CLaMP~3$^\ast$ & 0 & $-$3.2 [$-$14.3, 8.1] & 2 & 3.2 [$-$6.6, 13.5] \\
+\midrule
+no winner & \multicolumn{2}{c}{26/30, .867 [.733, .967]} & \multicolumn{2}{c}{27/30, .900 [.733, 1.00]} \\
+\bottomrule
+\end{tabular}
+\caption{Retraining test on 30 pieces with 20 random removals and $k=2.351$. Wins: pieces on which the
+method beats the random removals. Mean excess drop over the random mean in nats, with 95\,\% joint
+bootstrap intervals. $^\ast$Excluded from the ranking because of collapse; descriptive only. No
+winner: over the ranked methods GradCos and $n$-gram only; with CLaMP~3 it is 26/30 in raw and 25/30
+in specific. Sources: \emph{results/b2/verdict.json}, \emph{results/b2/verdict\_with\_clamp3.json}.}
+\label{tab:b2}
+\end{table}
+
+% Źródła: results/b2/verdict.json (summary.raw/specific: pieces_without_winner, share_without_winner,
+%   no_winner_share, refuting_result_holds, pairs; pieces[*].raw/specific win), README.md (krok 19),
+%   results/b2/verdict_with_clamp3.json (summary.raw: 26, refuting_result_holds false; summary.specific: 25,
+%   share 0,833, no_winner_share 0,633-0,967, refuting_result_holds false). 317 natów: średnia
+%   pieces[*].raw.random_mean z verdict.json po 30 utworach = 316,6; 316,6 / 1024 = 0,31 nata na token;
+%   nadwyżka gradcos 10,92 / 316,6 = 3,4 %.
+\noindent\textbf{No winner on most pieces.} In the raw drop, which is the rule of the plan, no
+method wins on 26 of 30 pieces (0.867, bootstrap interval 0.733 to 0.967; Table~\ref{tab:b2}). The
+refuting condition needs at least 0.9, so it does not hold, although 0.9 lies inside the interval.
+GradCos wins on pieces 72 and 11, $n$-gram on 11, 7 and 88. In the specific drop, our addition, 27 of
+30 pieces have no winner (0.9, interval 0.733 to 1.0). This sits exactly at the threshold; one more
+win would put it below. GradCos wins on 72 and $n$-gram on 11 and 88, and these three pieces win in
+both variants. With all three planned methods, CLaMP~3 included, the condition fails in both variants.
+CLaMP~3 wins on no piece in raw, so raw stays at 26 of 30. In the specific drop it wins on pieces 9
+and 86, leaving 25 of 30 without a winner (0.833, interval 0.633 to 0.967). The refuting condition
+thus holds only in the specific drop, only after excluding CLaMP~3, and only at the boundary. All
+mean-excess intervals include zero. The mean random drop over the 30 pieces is 317\,nats per piece
+(0.31\,nats per token), so the GradCos excess is about 3.4\,\% of it. The difference GradCos minus
+$n$-gram is 3.0\,nats ($-11.6$ to 16.9) in raw and 3.6 ($-9.0$ to 15.5) in specific. No pair of methods
+differs, and a ranking of the methods cannot be established.
+
+% Źródła: README.md (krok 19: ile wygranych daje sam przypadek; weryfikacja), results/b2/verdict.json
+%   (summary.off_target).
+\noindent\textbf{How many wins chance gives.} At level $0.05/3$ per method and two independent
+methods, a piece has a winner with probability 0.033, on average 1.0 of 30 pieces;
+$P(\ge3)=0.076$ and $P(\ge4)=0.016$. With three methods these numbers are 0.049, 1.5, 0.182 and 0.058.
+The correlation of excess drops between methods across pieces is $-0.10$ to 0.07, so independence is a
+fair approximation. We also calibrated the rule on the random runs alone: each random run tested
+against the other 19 wins in 9 of 600 raw tests (0.015, nominal 1/60). Four pieces with a winner in raw
+are thus unlikely under chance alone, while three in specific are within chance. The wins fall on
+different pieces and methods. The off-target drop (on the other 99 pieces) exceeds $k$ only once,
+for GradCos on piece 1. A separate numpy script without the verdict code reproduced all excesses and
+wins exactly, and the model and $\log p$ hashes agree with the manifests in all 113 runs.
+
+\subsection{Memorization audit (B3)}\label{subsec:partb-b3}
+
+% Źródła: results/b3/summary.json (threshold, percentile, counts, pairs, pieces_max_len, heldout_max_len,
+%   settings), results/b3/copies.csv, results/b1/audit.json (copies), results/b2/verdict.json (by_copy_flag).
+B3 asks whether a generated piece copies training songs. For each of the 100 generated pieces we find
+the longest contiguous run of melody intervals shared with any train song, using a suffix
+automaton over the train set~\cite{blumer1985automaton}. The threshold is the 95th percentile of the
+same statistic for the 400 held-out songs, cut to 1\,024 tokens like the generated pieces: 21
+intervals. Two of 100 pieces exceed it, piece 64 (57 intervals) and piece 96 (88 intervals). Both
+have several train sources; 116 piece--song pairs are above the threshold. The median is 7 intervals
+for generated pieces and 7.5 for held-out songs, whose maximum (100) is above that of the generated
+pieces (88). Neither flagged piece is among the 30 evaluated pieces. The share of copied sources in
+the top-20 lists of every method, and in the 20 random removal sets, is therefore 0, and the split of
+the verdict by copy flag has no flagged pieces. In the terms of the plan, the generated pieces do not
+copy the songs the methods point to, but with no evaluated copies B3 cannot tell whether a method
+would find a copied source when one exists.
+
+\subsection{Limitations}\label{subsec:partb-limits}
+
+% Źródła: configs/experiment.toml (n_eval_pieces, n_random), README.md (krok 19, B1, collapse),
+%   results/b2/verdict.json (settings.factor; średnia pieces[*].raw.random_mean = 316,6, 10,92 / 316,6 = 3,4 %).
+(i) The test uses 30 pieces and 20 random retrainings, one seed and one small model, so the
+intervals are wide and a 90\,\% threshold cannot be separated from 0.867 or 0.9.
+(ii) The common drop of about 317\,nats per piece dominates any method-specific effect; the largest
+mean excess is about 3.4\,\% of it.
+(iii) CLaMP~3 hubs and the 4\,096 vs 1\,024-token length mismatch make its retrainings remove largely
+the same set, so its 30 results are not independent.
+(iv) The exclusion rule that removes CLaMP~3 and keeps $n$-gram is our own and was set after the
+three-method verdict; the planned raw $r_1$ rule would also remove $n$-gram.
+(v) $k$ is kept for three methods although two are ranked, which makes the rule slightly
+conservative.
+(vi) No evaluated piece is a flagged copy, so B3 says nothing about attribution under copying.
