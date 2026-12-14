@@ -7,6 +7,7 @@
     interventions  notch, przesunięty notch, kodeki, prędkość; klipy real na siatce każdego generatora
     notch-did      efekt notcha względem kontroli na klipach real (różnica różnic)
     table          tabela A1: test masy + interwencje → który z czterech wyników wyszedł dla detektora i generatora
+    hum            kontrola: czy klipy real mają przydźwięk sieci 50/60 Hz, który leży na siatkach 50 i 100 Hz
 """
 import importlib
 import sys
@@ -19,6 +20,7 @@ COMMANDS = {
     "interventions": "interventions",
     "notch-did": "notch_did",
     "table": "notch_did:table_main",
+    "hum": "hum",
 }
 
 

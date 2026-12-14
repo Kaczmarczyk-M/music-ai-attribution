@@ -1,0 +1,131 @@
+{
+  "result": {
+    "val_auc": 0.9926543377621632,
+    "test": [
+      {
+        "gen": "TTM01_MusicGen",
+        "held_out": false,
+        "auc": 0.9919638976842367,
+        "auc_lo": 0.989068101839202,
+        "auc_hi": 0.9946364552899652,
+        "n_fake": 1092,
+        "n_real": 1062
+      },
+      {
+        "gen": "TTM02_MusicLDM",
+        "held_out": false,
+        "auc": 0.9967435655994978,
+        "auc_lo": 0.995389558089733,
+        "auc_hi": 0.9979501999911938,
+        "n_fake": 1092,
+        "n_real": 1062
+      },
+      {
+        "gen": "TTM03_AudioLDM2",
+        "held_out": true,
+        "auc": 0.9947202044659672,
+        "auc_lo": 0.9921613406654703,
+        "auc_hi": 0.9970573672383635,
+        "n_fake": 1092,
+        "n_real": 1062
+      },
+      {
+        "gen": "TTM04_StableAudio",
+        "held_out": false,
+        "auc": 0.9877214358146562,
+        "auc_lo": 0.9836195352338963,
+        "auc_hi": 0.99131537314113,
+        "n_fake": 1092,
+        "n_real": 1062
+      },
+      {
+        "gen": "TTM05_Mustango",
+        "held_out": false,
+        "auc": 0.9982090257513987,
+        "auc_lo": 0.9971086612089276,
+        "auc_hi": 0.9991932115956513,
+        "n_fake": 1092,
+        "n_real": 1062
+      }
+    ],
+    "labels": [
+      "real",
+      "TTM01_MusicGen",
+      "TTM02_MusicLDM",
+      "TTM04_StableAudio",
+      "TTM05_Mustango"
+    ],
+    "val_balanced_accuracy": 0.908956976620049,
+    "confusion": {
+      "real": {
+        "real": 0.660075329566855,
+        "TTM01_MusicGen": 0.007532956685499058,
+        "TTM02_MusicLDM": 0.1016949152542373,
+        "TTM04_StableAudio": 0.2175141242937853,
+        "TTM05_Mustango": 0.013182674199623353
+      },
+      "TTM01_MusicGen": {
+        "real": 0.0,
+        "TTM01_MusicGen": 0.9285714285714286,
+        "TTM02_MusicLDM": 0.038461538461538464,
+        "TTM04_StableAudio": 0.026556776556776556,
+        "TTM05_Mustango": 0.00641025641025641
+      },
+      "TTM02_MusicLDM": {
+        "real": 0.0,
+        "TTM01_MusicGen": 0.0009157509157509158,
+        "TTM02_MusicLDM": 0.9945054945054945,
+        "TTM04_StableAudio": 0.004578754578754579,
+        "TTM05_Mustango": 0.0
+      },
+      "TTM03_AudioLDM2": {
+        "real": 0.0009157509157509158,
+        "TTM01_MusicGen": 0.0,
+        "TTM02_MusicLDM": 0.3159340659340659,
+        "TTM04_StableAudio": 0.01098901098901099,
+        "TTM05_Mustango": 0.6721611721611722
+      },
+      "TTM04_StableAudio": {
+        "real": 0.0027472527472527475,
+        "TTM01_MusicGen": 0.0,
+        "TTM02_MusicLDM": 0.013736263736263736,
+        "TTM04_StableAudio": 0.9826007326007326,
+        "TTM05_Mustango": 0.0009157509157509158
+      },
+      "TTM05_Mustango": {
+        "real": 0.0009157509157509158,
+        "TTM01_MusicGen": 0.0,
+        "TTM02_MusicLDM": 0.011904761904761904,
+        "TTM04_StableAudio": 0.003663003663003663,
+        "TTM05_Mustango": 0.9835164835164835
+      }
+    }
+  },
+  "run_manifest": {
+    "name": "train_D1_multi_without_TTM03_AudioLDM2_yt",
+    "time": "2026-12-14 14:52",
+    "seed": 0,
+    "commit": "3981ab5",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.5",
+    "inputs": {
+      "classes": [
+        "real",
+        "TTM01_MusicGen",
+        "TTM02_MusicLDM",
+        "TTM03_AudioLDM2",
+        "TTM04_StableAudio",
+        "TTM05_Mustango"
+      ],
+      "holdout": [
+        "TTM03_AudioLDM2"
+      ],
+      "model": "D1_cnn_multi_without_TTM03_AudioLDM2_yt.pt",
+      "multiclass": true,
+      "max_per_class": null,
+      "epochs": 4,
+      "audio_cache": "/Users/michal/repo/music-ai-attribution/results/osoba2/audio_win5s_from2.5s_yt.npy"
+    }
+  }
+}

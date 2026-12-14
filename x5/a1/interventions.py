@@ -23,7 +23,8 @@ from scipy.special import expit
 from ..codec import native_sr_by_caption, youtube_like
 from ..data import GENS, SR, load_audio, to_sr
 from ..detectors import d1_window, load
-from ..fakeprint_v0 import fakeprint, predicted_peaks
+from ..signal.fakeprint import fakeprint
+from ..signal.peaks import predicted_peaks
 from ..signal.interventions import CODEC_KBPS, apply
 from .common import OUT, SEED, Clips, ffmpeg_version, rel, save
 

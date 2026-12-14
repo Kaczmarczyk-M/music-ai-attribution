@@ -86,6 +86,37 @@ def test_apply_rejects_bad_input():
         raise AssertionError("brak ValueError")
 
 
+def peak_hz(y, sr=SR):
+    return np.fft.rfftfreq(len(y), 1 / sr)[np.argmax(np.abs(np.fft.rfft(y)))]
+
+
+def test_gain_scales_and_clip_limits():
+    y, _ = apply("gain", tone(1000), SR, db=-6.0)
+    assert np.allclose(y, tone(1000) * 10 ** (-6 / 20), atol=1e-6)
+    y, _ = apply("gain", tone(1000), SR, db=20.0, clip=True)
+    assert np.abs(y).max() <= 1.0 and np.abs(apply("gain", tone(1000), SR, db=20.0)[0]).max() > 1.0
+
+
+def test_slowed_reverb_lowers_pitch_and_keeps_level():
+    x = tone(1000)
+    y, sr = apply("slowed_reverb", x, SR, factor=0.85)
+    assert sr == SR and len(y) > len(x)                                  # slower: longer
+    assert abs(peak_hz(y) - 850) < 2.0
+    assert abs(np.sqrt(np.mean(y ** 2)) / np.sqrt(np.mean(x ** 2)) - 1) < 1e-3
+
+
+def test_pitch_moves_tone_keeps_length():
+    y, sr = apply("pitch", tone(1000), SR, semitones=2)
+    assert len(y) == len(T) and abs(peak_hz(y) - 1000 * 2 ** (2 / 12)) < 3.0
+
+
+def test_remix_adds_other_and_boosts_bass():
+    x, other = tone(1000), tone(80)
+    y, sr = apply("remix", x, SR, other=other[: SR * 3])              # shorter "other" is looped
+    assert len(y) == len(x) and sr == SR
+    assert level(y, 80) > 0.5 * level(y, 1000)                         # -6 dB mix, then +6 dB below 150 Hz
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for t in tests:

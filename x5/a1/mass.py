@@ -16,7 +16,8 @@ import numpy as np
 
 from ..data import GENS
 from ..detectors import LogisticFakeprint
-from ..fakeprint_v0 import FP_FREQS, predicted_peaks
+from ..signal.fakeprint import FP_FREQS
+from ..signal.peaks import predicted_peaks
 from ..grid import COMMON_BIN_HZ, COMMON_FREQS, resolvable, to_common
 from ..masstest import DELTA_HZ, N_RANDOM, mass_row
 from .common import CACHE, FP_CACHE, OUT, Clips, rel, save

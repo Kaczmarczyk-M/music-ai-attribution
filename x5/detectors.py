@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from .data import RESULTS, SR, to_sr
-from .fakeprint_v0 import FP_FREQS, fakeprint   # 🟧 K5: podmienić na x5.signal od Osoby 1
+from .signal.fakeprint import FP_FREQS, fakeprint   # K5 (Osoba 1)
 
 
 class Detector:
@@ -82,11 +82,12 @@ def d1_window(x, sr=SR, cfg=D1_CFG):
     return np.pad(x, (0, n - len(x))).astype(np.float32)
 
 
-def _spec_cnn(ch=(16, 32, 64, 128, 256)):
+def _spec_cnn(ch=(16, 32, 64, 128, 256), n_out=1):
     import torch.nn as nn
 
     class SpecCNN(nn.Module):
-        """CNN w stylu [Afchar24]: 5 bloków conv3×3-BN-ReLU-maxpool, global average pooling, 2 warstwy FC."""
+        """CNN w stylu [Afchar24]: 5 bloków conv3×3-BN-ReLU-maxpool, global average pooling, 2 warstwy FC.
+        n_out = 1: jeden logit p(fake); n_out > 1: logity klas (A2, detektor wieloklasowy)."""
 
         def __init__(self):
             super().__init__()
@@ -95,15 +96,16 @@ def _spec_cnn(ch=(16, 32, 64, 128, 256)):
                 layers += [nn.Conv2d(c_in, c, 3, padding=1), nn.BatchNorm2d(c), nn.ReLU(), nn.MaxPool2d(2)]
                 c_in = c
             self.features = nn.Sequential(*layers)
-            self.head = nn.Sequential(nn.Linear(c_in, 64), nn.ReLU(), nn.Linear(64, 1))
+            self.head = nn.Sequential(nn.Linear(c_in, 64), nn.ReLU(), nn.Linear(64, n_out))
 
-        def forward(self, s):  # s: [B, 1, F, T]
-            return self.head(self.features(s).mean((-2, -1))).squeeze(-1)
+        def forward(self, s):  # s: [B, 1, F, T] → [B] (n_out = 1) albo [B, n_out]
+            out = self.head(self.features(s).mean((-2, -1)))
+            return out.squeeze(-1) if n_out == 1 else out
 
     return SpecCNN()
 
 
-def _resnet18():
+def _resnet18(n_out=1):
     """D3: ResNet18 jak w FMC24 (bez wag ImageNet, 1 kanał wejścia, 1 logit), ale na tym samym STFT co D1.
     FMC24 używa n_fft = 512 (31 Hz na bin), co nie rozdziela pików co 50 Hz; tutaj wspólna siatka 7,81 Hz na bin."""
     import timm
@@ -112,10 +114,11 @@ def _resnet18():
     class ResNet18Spec(nn.Module):
         def __init__(self):
             super().__init__()
-            self.body = timm.create_model("resnet18", pretrained=False, in_chans=1, num_classes=1)
+            self.body = timm.create_model("resnet18", pretrained=False, in_chans=1, num_classes=n_out)
 
         def forward(self, s):  # s: [B, 1, F, T]
-            return self.body(s).squeeze(-1)
+            out = self.body(s)
+            return out.squeeze(-1) if n_out == 1 else out
 
     return ResNet18Spec()
 
@@ -128,14 +131,14 @@ class SpecDetector(Detector):
     (spec), więc atrybucje liczy się na nim. Oba detektory mają tę samą siatkę (x5.grid)."""
     name = "D1_cnn"
 
-    def __init__(self, device="cpu", cfg=D1_CFG, weights=None, arch="cnn", name=None):
+    def __init__(self, device="cpu", cfg=D1_CFG, weights=None, arch="cnn", name=None, n_out=1):
         import torch
-        self.torch, self.cfg, self.device, self.arch = torch, cfg, torch.device(device), arch
+        self.torch, self.cfg, self.device, self.arch, self.n_out = torch, cfg, torch.device(device), arch, n_out
         self.name = name or ("D1_cnn" if arch == "cnn" else f"D3_{arch}")
         self.n_fft, self.hop = cfg["N_FFT"], cfg["HOP"]
         self.freqs = np.fft.rfftfreq(self.n_fft, 1 / SR)
         self.window = torch.hann_window(self.n_fft, device=self.device)
-        self.net = ARCHS[arch]().to(self.device)
+        self.net = ARCHS[arch](n_out=n_out).to(self.device)
         if weights is not None:
             self.net.load_state_dict(torch.load(weights, map_location=self.device))
         self.net.eval()
@@ -167,9 +170,12 @@ class SpecDetector(Detector):
         return float(1 / (1 + np.exp(-self.logits(w[None])[0])))
 
     def predict_windows(self, windows, batch_size=64):
-        """Zbiorczo dla gotowych okien d1_window [N, WIN_S·SR]."""
-        out = [self.logits(windows[i:i + batch_size]) for i in range(0, len(windows), batch_size)]
-        return 1 / (1 + np.exp(-np.concatenate(out)))
+        """Zbiorczo dla gotowych okien d1_window [N, WIN_S·SR]: p(fake) [N], a dla n_out > 1 softmax [N, n_out]."""
+        out = np.concatenate([self.logits(windows[i:i + batch_size]) for i in range(0, len(windows), batch_size)])
+        if self.n_out == 1:
+            return 1 / (1 + np.exp(-out))
+        e = np.exp(out - out.max(1, keepdims=True))
+        return e / e.sum(1, keepdims=True)
 
 
 # ---------------------------------------------------------------- D2

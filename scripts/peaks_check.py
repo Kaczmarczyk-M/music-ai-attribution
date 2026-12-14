@@ -7,7 +7,7 @@ KRYTERIUM, wersja 1 (2026-12-01). Zapisane przed uruchomieniem na danych; zmiana
 
 Statystyka na klip: kontrast c = średnia wąskiej składowej fakeprintu w ±1,5 Hz wokół pików z kontraktu
 (k·f_lat w paśmie 1–7 kHz) minus to samo w ±1,5 Hz wokół siatki przesuniętej ((k+½)·f_lat).
-Wąska składowa = fakeprint − mediana z okna 15 Hz (jak w kroku 2 notebooka). Fakeprinty z cache X (fakeprint_v0).
+Wąska składowa = fakeprint − mediana z okna 15 Hz (jak w kroku 2 notebooka). Fakeprinty z cache X (x5.signal.fakeprint).
 Etykiety liczone na splicie train, kopie „<id> 2.wav” pominięte, dla siatki danego generatora:
   (a) dolna granica 95% CI średniego kontrastu generatora (bootstrap po caption_id, 2000 losowań, seed 0)
       > górna granica 95% CI średniego kontrastu klipów real na tej samej siatce;
@@ -36,7 +36,8 @@ sys.path.insert(0, str(ROOT))
 
 from x5.common.stats import bootstrap_ci, save_result  # noqa: E402
 from x5.data import BAND, GENS, RESULTS, SR, load_audio, load_meta  # noqa: E402
-from x5.fakeprint_v0 import FP_FREQS, FP_MIN_WIN_HZ, FP_NFFT, fakeprint, predicted_peaks  # noqa: E402
+from x5.signal.fakeprint import FP_FREQS, FP_MIN_WIN_HZ, FP_NFFT, fakeprint  # noqa: E402
+from x5.signal.peaks import predicted_peaks  # noqa: E402
 
 OUT_DIR = ROOT / "results" / "osoba1"
 FP_CACHE = RESULTS / f"X_fakeprint_nfft{FP_NFFT}_win{int(FP_MIN_WIN_HZ)}_{BAND[0]}-{BAND[1]}.npy"
@@ -192,7 +193,7 @@ def run(n_fft_clips=N_FFT_CLIPS):
     result = dict(criterion=__doc__.split("KRYTERIUM, ")[1].split("SZEROKOŚĆ PIKÓW")[0].strip(),
                   labels=labels, width=widths, notebook_settings=NOTEBOOK,
                   bin_hz=dict(fakeprint=float(df), fft=float(1 / 10.0)))
-    inputs = dict(fakeprint_cache=FP_CACHE.name, K5="fakeprint_v0", K2="contracts/peaks/*.json",
+    inputs = dict(fakeprint_cache=FP_CACHE.name, K5="x5.signal.fakeprint", K2="contracts/peaks/*.json",
                   split="K1 (load_meta)", n_fft_clips=n_fft_clips)
     path = save_result("peaks_check", result, inputs=inputs, out_dir=OUT_DIR, seed=SEED)
     print(f"Zapisano {path}")

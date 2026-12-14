@@ -1,7 +1,8 @@
 import numpy as np
 
 from x5.data import BAND, GENS
-from x5.fakeprint_v0 import FP_FREQS, predicted_peaks
+from x5.signal.fakeprint import FP_FREQS
+from x5.signal.peaks import predicted_peaks
 from x5.grid import COMMON_BIN_HZ, COMMON_FREQS, resolvable, to_common
 from x5.masstest import mass, mass_row, peak_mask
 
