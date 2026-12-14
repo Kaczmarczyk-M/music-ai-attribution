@@ -5,7 +5,10 @@
     y, sr_y = apply("transcode", x, sr, codec="mp3", kbps=64)  # mp3, aac, opus
     y, sr_y = apply("speed", x, sr, factor=0.9)
     y, sr_y = apply("wav16", x, sr)                            # re-encoding alone: 16-bit WAV round-trip
-    y, sr_y = apply("gain", x, sr, db=-6.0)
+    y, sr_y = apply("gain", x, sr, db=-6.0)                    # clip=True: hard limit to [-1, 1] (distortion)
+    y, sr_y = apply("slowed_reverb", x, sr)                    # edited real audio (A2 hard negatives) [Morosanu26]
+    y, sr_y = apply("pitch", x, sr, semitones=2)
+    y, sr_y = apply("remix", x, sr, other=x2)
 
 Every intervention takes mono audio and returns (audio float32, sr). The rate can change (Opus decodes at 48 kHz),
 so pass the returned sr on to the detector, which resamples (x5.data.to_sr). The length is kept, except for speed.
@@ -80,12 +83,50 @@ def wav16(x, sr):
     return sf.read(buf, dtype="float32")[0], sr
 
 
-def gain(x, sr, db):
-    """Volume change by `db` decibels, in floating point (no clipping)."""
-    return (np.asarray(x, np.float32) * np.float32(10 ** (db / 20))).astype(np.float32), sr
+def gain(x, sr, db, clip=False):
+    """Volume change by `db` decibels, in floating point; clip=True then limits to [-1, 1] like a full-scale file."""
+    y = np.asarray(x, np.float32) * np.float32(10 ** (db / 20))
+    return (np.clip(y, -1, 1) if clip else y).astype(np.float32), sr
 
 
-INTERVENTIONS = {"notch": notch, "transcode": transcode, "speed": speed, "wav16": wav16, "gain": gain}
+# ---- edited real recordings: hard negatives for A2 [Morosanu26]. Real music after edits people make to it.
+
+def _reverb_ir(sr, rt60, seed=0):
+    """Exponentially decaying noise: a plain synthetic room, -60 dB after rt60 seconds."""
+    t = np.arange(int(rt60 * sr)) / sr
+    return (np.random.default_rng(seed).standard_normal(len(t)) * 10 ** (-3 * t / rt60)).astype(np.float32)
+
+
+def slowed_reverb(x, sr, factor=0.85, rt60=1.5, wet=0.3):
+    """The "slowed + reverb" edit: playback at ×factor (tempo and pitch down), then reverb mixed in at `wet`.
+    The level is kept at the RMS of the input."""
+    y, _ = speed(x, sr, factor)
+    r = signal.fftconvolve(y, _reverb_ir(sr, rt60))[:len(y)]
+    r *= np.sqrt(np.mean(y ** 2) / (np.mean(r ** 2) + 1e-12))
+    out = (1 - wet) * y + wet * r
+    return (out * np.sqrt(np.mean(np.square(x)) / (np.mean(out ** 2) + 1e-12))).astype(np.float32), sr
+
+
+def pitch(x, sr, semitones=2.0):
+    """Pitch shift without a tempo change (librosa phase vocoder + resampling), as in a key-changed cover/edit."""
+    import librosa
+    return librosa.effects.pitch_shift(np.asarray(x, np.float32), sr=sr, n_steps=semitones).astype(np.float32), sr
+
+
+def remix(x, sr, other, mix_db=-6.0, bass_db=6.0, bass_hz=150.0):
+    """A simple remix: another real recording mixed in `mix_db` below, then a low shelf of +bass_db under bass_hz.
+    `other` is mono at the same rate; it is cut or looped to the length of x."""
+    x = np.asarray(x, np.float32)
+    o = np.resize(np.asarray(other, np.float32), len(x))
+    o *= np.sqrt(np.mean(x ** 2) / (np.mean(o ** 2) + 1e-12)) * 10 ** (mix_db / 20)
+    y = x + o
+    sos = signal.butter(2, bass_hz, "lowpass", fs=sr, output="sos")
+    y = y + (10 ** (bass_db / 20) - 1) * signal.sosfiltfilt(sos, y)
+    return (y * np.sqrt(np.mean(x ** 2) / (np.mean(y ** 2) + 1e-12))).astype(np.float32), sr
+
+
+INTERVENTIONS = {"notch": notch, "transcode": transcode, "speed": speed, "wav16": wav16, "gain": gain,
+                 "slowed_reverb": slowed_reverb, "pitch": pitch, "remix": remix}
 
 
 def apply(name, audio, sr, **params):

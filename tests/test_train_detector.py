@@ -40,3 +40,25 @@ def test_spec_detectors_train_one_epoch(tiny_fmc, tmp_path, detector, model):
 def test_holdout_must_be_in_classes(tiny_fmc, tmp_path):
     with pytest.raises(AssertionError):
         run(tiny_fmc, tmp_path, "--detector", "D0", "--classes", "real", "TTM01_MusicGen", "--holdout", "TTM02_MusicLDM")
+
+
+def test_multiclass_d0_reports_confusion_of_the_held_out_generator(tiny_fmc, tmp_path):
+    out = run(tiny_fmc, tmp_path, "--detector", "D0", "--multiclass", "--holdout", "TTM05_Mustango")
+    res = json.loads((out / "train_D0_multi_without_TTM05_Mustango.json").read_text())["result"]
+    assert res["labels"] == ["real", "TTM01_MusicGen", "TTM02_MusicLDM", "TTM03_AudioLDM2", "TTM04_StableAudio"]
+    conf = res["confusion"]
+    assert set(conf) == set(res["labels"]) | {"TTM05_Mustango"}                 # also the held-out generator
+    for row in conf.values():
+        assert set(row) == set(res["labels"]) and abs(sum(row.values()) - 1) < 1e-9
+    # MusicLDM and AudioLDM2 share Mustango's 100 Hz grid in the synthetic data; Mustango never goes to real
+    assert conf["TTM05_Mustango"]["real"] < 0.5
+    assert res["val_balanced_accuracy"] > 0.5
+
+
+def test_multiclass_d1_trains_one_epoch(tiny_fmc, tmp_path):
+    out = run(tiny_fmc, tmp_path, "--detector", "D1", "--multiclass", "--epochs", "1", "--holdout", "TTM01_MusicGen",
+              "--tag", "t")
+    assert (out / "D1_cnn_multi_without_TTM01_MusicGen_t.pt").exists()
+    res = json.loads((out / "train_D1_multi_without_TTM01_MusicGen_t.json").read_text())["result"]
+    assert len(res["labels"]) == 5 and "TTM01_MusicGen" not in res["labels"]
+    assert abs(sum(res["confusion"]["TTM01_MusicGen"].values()) - 1) < 1e-9

@@ -102,7 +102,7 @@ def test_randomized_changes_weights_not_original(det):
 
 
 def test_logistic_fakeprint_weights_and_predict(tiny_fmc):
-    from x5.fakeprint_v0 import FP_FREQS, fakeprint
+    from x5.signal.fakeprint import FP_FREQS, fakeprint
     r = np.random.default_rng(0)
     X = np.vstack([r.random((20, len(FP_FREQS))), r.random((20, len(FP_FREQS))) + 0.5])
     y = np.repeat([0, 1], 20)

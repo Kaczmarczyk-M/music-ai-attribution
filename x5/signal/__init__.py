@@ -1,1 +1,1 @@
-"""Osoba 1: signal and artifacts. K3 interventions (interventions.py); the K5 fakeprint module comes later."""
+"""Osoba 1: signal and artifacts. K2 peaks (peaks.py), K3 interventions (interventions.py), K5 fakeprint (fakeprint.py)."""

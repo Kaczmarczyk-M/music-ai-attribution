@@ -17,7 +17,7 @@ from joblib import Parallel, delayed
 from ..codec import CODEC_OF_SR, KBPS, native_sr_by_caption, youtube_like
 from ..data import load_audio
 from ..detectors import d1_window
-from ..fakeprint_v0 import FP_FREQS, fakeprint
+from ..signal.fakeprint import FP_FREQS, fakeprint
 from .common import AUDIO_CACHE, AUDIO_CACHE_YT, FP_CACHE, FP_CACHE_YT, Clips, ffmpeg_version, rel, save
 
 

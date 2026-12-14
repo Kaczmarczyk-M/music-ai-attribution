@@ -13,6 +13,11 @@ Przykłady (z katalogu głównego repo):
 --classes  klasy brane pod uwagę (domyślnie real + 5 generatorów)
 --holdout  klasy wyłączone z train i val; w teście są, więc wynik pokazuje uogólnienie na nieznany generator
 --tag      dopisek do nazwy modelu i wyniku (np. yt dla cache po kodeku), żeby nie nadpisać modelu bazowego
+--multiclass  detektor wieloklasowy (A2): klasy = --classes bez --holdout, strata CrossEntropy, najlepsza epoka po
+           zbalansowanej accuracy na val. Wynik zawiera macierz pomyłek na teście: dla każdej klasy (także pominiętej)
+           udział jej klipów przypisanych do każdej klasy treningowej. p(fake) = 1 − p(real) daje AUC jak wyżej.
+    python -m x5.train_detector --detector D1 --multiclass --holdout TTM05_Mustango --device mps --tag yt \
+        --audio-cache results/osoba2/audio_win5s_from2.5s_yt.npy
 Wynik: model w --out oraz <run>.json (K7) z AUC na val i AUC per generator na test.
 """
 import argparse
@@ -20,12 +25,12 @@ import time
 from pathlib import Path
 
 import numpy as np
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 
 from .common.stats import bootstrap_ci, save_result
 from .data import CLASSES, DATA_ROOT, RESULTS, SR, load_audio, load_meta
 from .detectors import D1_CFG, LogisticFakeprint, SpecDetector, d1_window
-from .fakeprint_v0 import FP_FREQS, fakeprint
+from .signal.fakeprint import FP_FREQS, fakeprint
 
 
 def _parallel_map(fn, items, desc):
@@ -68,7 +73,10 @@ def windows_D1(meta, full_meta_len, audio_cache):
 
 
 def train_spec(det, A, rows, y, train, val, cfg):
-    """D1 i D3. Ta sama pętla co w notebooku: zbalansowane epoki, losowe 3 s z okna 5 s, AdamW, najlepsza epoka po val AUC."""
+    """D1 i D3. Ta sama pętla co w notebooku: zbalansowane epoki, losowe 3 s z okna 5 s, AdamW, najlepsza epoka po val AUC.
+    Detektor wieloklasowy (det.n_out > 1, y = indeks klasy): train_spec_multi."""
+    if det.n_out > 1:
+        return train_spec_multi(det, A, rows, y, train, val, cfg)
     import torch
     import torch.nn as nn
     r = np.random.default_rng(cfg["SEED"])
@@ -105,6 +113,56 @@ def train_spec(det, A, rows, y, train, val, cfg):
     return best
 
 
+def train_spec_multi(det, A, rows, y, train, val, cfg):
+    """Jak train_spec, ale dla n_out klas: w epoce tyle samo klipów z każdej klasy, CrossEntropy, najlepsza epoka po
+    zbalansowanej accuracy na val. y: indeks klasy 0..n_out-1 (wiersze spoza train/val mogą mieć -1)."""
+    import torch
+    import torch.nn as nn
+    r = np.random.default_rng(cfg["SEED"])
+    torch.manual_seed(cfg["SEED"])
+    by_class = [np.flatnonzero(train & (y == k)) for k in range(det.n_out)]
+    assert all(len(ix) for ix in by_class), "każda klasa treningowa musi mieć klipy w train"
+    val_idx = np.flatnonzero(val)
+    crop, n_win = int(cfg["CROP_S"] * SR), A.shape[1]
+    opt = torch.optim.AdamW(det.net.parameters(), lr=cfg["LR"], weight_decay=1e-4)
+    loss_fn = nn.CrossEntropyLoss()
+    best, best_state = -1.0, None
+    for ep in range(cfg["EPOCHS"]):
+        n = min(len(ix) for ix in by_class)
+        ep_idx = np.concatenate([r.choice(ix, n, replace=False) for ix in by_class])
+        r.shuffle(ep_idx)
+        det.net.train()
+        losses = []
+        for i in range(0, len(ep_idx), cfg["BATCH"]):
+            b = np.sort(ep_idx[i:i + cfg["BATCH"]])
+            off = r.integers(0, n_win - crop + 1, len(b))
+            xb = np.stack([A[rows[j], o:o + crop] for j, o in zip(b, off)]).astype(np.float32)
+            xb = torch.as_tensor(xb, device=det.device)
+            yb = torch.as_tensor(y[b], dtype=torch.long, device=det.device)
+            loss = loss_fn(det.net(det.spec(xb)), yb)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            losses.append(loss.item())
+        det.net.eval()
+        bacc = balanced_accuracy_score(y[val_idx], det.predict_windows(A[rows[val_idx]]).argmax(1))
+        print(f"{det.name} epoka {ep + 1}/{cfg['EPOCHS']}: loss {np.mean(losses):.4f}, val balanced acc {bacc:.4f}")
+        if bacc > best:
+            best, best_state = bacc, {k: v.detach().clone() for k, v in det.net.state_dict().items()}
+    det.net.load_state_dict(best_state)
+    return best
+
+
+def confusion(proba, cls, test, labels, classes):
+    """Dla każdej klasy z `classes` (także pominiętej): udział jej klipów testowych przypisanych do każdej z `labels`."""
+    pred = np.asarray(labels)[np.asarray(proba).argmax(1)]
+    out = {}
+    for c in classes:
+        m = test & (cls == c)
+        out[c] = {lab: float((pred[m] == lab).mean()) if m.any() else None for lab in labels}
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--detector", choices=["D0", "D1", "D3"], required=True)
@@ -119,6 +177,7 @@ def main(argv=None):
     ap.add_argument("--max-per-class", type=int, default=None, help="tylko do szybkich testów")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--multiclass", action="store_true", help="detektor wieloklasowy (A2)")
     a = ap.parse_args(argv)
 
     assert "real" in a.classes, "potrzebna klasa real"
@@ -133,7 +192,11 @@ def main(argv=None):
     y = (cls != "real").astype(int)
     seen = ~np.isin(cls, a.holdout)
     train, val, test = (split == "train") & seen, (split == "val") & seen, split == "test"
+    labels = [c for c in a.classes if c not in a.holdout]          # klasy wyjścia detektora wieloklasowego
+    y_cls = np.array([labels.index(c) if c in labels else -1 for c in cls])
     tag = "_".join(["without"] + a.holdout) if a.holdout else "all"
+    if a.multiclass:
+        tag = "multi_" + tag
     if set(a.classes) != set(CLASSES):
         tag += "_classes-" + "-".join(c.split("_")[0] for c in a.classes if c != "real")
     if a.max_per_class:
@@ -147,25 +210,40 @@ def main(argv=None):
     if a.detector == "D0":
         X = features_D0(meta, len(full), a.fp_cache)
         det = LogisticFakeprint(LogisticFakeprint.new_classifier())
-        det.clf.fit(X[train], y[train])
-        p = det.predict_fp(X)
+        if a.multiclass:
+            det.clf.fit(X[train], y_cls[train])
+            proba = det.clf.predict_proba(X)
+            p = 1 - proba[:, labels.index("real")]
+        else:
+            det.clf.fit(X[train], y[train])
+            p = det.predict_fp(X)
         model_path = out / f"D0_logistic_{tag}.joblib"
         import joblib
         joblib.dump(det.clf, model_path)
     else:
         cfg = dict(D1_CFG, EPOCHS=a.epochs, SEED=a.seed)
         A, rows = windows_D1(meta, len(full), a.audio_cache)
-        det = SpecDetector(a.device, cfg=cfg, arch="cnn" if a.detector == "D1" else "resnet18")
+        det = SpecDetector(a.device, cfg=cfg, arch="cnn" if a.detector == "D1" else "resnet18",
+                           n_out=len(labels) if a.multiclass else 1)
         t0 = time.time()
-        train_spec(det, A, rows, y, train, val, cfg)
+        train_spec(det, A, rows, y_cls if a.multiclass else y, train, val, cfg)
         print(f"trening {det.name}: {(time.time() - t0) / 60:.1f} min")
         p = np.concatenate([det.predict_windows(np.asarray(A[r])) for r in np.array_split(rows, max(1, len(rows) // 512))])
+        if a.multiclass:
+            proba, p = p, 1 - p[:, labels.index("real")]
         model_path = out / f"{det.name}_{tag}.pt"
         import torch
         torch.save(det.net.state_dict(), model_path)
 
     groups = meta.caption_id.to_numpy()
     res = dict(val_auc=float(roc_auc_score(y[val], p[val])), test=[])
+    if a.multiclass:
+        res["labels"] = labels
+        res["val_balanced_accuracy"] = float(balanced_accuracy_score(y_cls[val], proba[val].argmax(1)))
+        res["confusion"] = confusion(proba, cls, test, labels, a.classes)
+        for c, row in res["confusion"].items():
+            print(f"  test {c:18s} {'(holdout) ' if c in a.holdout else ''}→ " +
+                  ", ".join(f"{k.split('_')[-1]} {v:.2f}" for k, v in row.items() if v))
     for g in [c for c in a.classes if c != "real"]:
         m = test & np.isin(cls, ["real", g])
         idx = np.flatnonzero(m)
@@ -176,7 +254,7 @@ def main(argv=None):
         print(f"  test {g:18s} {'(holdout) ' if g in a.holdout else ''}AUC {auc[0]:.3f} [{auc[1]:.3f}, {auc[2]:.3f}]")
     print(f"val AUC {res['val_auc']:.4f}; model: {model_path}")
     save_result(f"train_{a.detector}_{tag}", res, out_dir=out, seed=a.seed, device=a.device,
-                inputs=dict(classes=a.classes, holdout=a.holdout, model=str(model_path.name),
+                inputs=dict(classes=a.classes, holdout=a.holdout, model=str(model_path.name), multiclass=a.multiclass,
                             max_per_class=a.max_per_class, epochs=a.epochs if a.detector != "D0" else None,
                             audio_cache=str(a.audio_cache) if a.detector != "D0" else None))
 
