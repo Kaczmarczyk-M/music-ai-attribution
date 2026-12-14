@@ -23,7 +23,7 @@ B0 := $(UV) run --project tools/b0 --locked python -m b0
 .DEFAULT_GOAL := help
 .PHONY: help setup test test-gpu cov lint format check-config download prepare stats check-determinism \
 	train-base queue train logp generate pieces queues-baseline queues-top20 gate b3 ngram gradcos clamp3 \
-	audit collapse verdict b0-prepare b0-run b0-report test-tools
+	audit collapse verdict verdict-all b0-prepare b0-run b0-report test-tools
 
 help: ## lista celów
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -111,8 +111,11 @@ audit: ## B1: skopiowane źródła w top-20 i huby list, wynik w results/b1/audi
 collapse: ## B1: diagnostyka collapse z ARIA dla macierzy scores.npy, wynik w results/b1/collapse.json
 	$(RUN) python -m partb collapse $(ARGS)
 
-verdict: ## krok 19: reguła na utwór, bootstrap i swoistość, wynik w results/b2/verdict.json
+verdict: ## krok 19: ranking gradcos i ngram, bootstrap i swoistość, wynik w results/b2/verdict.json
 	$(RUN) python -m partb verdict $(ARGS)
+
+verdict-all: ## krok 19 z clamp3 jako opis, wynik w results/b2/verdict_with_clamp3.json
+	$(RUN) python -m partb verdict --methods gradcos clamp3 ngram --out results/b2/verdict_with_clamp3.json $(ARGS)
 
 b0-prepare: ## B0: katalog benchmarku dattri z data/raw/dattri_benchmark
 	$(B0) prepare --raw $(B0_RAW) --bench $(B0_BENCH) $(ARGS)

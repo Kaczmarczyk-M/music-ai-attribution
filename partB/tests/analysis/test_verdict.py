@@ -98,3 +98,15 @@ def test_read_flagged(tmp_path: Path) -> None:
         "piece,max_len,unit_id,flagged\n0,3,5,false\n1,30,6,true\n2,40,7,true\n", encoding="utf-8"
     )
     assert verdict.read_flagged(path) == frozenset({1, 2})
+
+
+def test_default_ranking_skips_clamp3() -> None:
+    assert verdict.build_parser().parse_args([]).methods == ["gradcos", "ngram"]
+
+
+def test_excluded_methods() -> None:
+    assert verdict.excluded_methods(["gradcos", "ngram"]) == {
+        "excluded_methods": ["clamp3"],
+        "exclusion_reason": verdict.EXCLUSION_REASON,
+    }
+    assert verdict.excluded_methods(["gradcos", "clamp3", "ngram"]) == {}

@@ -10,6 +10,10 @@ raw to reguła z planu. specific to ta sama reguła na spadku swoistym: spadek n
 spadek na pozostałych utworach w tym samym przebiegu. Uzasadnienie wariantu specific jest w README.
 Wynik z mniej niż min_pieces utworów albo mniej niż experiment.n_random losowych jest wstępny
 i zapisuje się tylko z --allow-provisional. Wynik: results/b2/verdict.json.
+
+Domyślny ranking obejmuje gradcos i ngram. clamp3 wypada przez collapse z results/b1/collapse.json,
+tak jak każe plan P0. Uzasadnienie jest w README. k zostaje policzone dla trzech metod, bo regułę
+ustaliłem przed wynikami. Pełny wynik z clamp3 zapisuje make verdict-all.
 """
 
 from __future__ import annotations
@@ -36,6 +40,8 @@ DEFAULT_COPIES = paths.results_dir() / "b3" / "copies.csv"
 MIN_PIECES = 20
 REFUTE_SHARE = 0.9
 THRESHOLD_MATCH = 0.005
+RANKED_METHODS = ("gradcos", "ngram")
+EXCLUSION_REASON = "collapse w results/b1/collapse.json, decyzja w README"
 
 
 def read_flagged(copies_csv: Path) -> frozenset[int]:
@@ -157,7 +163,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--pieces", type=Path, default=DEFAULT_PIECES)
     parser.add_argument("--random-queue", type=Path, default=RUNS_CONFIG_DIR / "random.json")
     parser.add_argument("--top20-queue", type=Path, default=RUNS_CONFIG_DIR / TOP20_QUEUE)
-    parser.add_argument("--methods", nargs="+", choices=TOP20_METHODS, default=list(TOP20_METHODS))
+    parser.add_argument("--methods", nargs="+", choices=TOP20_METHODS, default=list(RANKED_METHODS))
     parser.add_argument("--copies", type=Path, default=DEFAULT_COPIES, help="copies.csv z B3")
     parser.add_argument("--base", default="base")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -170,6 +176,14 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def excluded_methods(methods: Sequence[str]) -> dict[str, Any]:
+    """Metody z kolejki top-20 pominięte w rankingu i powód. Pusty słownik, gdy są wszystkie."""
+    excluded = [name for name in TOP20_METHODS if name not in methods]
+    if not excluded:
+        return {}
+    return {"excluded_methods": excluded, "exclusion_reason": EXCLUSION_REASON}
+
+
 def _settings(args: argparse.Namespace, data: RetrainSet, cfg: Any, factor: float) -> dict[str, Any]:
     n_random = int(data.random_drops.shape[0])
     provisional = len(data.pieces) < args.min_pieces or n_random < cfg.experiment.n_random
@@ -178,6 +192,7 @@ def _settings(args: argparse.Namespace, data: RetrainSet, cfg: Any, factor: floa
         "pieces": list(data.pieces),
         "pending_pieces": list(data.pending),
         "methods": list(data.methods),
+        **excluded_methods(data.methods),
         "random_runs": list(data.random_ids),
         "n_random": n_random,
         "factor": factor,
