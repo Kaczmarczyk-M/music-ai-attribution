@@ -63,4 +63,10 @@ Wynik kodeka zależy od wersji ffmpeg (cache policzony z ffmpeg 9.0.2), więc sh
 
 ## 4. Podział (K1)
 
-Do czasu `contracts/splits.csv` od Osoby 3 podział liczy reguła hash: md5(`caption_id`) mod 10, czyli 0–6 train, 7 val, 8–9 test (`x5.data.split_of`). Jeśli plik `contracts/splits.csv` istnieje (kolumny `caption_id`, `split`), `load_meta` używa go automatycznie.
+Podział ustala reguła hash i to jest wersja ostateczna K1. Pliku `contracts/splits.csv` nie będzie.
+
+Reguła to `x5.data.split_of`: md5 z `caption_id` mod 10. Wynik 0–6 daje train, 7 daje val, 8–9 daje test. Klip real i jego pięć fake'ów mają ten sam `caption_id`, więc zawsze trafiają do tego samego splitu i opis nie przecieka między splitami. Wynik nie zależy od maszyny ani od kolejności plików.
+
+Dla 5237 klipów real z `data/real_caption_ids.txt` reguła daje 3670 train, 536 val i 1031 test, czyli 70,1%, 10,2% i 19,7%.
+
+Dlaczego bez pliku: `load_meta` przełącza się na `contracts/splits.csv`, gdy ten istnieje, i wymaga wiersza dla każdego klipu. Lokalne kopie `<ytid> 2.wav` mają własny `caption_id`, więc plik musiałby je wymieniać, inaczej `load_meta` przerywa na asercji. Reguła hash daje ten sam podział bez pliku, który trzeba pilnować.
