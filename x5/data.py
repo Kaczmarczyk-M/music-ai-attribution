@@ -1,9 +1,11 @@
 """Dane FakeMusicCaps: klasy, podział, wczytywanie audio (ten sam przepis co w notebooku Osoby 2).
 
 Struktura danych: data/FakeMusicCaps/<klasa>/<caption_id>.wav (pobieranie: data/README.md).
+Dane w innym miejscu (np. na Google Drive): zmienna środowiskowa X5_DATA_ROOT=<katalog z podkatalogami klas>.
 """
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
@@ -11,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_ROOT = ROOT / "data" / "FakeMusicCaps"
+DATA_ROOT = Path(os.environ.get("X5_DATA_ROOT", ROOT / "data" / "FakeMusicCaps"))
 CONTRACTS = ROOT / "contracts"
 RESULTS = ROOT / "results" / "osoba2"
 

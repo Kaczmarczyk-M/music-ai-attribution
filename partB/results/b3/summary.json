@@ -1,0 +1,48 @@
+{
+  "counts": {
+    "flagged": 2,
+    "heldout": 400,
+    "pieces": 100
+  },
+  "flag_rule": "max_len > threshold",
+  "heldout_max_len": {
+    "max": 100,
+    "median": 7.5,
+    "min": 3
+  },
+  "pairs": {
+    "copied_pairs": 116,
+    "dtype": "int16",
+    "file": "pair_max_len.npy",
+    "pieces_with_copied_source": 2,
+    "pieces_with_several_sources": 2,
+    "shape": [
+      100,
+      1000
+    ]
+  },
+  "pieces_max_len": {
+    "max": 88,
+    "median": 7.0,
+    "min": 5
+  },
+  "settings": {
+    "algorithm": "automat sufiksowy nad train",
+    "data_sha256": {
+      "heldout.npy": "a60163e7bfc6025a6cc40eda32e0da461cb0b9e3a50108ae60f47169d5947897",
+      "tokenizer.json": "0543c10b6253f1d249278d44451d6f598d5f3fe4ac5ac752c684ae574206b0e0",
+      "train.npy": "715a9f6fbead2ddb416cddc9bc91a1fed08a83166abeff724385e056a5fc7d0b",
+      "units.csv": "024c8a3a52094fca3f99772b74047ed543d267841c90ce9e1b88089222b0c795"
+    },
+    "heldout_tokens": 1024,
+    "length_unit": "interwały",
+    "melody_rule": "najwyższa wysokość w każdej chwili startu, wszystkie ścieżki, chwile rosnąco",
+    "percentile": 95.0,
+    "piece_tokens": 1024,
+    "pieces": "data/interim/generated.npy",
+    "pieces_sha256": "8042d1d5d26c55da31cac26616e81e8c4e49c766b49a64757a45e087a04eb865",
+    "run_seconds": 3.33,
+    "train_units": 1000
+  },
+  "threshold": 21.0
+}

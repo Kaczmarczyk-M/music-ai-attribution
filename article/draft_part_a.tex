@@ -1,0 +1,29 @@
+% Szkic części A artykułu X5 (osoba 2: detektory, XAI, rzetelność). Kompilacja w article/:
+%   latexmk -pdf draft_part_a.tex
+% Sekcje w sections/*.tex są pisane tak, by dało się je wkleić do wspólnego artykułu (\input{sections/...}).
+% Każda liczba w sections/a1.tex pochodzi z pliku results/experiments/*.json (nazwa w komentarzu przy akapicie).
+\documentclass{article}
+\usepackage{ismir,amsmath,cite,url}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+\title{Do AI-music detectors look at decoder artifacts? (Part A draft)}
+\oneauthor{Anonymous}{X5 project}
+
+\sloppy
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Draft of the Part A sections: tensions in the literature, methodology, and analysis A1 (do learned
+detectors rely on the spectral peaks left by decoder upsampling?).
+\end{abstract}
+
+\input{sections/tensions}
+\input{sections/methodology}
+\input{sections/a1}
+
+\bibliography{x5}
+
+\end{document}

@@ -1,0 +1,28 @@
+{
+  "result": {
+    "DeepLIFT": {
+      "rho": [
+        0.25140203379300397,
+        0.19210301582126635,
+        0.3073143263975725
+      ],
+      "n": 60,
+      "passes": true
+    }
+  },
+  "run_manifest": {
+    "name": "attr_sanity_D1_cnn",
+    "time": "2026-12-13 14:07",
+    "seed": 0,
+    "commit": "d599b42",
+    "device": "cpu",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "n_per_class": 10,
+      "threshold": 0.5,
+      "detector": "D1_cnn",
+      "profiles": "results/osoba2/attr_profiles_D1_cnn_n100_occ20.npz"
+    }
+  }
+}

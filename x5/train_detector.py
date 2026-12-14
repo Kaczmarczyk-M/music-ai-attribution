@@ -5,9 +5,14 @@ Przykłady (z katalogu głównego repo):
     python -m x5.train_detector --detector D0 --holdout TTM05_Mustango          # D0 bez Mustango (A2, LOGO)
     python -m x5.train_detector --detector D1 --device mps                      # pełny D1, ~10 GB cache okien
     python -m x5.train_detector --detector D1 --max-per-class 50 --epochs 1     # szybki test działania
+    python -m x5.train_detector --detector D1 --device mps --tag yt \
+        --audio-cache results/osoba2/audio_win5s_from2.5s_yt.npy               # D1 na fake'ach po kodeku YouTube
+    python -m x5.train_detector --detector D3 --device mps --tag yt \
+        --audio-cache results/osoba2/audio_win5s_from2.5s_yt.npy               # D3 (ResNet18) tak samo
 
 --classes  klasy brane pod uwagę (domyślnie real + 5 generatorów)
 --holdout  klasy wyłączone z train i val; w teście są, więc wynik pokazuje uogólnienie na nieznany generator
+--tag      dopisek do nazwy modelu i wyniku (np. yt dla cache po kodeku), żeby nie nadpisać modelu bazowego
 Wynik: model w --out oraz <run>.json (K7) z AUC na val i AUC per generator na test.
 """
 import argparse
@@ -62,8 +67,8 @@ def windows_D1(meta, full_meta_len, audio_cache):
     return np.stack(_parallel_map(_win_of, meta.path, "okna D1")), np.arange(len(meta))
 
 
-def train_D1(det, A, rows, y, train, val, cfg):
-    """Ta sama pętla co w notebooku: zbalansowane epoki, losowe 3 s z okna 5 s, AdamW, najlepsza epoka po val AUC."""
+def train_spec(det, A, rows, y, train, val, cfg):
+    """D1 i D3. Ta sama pętla co w notebooku: zbalansowane epoki, losowe 3 s z okna 5 s, AdamW, najlepsza epoka po val AUC."""
     import torch
     import torch.nn as nn
     r = np.random.default_rng(cfg["SEED"])
@@ -93,7 +98,7 @@ def train_D1(det, A, rows, y, train, val, cfg):
             losses.append(loss.item())
         det.net.eval()
         auc = roc_auc_score(y[val_idx], det.predict_windows(A[rows[val_idx]]))
-        print(f"D1 epoka {ep + 1}/{cfg['EPOCHS']}: loss {np.mean(losses):.4f}, val AUC {auc:.4f}")
+        print(f"{det.name} epoka {ep + 1}/{cfg['EPOCHS']}: loss {np.mean(losses):.4f}, val AUC {auc:.4f}")
         if auc > best:
             best, best_state = auc, {k: v.detach().clone() for k, v in det.net.state_dict().items()}
     det.net.load_state_dict(best_state)
@@ -102,7 +107,7 @@ def train_D1(det, A, rows, y, train, val, cfg):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--detector", choices=["D0", "D1"], required=True)
+    ap.add_argument("--detector", choices=["D0", "D1", "D3"], required=True)
     ap.add_argument("--classes", nargs="+", default=CLASSES)
     ap.add_argument("--holdout", nargs="*", default=[])
     ap.add_argument("--data-root", default=DATA_ROOT)
@@ -113,6 +118,7 @@ def main(argv=None):
     ap.add_argument("--epochs", type=int, default=D1_CFG["EPOCHS"])
     ap.add_argument("--max-per-class", type=int, default=None, help="tylko do szybkich testów")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tag", default=None)
     a = ap.parse_args(argv)
 
     assert "real" in a.classes, "potrzebna klasa real"
@@ -132,6 +138,8 @@ def main(argv=None):
         tag += "_classes-" + "-".join(c.split("_")[0] for c in a.classes if c != "real")
     if a.max_per_class:
         tag += f"_n{a.max_per_class}"
+    if a.tag:
+        tag += f"_{a.tag}"
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     print(f"{a.detector} {tag}: train {train.sum()}, val {val.sum()}, test {test.sum()} klipów")
@@ -147,10 +155,12 @@ def main(argv=None):
     else:
         cfg = dict(D1_CFG, EPOCHS=a.epochs, SEED=a.seed)
         A, rows = windows_D1(meta, len(full), a.audio_cache)
-        det = SpecDetector(a.device, cfg=cfg)
-        train_D1(det, A, rows, y, train, val, cfg)
-        p = det.predict_windows(A[rows])
-        model_path = out / f"D1_cnn_{tag}.pt"
+        det = SpecDetector(a.device, cfg=cfg, arch="cnn" if a.detector == "D1" else "resnet18")
+        t0 = time.time()
+        train_spec(det, A, rows, y, train, val, cfg)
+        print(f"trening {det.name}: {(time.time() - t0) / 60:.1f} min")
+        p = np.concatenate([det.predict_windows(np.asarray(A[r])) for r in np.array_split(rows, max(1, len(rows) // 512))])
+        model_path = out / f"{det.name}_{tag}.pt"
         import torch
         torch.save(det.net.state_dict(), model_path)
 
@@ -167,7 +177,8 @@ def main(argv=None):
     print(f"val AUC {res['val_auc']:.4f}; model: {model_path}")
     save_result(f"train_{a.detector}_{tag}", res, out_dir=out, seed=a.seed, device=a.device,
                 inputs=dict(classes=a.classes, holdout=a.holdout, model=str(model_path.name),
-                            max_per_class=a.max_per_class, epochs=a.epochs if a.detector == "D1" else None))
+                            max_per_class=a.max_per_class, epochs=a.epochs if a.detector != "D0" else None,
+                            audio_cache=str(a.audio_cache) if a.detector != "D0" else None))
 
 
 if __name__ == "__main__":

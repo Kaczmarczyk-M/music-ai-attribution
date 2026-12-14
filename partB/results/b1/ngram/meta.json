@@ -1,0 +1,72 @@
+{
+  "data_sha256": {
+    "tokenizer.json": "0543c10b6253f1d249278d44451d6f598d5f3fe4ac5ac752c684ae574206b0e0",
+    "train.npy": "715a9f6fbead2ddb416cddc9bc91a1fed08a83166abeff724385e056a5fc7d0b",
+    "units.csv": "024c8a3a52094fca3f99772b74047ed543d267841c90ce9e1b88089222b0c795"
+  },
+  "hubs": {
+    "distinct_units": 326,
+    "n_lists": 30,
+    "n_slots": 600,
+    "top_units": [
+      {
+        "lists": 10,
+        "unit_id": "7221"
+      },
+      {
+        "lists": 9,
+        "unit_id": "916"
+      },
+      {
+        "lists": 8,
+        "unit_id": "3006"
+      },
+      {
+        "lists": 8,
+        "unit_id": "3428"
+      },
+      {
+        "lists": 8,
+        "unit_id": "4393"
+      },
+      {
+        "lists": 8,
+        "unit_id": "5888"
+      },
+      {
+        "lists": 8,
+        "unit_id": "8337"
+      },
+      {
+        "lists": 7,
+        "unit_id": "3830"
+      },
+      {
+        "lists": 7,
+        "unit_id": "7460"
+      },
+      {
+        "lists": 6,
+        "unit_id": "361"
+      }
+    ],
+    "units_in_half_or_more_lists": 0
+  },
+  "idf": "ln((1 + N) / (1 + df)) + 1, N utworów train",
+  "method": "ngram",
+  "ns": [
+    3,
+    4,
+    5,
+    6
+  ],
+  "pieces_sha256": "b8140ad390323bf4ae946d5f25a49a5ff40d2ce92483d14ac774e482e30fa01b",
+  "run_seconds": 2.49,
+  "similarity": "cosinus",
+  "source": "data/interim/generated.npy",
+  "source_sha256": "8042d1d5d26c55da31cac26616e81e8c4e49c766b49a64757a45e087a04eb865",
+  "tf": "liczba wystąpień",
+  "top_k": 20,
+  "train_units": 1000,
+  "vocab_size": 836988
+}

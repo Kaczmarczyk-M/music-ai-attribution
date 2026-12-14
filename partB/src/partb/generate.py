@@ -1,0 +1,173 @@
+"""Generowanie utworów eksperymentu pod modelem gotowego przebiegu.
+
+Utwór zaczyna się od BOS. Każdy token jest losowany z rozkładu softmax z logitów podzielonych
+przez temperaturę. Liczby pochodzą z experiment.n_generated, experiment.gen_length
+i experiment.temperature w configs/experiment.toml.
+
+Maska tokenów. Logity PAD, BOS i EOS dostają minus nieskończoność, więc te tokeny nie wypadają nigdy.
+EOS jest zamaskowany celowo. Utwór z EOS w środku kończyłby się wcześniej niż gen_length, a log p
+liczy się na stałych oknach o długości gen_length. Każdy utwór ma więc dokładnie gen_length tokenów
+i przechodzi sprawdzenie utworów z logp i queue: bez BOS, bez PAD, tokeny poniżej vocab_size.
+
+Context window. Model nie ma KV cache. Każdy krok liczy cały prefiks
+od BOS jednym przejściem. Przy kroku t prefiks ma t tokenów, więc ostatni token powstaje z okna
+o długości gen_length, a ta nie przekracza block_size. Dłuższe utwory funkcja odrzuca.
+
+Powtarzalność. Losowanie idzie przez własny torch.Generator na urządzeniu modelu, seed z opcji.
+Globalny stan RNG zostaje nietknięty. Generowanie jest w fp32 bez autocast, z backendem SDPA math.
+Wynik zależy od seedu, rozmiaru batcha i urządzenia, więc wszystkie trzy trafiają do opisu .json.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+
+from partb import paths
+from partb.config import MAX_SEED, Config
+from partb.dataset import Vocab, load_vocab
+from partb.determinism import sdpa_context
+from partb.fileio import npy_record_path, save_npy_atomic, write_npy_record
+from partb.model import GPT, load_gpt
+from partb.runs import run_dir_from_arg, verified_manifest
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_SEED = 20261207
+DEFAULT_BATCH_SIZE = 25
+DEFAULT_OUT_NAME = "generated.npy"
+MAX_UINT16_VOCAB = 1 << 16
+
+
+@dataclass(frozen=True)
+class GenerateSettings:
+    """Liczby generowania: liczba utworów, długość, temperatura, seed i rozmiar batcha."""
+
+    count: int
+    length: int
+    temperature: float
+    seed: int
+    batch_size: int
+
+
+def default_out_path() -> Path:
+    """Domyślny plik wyniku: data/interim/generated.npy w katalogu danych."""
+    return paths.interim_dir() / DEFAULT_OUT_NAME
+
+
+def _validate(model: GPT, vocab: Vocab, settings: GenerateSettings) -> None:
+    """Zgodność słownika z modelem, długość w context window i seed z --seed.
+
+    count, length i temperature sprawdza już config.py, batch_size sprawdza CLI.
+    """
+    if vocab.vocab_size != model.vocab_size:
+        raise ValueError(f"vocab_size {vocab.vocab_size} z vocab.json, a model ma {model.vocab_size}")
+    if vocab.vocab_size > MAX_UINT16_VOCAB:
+        raise ValueError(f"vocab_size {vocab.vocab_size} nie mieści się w uint16")
+    if len({vocab.pad_id, vocab.bos_id, vocab.eos_id}) == vocab.vocab_size:
+        raise ValueError("słownik nie ma zwykłych tokenów poza PAD, BOS i EOS")
+    if settings.length > model.block_size:
+        raise ValueError(f"length {settings.length} przekracza block_size={model.block_size}")
+    if not 0 <= settings.seed <= MAX_SEED:
+        raise ValueError(f"seed musi spełniać 0 <= seed <= {MAX_SEED}, jest {settings.seed}")
+
+
+def _forbidden_mask(vocab: Vocab, device: torch.device) -> torch.Tensor:
+    mask = torch.zeros(vocab.vocab_size, dtype=torch.bool, device=device)
+    mask[[vocab.pad_id, vocab.bos_id, vocab.eos_id]] = True
+    return mask
+
+
+def _sample_chunk(
+    model: GPT, size: int, vocab: Vocab, settings: GenerateSettings, rng: torch.Generator
+) -> torch.Tensor:
+    """Jeden batch utworów [size, length] bez BOS. Prefiks liczony od nowa w każdym kroku."""
+    device = next(model.parameters()).device
+    forbidden = _forbidden_mask(vocab, device)
+    tokens = torch.full((size, 1), vocab.bos_id, dtype=torch.long, device=device)
+    for _ in range(settings.length):
+        logits = model(tokens)[:, -1, :].float()
+        scaled = logits.masked_fill(forbidden, float("-inf")) / settings.temperature
+        probs = torch.softmax(scaled, dim=-1)
+        chosen = torch.multinomial(probs, 1, generator=rng)
+        tokens = torch.cat([tokens, chosen], dim=1)
+    return tokens[:, 1:]
+
+
+@torch.no_grad()
+def sample_pieces(model: GPT, vocab: Vocab, settings: GenerateSettings, device: torch.device) -> np.ndarray:
+    """Utwory uint16 [count, length] od BOS, bez BOS, PAD i EOS. Tryb modelu wraca do stanu sprzed."""
+    _validate(model, vocab, settings)
+    rng = torch.Generator(device=device).manual_seed(settings.seed)
+    was_training = model.training
+    model.eval()
+    try:
+        with torch.autocast(device_type=device.type, enabled=False), sdpa_context("math"):
+            starts = range(0, settings.count, settings.batch_size)
+            sizes = [min(settings.batch_size, settings.count - start) for start in starts]
+            chunks = [_sample_chunk(model, size, vocab, settings, rng).cpu() for size in sizes]
+    finally:
+        model.train(was_training)
+    return torch.cat(chunks, dim=0).numpy().astype(np.uint16)
+
+
+def _record_fields(
+    run_dir: Path, manifest: dict[str, Any], settings: GenerateSettings, device: torch.device
+) -> dict[str, Any]:
+    """Pola opisu .json bez pieces_sha256, które dopisuje write_npy_record."""
+    return {
+        "run_id": manifest.get("run_id", run_dir.name),
+        "model_sha256": manifest["model_sha256"],
+        "seed": settings.seed,
+        "temperature": settings.temperature,
+        "count": settings.count,
+        "length": settings.length,
+        "batch_size": settings.batch_size,
+        "torch_version": torch.__version__,
+        "device": str(device),
+        "eos_masked": True,
+    }
+
+
+def generate_for_run(
+    run: str | Path,
+    cfg: Config,
+    out: Path,
+    *,
+    seed: int,
+    batch_size: int,
+    device: torch.device,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Generuje utwory pod modelem ukończonego przebiegu, zapisuje out i opis .json obok.
+
+    Liczbę utworów, długość i temperaturę bierze z cfg.experiment. Istniejący out wymaga force.
+    Najpierw powstaje .npy, potem opis, oba atomowo. Zwraca opis zapisany w .json.
+    """
+    target = Path(out)
+    if target.suffix != ".npy":
+        raise ValueError(f"{target}: plik wyniku musi mieć rozszerzenie .npy")
+    if (target.exists() or npy_record_path(target).exists()) and not force:
+        raise FileExistsError(f"{target}: plik już jest. Podaj --force, żeby go nadpisać")
+    run_dir = run_dir_from_arg(run)
+    manifest = verified_manifest(run_dir)
+    vocab = load_vocab(paths.processed_dir() / "vocab.json")
+    settings = GenerateSettings(
+        count=cfg.experiment.n_generated,
+        length=cfg.experiment.gen_length,
+        temperature=cfg.experiment.temperature,
+        seed=seed,
+        batch_size=batch_size,
+    )
+    model = load_gpt(run_dir / "model.pt", cfg.model, device)
+    pieces = sample_pieces(model, vocab, settings, device)
+    save_npy_atomic(target, pieces)
+    fields = _record_fields(run_dir, manifest, settings, device)
+    record = write_npy_record(target, fields, hash_key="pieces_sha256")
+    logger.info("wygenerowano %d utworów po %d tokenów: %s", settings.count, settings.length, target)
+    return record

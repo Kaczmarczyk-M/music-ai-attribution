@@ -1,0 +1,162 @@
+# Konfiguracja danych części B. Czyta ją partb.data.settings.
+# Nieznany klucz albo zła wartość zatrzymuje program z nazwą klucza.
+# Hash pełnej konfiguracji trafia do processed/manifest.json.
+# Po commicie zamrożenia danych tego pliku się nie zmienia.
+
+[source]
+# Nazwa pozycji w partb.data.registry. Archiwum leży w raw/ pod ścieżką z rejestru.
+asset = "lakh_clean_midi"
+# Katalog główny wewnątrz archiwum. Pliki mają postać <artysta>/<tytuł>.mid.
+archive_root = "clean_midi"
+# Rozszerzenia plików MIDI. Wielkość liter nie ma znaczenia.
+extensions = [".mid"]
+
+[filter]
+# Ścieżki perkusji zawsze odpadają. Liczby dotyczą nut z pozostałych ścieżek.
+# Plik z mniejszą liczbą nut nie łączy grup przez hash treści i nie zostaje reprezentantem.
+min_notes = 64
+# Ochrona przed uszkodzonymi plikami. Plik powyżej limitu nie idzie do tokenizacji.
+max_notes = 200000
+# Koniec ostatniej nuty liczony w ćwierćnutach.
+max_quarters = 20000
+
+[dedup]
+# Hash treści: start, wysokość i długość nut po zaokrągleniu do tylu kroków na ćwierćnutę.
+resolution = 24
+# true: hash nie zależy od ciszy przed pierwszą nutą.
+shift_to_first_onset = true
+# true: łączy grupy o tym samym tytule, gdy nazwa artysty ma te same słowa w innej kolejności
+# albo różni się tylko słowem "the" i interpunkcją, np. "Jackson Michael" i "Michael Jackson".
+merge_artist_aliases = true
+# Bliskie duplikaty: ta sama aranżacja z drobną zmianą albo przesunięciem ma inny hash treści.
+# Para utworów, których pierwsze E tokenów ma co najmniej taki udział wspólnych n-gramów
+# o tej długości, liczy się jako jeden utwór. Udział liczy się względem mniejszego zbioru n-gramów.
+# Przy wyborze utworów do podziału zostaje ten, który jest wcześniej w permutacji. Opis w data/README.md.
+near_duplicate_ngram = 32
+near_duplicate_threshold = 0.5
+
+[units]
+# E: liczba tokenów REMI na utwór, bez BOS. Bierzemy pierwsze E tokenów reprezentanta grupy.
+tokens_per_unit = 4096
+
+[split]
+seed = 20261204
+n_train = 1000
+n_val = 100
+n_heldout = 400
+
+[tokenizer]
+# Jedyna obsługiwana klasa to REMI.
+tokenization = "REMI"
+
+# Parametry dodatkowe REMI spoza TokenizerConfig. "None" oznacza brak wartości.
+[tokenizer.remi]
+max_bar_embedding = "None"
+use_bar_end_tokens = false
+add_trailing_bars = false
+
+# Każde pole miditok.TokenizerConfig z MidiTok 3.1.1, wpisane jawnie.
+# MidiTok 3.1.0 zmienił wartości domyślne, więc nic nie zostaje domyślne.
+# Odstępstwa od domyślnych wartości MidiTok 3.1.1 są cztery i mają komentarz.
+# Listy typu [a, b, c] przy beat_res oznaczają: od uderzenia a do b rozdzielczość c.
+# "None" oznacza brak wartości.
+[tokenizer.config]
+pitch_range = [21, 109]
+beat_res = [[0, 4, 8], [4, 12, 4]]
+num_velocities = 32
+# Odstępstwo: bez MASK. PAD, BOS i EOS dostają id 0, 1 i 2.
+special_tokens = ["PAD", "BOS", "EOS"]
+encode_ids_split = "bar"
+use_velocities = true
+use_note_duration_programs = [
+    -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+    26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
+    51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75,
+    76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100,
+    101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120,
+    121, 122, 123, 124, 125, 126, 127,
+]
+use_chords = false
+use_rests = false
+use_tempos = false
+# Odstępstwo: MidiTok 3.1 wstawia token TimeSig po każdym tokenie Bar.
+# Bez metrum takty mają stałą siatkę 4/4. Czasy nut zostają dokładne do rozdzielczości beat_res.
+use_time_signatures = false
+use_key_signatures = false
+use_sustain_pedals = false
+use_pitch_bends = false
+use_control_changes = false
+control_change_numbers = [
+    0, 1, 2, 4, 5, 6, 7, 8, 10, 11, 32, 33, 34, 36, 37, 38, 39, 40, 42, 43, 64, 65, 66, 67, 68, 69, 70,
+    71, 72, 73, 74, 75, 76, 77, 78, 84, 88, 91, 92, 93, 94, 95, 96, 97, 100, 101, 120, 121, 122, 123,
+    124, 125, 126, 127,
+]
+control_change_n_bins = 32
+# Wszystkie ścieżki bez perkusji idą do jednego strumienia bez tokenów Program.
+use_programs = false
+use_pitch_intervals = false
+use_pitchdrum_tokens = true
+default_note_duration = 0.5
+beat_res_rest = [[0, 1, 8], [1, 2, 4], [2, 12, 2]]
+chord_tokens_with_root_note = false
+chord_unknown = "None"
+num_tempos = 32
+tempo_range = [40, 250]
+log_tempos = false
+# Odstępstwo: po scaleniu ścieżek nuta o tej samej wysokości i chwili startu zostaje raz.
+remove_duplicated_notes = true
+delete_equal_successive_tempo_changes = false
+sustain_pedal_duration = false
+pitch_bend_range = [-8192, 8191, 32]
+delete_equal_successive_time_sig_changes = false
+programs = [
+    -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+    26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
+    51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75,
+    76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100,
+    101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120,
+    121, 122, 123, 124, 125, 126, 127,
+]
+# Odstępstwo: przy use_programs = false MidiTok i tak ustawia tu false. Wpisane wprost, żeby plik
+# zgadzał się z konfiguracją, której tokenizer naprawdę używa.
+one_token_stream_for_programs = false
+program_changes = false
+max_pitch_interval = 16
+pitch_intervals_max_time_dist = 1.0
+drums_pitch_range = [27, 88]
+ac_polyphony_track = false
+ac_polyphony_bar = false
+ac_polyphony_min = 1
+ac_polyphony_max = 6
+ac_pitch_class_bar = false
+ac_note_density_track = false
+ac_note_density_track_min = 0
+ac_note_density_track_max = 18
+ac_note_density_bar = false
+ac_note_density_bar_max = 18
+ac_note_duration_bar = false
+ac_note_duration_track = false
+ac_repetition_track = false
+ac_repetition_track_num_bins = 10
+ac_repetition_track_num_consec_bars = 4
+
+[tokenizer.config.chord_maps]
+min = [0, 3, 7]
+maj = [0, 4, 7]
+dim = [0, 3, 6]
+aug = [0, 4, 8]
+sus2 = [0, 2, 7]
+sus4 = [0, 5, 7]
+7dom = [0, 4, 7, 10]
+7min = [0, 3, 7, 10]
+7maj = [0, 4, 7, 11]
+7halfdim = [0, 3, 6, 10]
+7dim = [0, 3, 6, 9]
+7aug = [0, 4, 8, 11]
+9maj = [0, 4, 7, 10, 14]
+9min = [0, 4, 7, 10, 13]
+
+# Klucz to mianownik metrum, wartości to dozwolone liczniki.
+[tokenizer.config.time_signature_range]
+8 = [3, 12, 6]
+4 = [5, 6, 3, 2, 1, 4]

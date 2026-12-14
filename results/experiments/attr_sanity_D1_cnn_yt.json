@@ -1,0 +1,55 @@
+{
+  "result": {
+    "IG": {
+      "rho": [
+        0.27369713294940873,
+        0.2248238845219825,
+        0.3223239582086095
+      ],
+      "n": 60,
+      "passes": true
+    },
+    "GradCAM": {
+      "rho": [
+        0.07968499300069398,
+        0.008155733344339283,
+        0.15064474622505744
+      ],
+      "n": 60,
+      "passes": true
+    },
+    "Occlusion": {
+      "rho": [
+        0.07074688608979891,
+        0.048457429956423034,
+        0.09288205544100933
+      ],
+      "n": 60,
+      "passes": true
+    },
+    "DeepLIFT": {
+      "rho": [
+        0.32557472537732973,
+        0.2737111208344722,
+        0.37568787879406124
+      ],
+      "n": 60,
+      "passes": true
+    }
+  },
+  "run_manifest": {
+    "name": "attr_sanity_D1_cnn_yt",
+    "time": "2026-12-13 16:02",
+    "seed": 0,
+    "commit": "d599b42",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "n_per_class": 10,
+      "threshold": 0.5,
+      "detector": "D1_cnn_yt",
+      "profiles": "results/osoba2/attr_profiles_D1_cnn_yt_n100_occ20.npz"
+    }
+  }
+}

@@ -46,7 +46,8 @@ GENERATORS = {
          "(vae/config.json checkpointu jest za bramką HF)",
          "https://github.com/Stability-AI/stable-audio-tools/blob/3241adba4fc2a85cf5b29d9eb68d42f40a28e820/"
          "stable_audio_tools/configs/model_configs/autoencoders/stable_audio_2_0_vae.json#L4-L34"),
-        ("FakeMusicCaps generuje z stabilityai/stable-audio-open-1.0 (diffusers StableAudioPipeline), potem resampling 44,1 → 16 kHz",
+        ("FakeMusicCaps generuje z stabilityai/stable-audio-open-1.0 (diffusers StableAudioPipeline), "
+         "potem resampling 44,1 → 16 kHz",
          f"{FMC}/StableAudioOpen_FakeMusicCaps.py#L28"),
     ]),
     "TTM05_Mustango": dict(f_out=16_000, strides=[5, 4, 2, 2, 2], source=[

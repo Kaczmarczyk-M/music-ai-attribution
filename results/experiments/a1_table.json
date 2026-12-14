@@ -1,0 +1,338 @@
+{
+  "result": [
+    {
+      "detector": "D0_logistic",
+      "gen": "TTM01_MusicGen",
+      "resolvable": true,
+      "methods_on_peaks": "1/1",
+      "map_on_peaks": true,
+      "did": [
+        16.664786891937254,
+        12.370140303611757,
+        21.166718812465668
+      ],
+      "clip_scale": 12.10466194152832,
+      "notch_works": true,
+      "speed_works": true,
+      "outcome": "uses the peaks, and the map shows it"
+    },
+    {
+      "detector": "D0_logistic",
+      "gen": "TTM02_MusicLDM",
+      "resolvable": true,
+      "methods_on_peaks": "1/1",
+      "map_on_peaks": true,
+      "did": [
+        10.405341835021975,
+        6.868980657100678,
+        13.912945809841155
+      ],
+      "clip_scale": 10.019197463989258,
+      "notch_works": true,
+      "speed_works": true,
+      "outcome": "uses the peaks, and the map shows it"
+    },
+    {
+      "detector": "D0_logistic",
+      "gen": "TTM03_AudioLDM2",
+      "resolvable": true,
+      "methods_on_peaks": "1/1",
+      "map_on_peaks": true,
+      "did": [
+        17.41400634765625,
+        14.327379257678988,
+        20.54742735099793
+      ],
+      "clip_scale": 8.348600387573242,
+      "notch_works": true,
+      "speed_works": true,
+      "outcome": "uses the peaks, and the map shows it"
+    },
+    {
+      "detector": "D0_logistic",
+      "gen": "TTM04_StableAudio",
+      "resolvable": true,
+      "methods_on_peaks": "1/1",
+      "map_on_peaks": true,
+      "did": [
+        4.400891647338867,
+        -2.6697472734451253,
+        11.354060061931609
+      ],
+      "clip_scale": 16.552024841308594,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "the map shows a correlate, not the cause"
+    },
+    {
+      "detector": "D0_logistic",
+      "gen": "TTM05_Mustango",
+      "resolvable": true,
+      "methods_on_peaks": "1/1",
+      "map_on_peaks": true,
+      "did": [
+        11.991186141967773,
+        9.032030759334566,
+        14.97974240875244
+      ],
+      "clip_scale": 8.114700317382812,
+      "notch_works": true,
+      "speed_works": true,
+      "outcome": "uses the peaks, and the map shows it"
+    },
+    {
+      "detector": "D1_cnn",
+      "gen": "TTM01_MusicGen",
+      "resolvable": true,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": false,
+      "did": [
+        0.33827884882688525,
+        0.14474069117009639,
+        0.5600510929077864
+      ],
+      "clip_scale": 3.5372676849365234,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature"
+    },
+    {
+      "detector": "D1_cnn",
+      "gen": "TTM02_MusicLDM",
+      "resolvable": true,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": false,
+      "did": [
+        0.05894089818000793,
+        -0.04355632323026657,
+        0.1649817259013652
+      ],
+      "clip_scale": 4.367733001708984,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature"
+    },
+    {
+      "detector": "D1_cnn",
+      "gen": "TTM03_AudioLDM2",
+      "resolvable": true,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": false,
+      "did": [
+        0.16692402720451355,
+        0.044926588654518124,
+        0.2904559849500654
+      ],
+      "clip_scale": 1.7377490997314453,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature"
+    },
+    {
+      "detector": "D1_cnn",
+      "gen": "TTM04_StableAudio",
+      "resolvable": false,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": null,
+      "did": [
+        -0.1777410480380058,
+        -0.41483934566378594,
+        0.10858348005264959
+      ],
+      "clip_scale": 2.703756332397461,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature (mass test not resolvable)"
+    },
+    {
+      "detector": "D1_cnn",
+      "gen": "TTM05_Mustango",
+      "resolvable": true,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": false,
+      "did": [
+        0.27122161984443666,
+        0.16407965645194053,
+        0.38255548721551896
+      ],
+      "clip_scale": 4.4379777908325195,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature"
+    },
+    {
+      "detector": "D1_cnn_yt",
+      "gen": "TTM01_MusicGen",
+      "resolvable": true,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": false,
+      "did": [
+        0.4074731457233429,
+        -0.31410068732500074,
+        1.1696423322111364
+      ],
+      "clip_scale": 2.2105348110198975,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature"
+    },
+    {
+      "detector": "D1_cnn_yt",
+      "gen": "TTM02_MusicLDM",
+      "resolvable": true,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": false,
+      "did": [
+        0.3018474841862917,
+        0.13521606756746768,
+        0.4825917240232228
+      ],
+      "clip_scale": 2.004396915435791,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature"
+    },
+    {
+      "detector": "D1_cnn_yt",
+      "gen": "TTM03_AudioLDM2",
+      "resolvable": true,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": false,
+      "did": [
+        0.6441903061419725,
+        0.41911834828555583,
+        0.8913095892518759
+      ],
+      "clip_scale": 1.2806692123413086,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature"
+    },
+    {
+      "detector": "D1_cnn_yt",
+      "gen": "TTM04_StableAudio",
+      "resolvable": false,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": null,
+      "did": [
+        -0.136880546733737,
+        -0.40211115116812285,
+        0.11857156371138991
+      ],
+      "clip_scale": 1.8214378356933594,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature (mass test not resolvable)"
+    },
+    {
+      "detector": "D1_cnn_yt",
+      "gen": "TTM05_Mustango",
+      "resolvable": true,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": false,
+      "did": [
+        0.9577570951730012,
+        0.7586709627974779,
+        1.1589693145137276
+      ],
+      "clip_scale": 1.5722159147262573,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature"
+    },
+    {
+      "detector": "D3_resnet18_yt",
+      "gen": "TTM01_MusicGen",
+      "resolvable": true,
+      "methods_on_peaks": "2/4",
+      "map_on_peaks": true,
+      "did": [
+        0.47752706438303005,
+        -1.637164497435093,
+        2.791493149928744
+      ],
+      "clip_scale": 4.031281471252441,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "the map shows a correlate, not the cause"
+    },
+    {
+      "detector": "D3_resnet18_yt",
+      "gen": "TTM02_MusicLDM",
+      "resolvable": true,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": false,
+      "did": [
+        0.3688936683535576,
+        0.1084548224247992,
+        0.6607899589277803
+      ],
+      "clip_scale": 4.399472951889038,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature"
+    },
+    {
+      "detector": "D3_resnet18_yt",
+      "gen": "TTM03_AudioLDM2",
+      "resolvable": true,
+      "methods_on_peaks": "2/4",
+      "map_on_peaks": true,
+      "did": [
+        1.8755550150573252,
+        1.310298651997,
+        2.488400152102112
+      ],
+      "clip_scale": 2.8226776123046875,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "the map shows a correlate, not the cause"
+    },
+    {
+      "detector": "D3_resnet18_yt",
+      "gen": "TTM04_StableAudio",
+      "resolvable": false,
+      "methods_on_peaks": "0/4",
+      "map_on_peaks": null,
+      "did": [
+        0.11299758374691009,
+        -0.29580799005925656,
+        0.5299494473487133
+      ],
+      "clip_scale": 4.605180740356445,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature (mass test not resolvable)"
+    },
+    {
+      "detector": "D3_resnet18_yt",
+      "gen": "TTM05_Mustango",
+      "resolvable": true,
+      "methods_on_peaks": "2/4",
+      "map_on_peaks": true,
+      "did": [
+        2.3797927300632002,
+        1.9539265893250704,
+        2.8314012917764475
+      ],
+      "clip_scale": 4.150015294551849,
+      "notch_works": false,
+      "speed_works": true,
+      "outcome": "the map shows a correlate, not the cause"
+    }
+  ],
+  "run_manifest": {
+    "name": "a1_table",
+    "time": "2026-12-13 16:09",
+    "seed": 0,
+    "commit": "5bdeda3",
+    "device": "cpu",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "notch_did": "results/experiments/notch_did.json",
+      "mass": "results/experiments/mass_test_common.json",
+      "min_methods_on_peaks": 2
+    }
+  }
+}

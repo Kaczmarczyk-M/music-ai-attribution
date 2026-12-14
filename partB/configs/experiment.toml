@@ -1,0 +1,54 @@
+# Konfiguracja eksperymentu części B. Czyta ją partb.config.
+# Nieznany klucz, brakujący klucz albo zła wartość zatrzymuje program z nazwą klucza.
+# Kod nie ma wartości domyślnych: każdy klucz musi tu być. Sprawdzenie: make check-config
+# Po commicie zamrożenia tego pliku się nie zmienia: hash trafia do manifestu każdego przebiegu.
+
+[model]
+# GPT ok. 5 mln parametrów przy słowniku 300-520 tokenów.
+d_model = 256
+n_layer = 6
+n_head = 8
+block_size = 1024
+dropout = 0.0
+tie_embeddings = true
+
+[train]
+seed = 0
+# 20 epok bez przycinania: próba 7.12 na RTX 5080 dała val 1,66 przy minimum 1,645 w epoce 15.
+# 10 epok kończyło się na 1,83 i val dalej spadał, 30 i 40 epok przeuczają model.
+epochs = 20
+batch_size = 16
+lr = 1e-3
+min_lr = 1e-4
+warmup_steps = 100
+weight_decay = 0.1
+betas = [0.9, 0.95]
+# Próg normy gradientu. 0 wyłącza przycinanie. Liczba przyciętych kroków trafia do manifestu,
+# a norma z każdego kroku do TensorBoard jako train/grad_norm.
+# 0: bez przycinania. Z progiem 1,0 przycięte było 127 z 2500 kroków, a trening bez progu jest
+# stabilny i ma niższy val loss. Bez progu usunięte utwory nie zmieniają skali kroku przez próg.
+grad_clip = 0.0
+# bf16 działa tylko na CUDA. Na CPU trening idzie w fp32.
+precision = "bf16"
+# Wybrane po pomiarach na RTX 5080: compile z flash SDPA daje 1,43 mln tok/s i te same bity
+# w osobnych procesach, gdy determinism ustawia flagi Inductora. Na CPU trening użyje math bez compile.
+compile = true
+# math, flash, efficient albo cudnn
+sdpa_backend = "flash"
+deterministic = true
+log_every = 50
+
+[eval]
+logp_batch_size = 16
+
+[experiment]
+seed_alt = 1
+n_random = 20
+units_removed = 20
+n_generated = 100
+gen_length = 1024
+temperature = 1.0
+n_eval_pieces = 30
+pi_threshold = 2.35
+bootstrap_resamples = 10000
+bootstrap_seed = 20261204

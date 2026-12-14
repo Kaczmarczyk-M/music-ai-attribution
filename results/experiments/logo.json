@@ -374,9 +374,9 @@
   },
   "run_manifest": {
     "name": "logo",
-    "time": "2026-12-01 19:54",
+    "time": "2026-12-03 13:58",
     "seed": 0,
-    "commit": "cba3abf",
+    "commit": "8d51dec",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
     "python": "3.14.5",

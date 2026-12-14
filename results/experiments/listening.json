@@ -1,0 +1,31 @@
+{
+  "result": [
+    {
+      "interv": "notch_peaks",
+      "n": 10,
+      "listeners": 1,
+      "correct": 0.6,
+      "p_value": 0.376953125
+    },
+    {
+      "interv": "notch_shifted",
+      "n": 10,
+      "listeners": 1,
+      "correct": 0.3,
+      "p_value": 0.9453125
+    }
+  ],
+  "run_manifest": {
+    "name": "listening",
+    "time": "2026-12-03 17:14",
+    "seed": 0,
+    "commit": "8d51dec",
+    "device": "mps",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.5",
+    "inputs": {
+      "LISTEN_N": 2,
+      "answers": "results/experiments/listening/answers.csv"
+    }
+  }
+}

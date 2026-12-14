@@ -31,6 +31,20 @@ def vs_control(a, b, groups=None, **kw):
     return bootstrap_ci(np.asarray(a) - np.asarray(b), groups, **kw)
 
 
+def diff_of_means_ci(a, a_groups, b, b_groups, n=2000, alpha=0.05, seed=0):
+    """mean(a) − mean(b) dla dwóch niezależnych prób (np. klipy fake i klipy real) z przedziałem bootstrap:
+    w każdym losowaniu osobno losowane są grupy (caption_id) próby a i próby b. Zwraca (wartość, lo, hi)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    ga, gb = np.asarray(a_groups), np.asarray(b_groups)
+    ua, ub = np.unique(ga), np.unique(gb)
+    ia = {g: np.flatnonzero(ga == g) for g in ua}
+    ib = {g: np.flatnonzero(gb == g) for g in ub}
+    r = np.random.default_rng(seed)
+    boots = [a[np.concatenate([ia[g] for g in r.choice(ua, len(ua))])].mean()
+             - b[np.concatenate([ib[g] for g in r.choice(ub, len(ub))])].mean() for _ in range(n)]
+    return float(a.mean() - b.mean()), *map(float, np.quantile(boots, [alpha / 2, 1 - alpha / 2]))
+
+
 def fmt(t):
     return f"{t[0]:.3f} [{t[1]:.3f}, {t[2]:.3f}]"
 
