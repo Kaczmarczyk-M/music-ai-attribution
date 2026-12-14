@@ -1,0 +1,51 @@
+[project]
+name = "clamp3-tool"
+version = "0.1.0"
+description = "Embeddingi CLaMP 3 dla plików MIDI części B, osobne środowisko z zależnościami CLaMP 3"
+requires-python = ">=3.11,<3.12"
+# Wersje transformers, numpy, mido, unidecode i tqdm jak w requirements.txt CLaMP 3 przy commicie
+# 9016d2b0c8d12d1aa79c2e0ab201e6822bdc83a8. torch jak w partB.
+dependencies = [
+    "torch==2.15.0",
+    "transformers==4.40.0",
+    "numpy==1.26.4",
+    "mido==1.3.0",
+    "unidecode==1.3.6",
+    "tqdm==4.66.5",
+]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu134", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu134"
+url = "https://download.pytorch.org/whl/cu134"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/clamp3_tool"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["third_party"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "weights: wymaga rozpakowanego kodu CLaMP 3 i wag",
+]
