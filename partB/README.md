@@ -344,15 +344,18 @@ Dla macierzy iid 1000 x 30 r1 wynosi ok. 0,045 i kappa 0,026, dla 5000 x 178 z A
 Zgodność liczb nie znaczy więc tej samej odległości od szumu. Pierwsza oś gradcos i graddot ma znak
 większości tylko w 16 z 30 zapytań.
 
-clamp3 ma r1 0,985, p 0,967 i kappa 0,527. Prawie cała energia to stały cosinus w kolumnie. Po centrowaniu
+clamp3 ma r1 0,985, p 0,966 i kappa 0,527. Prawie cała energia to stały cosinus w kolumnie. Po centrowaniu
 r1 wynosi 0,592, po standaryzacji 0,572, a pierwsza oś ma ten sam znak w 29 z 30 zapytań. To jedna oś
 po stronie train, wspólna dla zapytań, zgodna z hubami clamp3. ngram ma r1 0,938, p 0,433 i kappa 0,279,
 po centrowaniu r1 0,931. Tu r1 bierze się ze skali: kolumna utworu 73 niesie 67% energii po centrowaniu.
 Po standaryzacji r1 ngram spada do 0,382, a znak pierwszej osi zgadza się w 25 z 30 zapytań. Flaga
 `collapsed` wychodzi dla clamp3 i ngram, dla gradcos i graddot nie.
 
-Decyzja dla B2. clamp3 wypada z rankingu metod, zgodnie z regułą z planu: metoda z collapse wypada
-niezależnie od testu top-20. Przekracza 0,5 w r1 surowym, po centrowaniu i po standaryzacji, a jego
+Decyzja dla B2. Plan mówi, że metoda z collapse wypada z rankingu niezależnie od testu top-20, ale
+żaden z jego progów nie rozstrzyga tego przypadku. Dlatego stosuję własną regułę: metoda wypada, gdy r1
+zostaje >= 0,5 także po centrowaniu i po standaryzacji kolumn. Tej reguły nie ma w ARIA ani w planie.
+Ustaliłem ją po policzeniu macierzy B1, więc nie była zapisana z góry. clamp3 wypada z rankingu.
+Przekracza 0,5 w r1 surowym, po centrowaniu i po standaryzacji, a jego
 pierwsza oś jest wspólna dla 29 z 30 zapytań. ngram zostaje w rankingu z adnotacją. Jego flaga
 pochodzi ze skali jednej kolumny, a po standaryzacji r1 jest poniżej 0,5. Wyniki clamp3 z retrainingów
 raportuję dalej jako opis, bez miejsca w rankingu.
