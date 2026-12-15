@@ -65,7 +65,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.parse_args(argv)
     clips, labels = Clips(), peak_labels()
-    idx, _ = attr_rows(clips)
+    idx, occ = attr_rows(clips)
 
     X = np.load(FP_CACHE, mmap_mode="r")
     D0 = LogisticFakeprint.from_file(CACHE / "D0_logistic.joblib")
@@ -73,7 +73,7 @@ def main(argv=None):
     rows = rows_for("D0_logistic", "grad_x_input", "fakeprint", P0, FP_FREQS, idx, clips, labels)
     rows += rows_for("D0_logistic", "grad_x_input", "common", to_common(P0, FP_FREQS), COMMON_FREQS, idx, clips, labels)
     for det in SPEC_DETECTORS:
-        for m, (P, ridx) in sorted(load_profiles(det).items()):
+        for m, (P, ridx) in sorted(load_profiles(det, idx, occ).items()):
             rows += rows_for(det, m, "common", P, COMMON_FREQS, ridx, clips, labels)
     check = check_notebook(rows)
     print(check)

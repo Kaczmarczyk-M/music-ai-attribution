@@ -32,7 +32,7 @@ Archiwum z Zenodo nie zawiera klipów real. To 10-sekundowe fragmenty MusicCaps 
 - Pliki: `data/FakeMusicCaps/real/<ytid>.wav`, fragment `start_s`–`end_s` z [MusicCaps](https://huggingface.co/datasets/google/MusicCaps).
 - Część filmów mogła zniknąć z YouTube, więc ponowne pobranie może dać mniej klipów.
 
-> ⚠ W lokalnym katalogu `real/` było dodatkowo 147 plików `<ytid> 2.wav`. To bajtowo identyczne kopie z macOS. Wyniki w `results/osoba2` policzono razem z nimi (5384 klipy real). Wpływ na wyniki jest pomijalny: AUC zmienia się o ≤ 0,0001, FPR o ≤ 0,006. Przy nowym liczeniu kopie należy pominąć: `load_meta(..., drop_copies=True)`.
+> ⚠ **Zbiór oczyszczony 15.12.2026.** Usunięto 147 kopii `<ytid> 2.wav` i 1420 fake'ów (284 opisy × 5), których klipu real nie ma na YouTube. Zostaje 5237 klipów na klasę, razem 31 422. Lista: `data/removed_clips.txt`. `load_meta` pomija te pliki także wtedy, gdy są na dysku. **Wyniki i modele w `results/` sprzed tej daty policzono na starym zbiorze (32 989 klipów).**
 
 ## 3. Cache (Google Drive)
 
@@ -40,24 +40,27 @@ Fakeprinty wszystkich klipów liczą się od zera kilka minut, a wymagają pełn
 
 | plik | rozmiar | sha256 | link |
 |---|---|---|---|
-| `X_fakeprint_nfft16384_win200_1000-7000.npy` | 773 MB | `afb5f75aa4cdc5716233464eec1be5f83eb71906d04964cea84e3bdbf7ec6bd0` | https://drive.google.com/drive/folders/1BNRNqiZERgu4Ken1ZN8-EjK2XIgBshOO |
+| `X_fakeprint_nfft16384_win200_1000-7000.npy` | 737 MB | `67eeab64e1b0c83540bcf51ffce49bdc03c149ba639a12ea5ace02c7dfa34509` | https://drive.google.com/drive/folders/1BNRNqiZERgu4Ken1ZN8-EjK2XIgBshOO |
 
-Plik trzeba umieścić w `results/osoba2/`. Wiersze są w kolejności `x5.data.load_meta()` (bez `drop_copies`), czyli 32 989 klipów.
+Plik trzeba umieścić w `results/osoba2/`. Wiersze są w kolejności `x5.data.load_meta()`, czyli 31 422 klipy. Poprzednia wersja (32 989 klipów) jest na Drive w podfolderze `stare_32989_klipow/`.
 
 ```bash
 shasum -a 256 results/osoba2/X_fakeprint_nfft16384_win200_1000-7000.npy
 ```
 
-Cache okien audio dla D1 (`audio_win5s_from2.5s.npy`, 9,8 GB) nie jest udostępniany. Notebook policzy go sam przy pierwszym uruchomieniu.
+Cache okien audio dla D1 (`audio_win5s_from2.5s.npy`, 9,4 GB) nie jest udostępniany. Notebook policzy go sam przy pierwszym uruchomieniu.
 
 **Cache po kodeku YouTube (A1, krok 6b).** Te same tablice z fake'ami zakodowanymi jak klip real o tym samym opisie
 (`x5/codec.py`; klipy real bez zmian). Tworzy je `python -m x5.a1 codec-cache` (ok. 12 min na 8 rdzeniach, wymaga
-pełnych danych i ffmpeg); sha256 zapisane w `results/experiments/codec_cache.json`.
+pełnych danych i ffmpeg); to ten sam cache co w `results/experiments/codec_cache.json`, po wycięciu usuniętych wierszy.
 
 | plik | rozmiar | sha256 |
 |---|---|---|
-| `X_fakeprint_nfft16384_win200_1000-7000_yt.npy` | 773 MB | `793c5c9791454893d2aa210cb6f366d42d72f4f60162d2f29c63121e51b13046` |
-| `audio_win5s_from2.5s_yt.npy` | 9,8 GB | `a0de0913842c3aed1a2dba03622808b100bff825efe8b284ed5a52fde8a980b5` |
+| `X_fakeprint_nfft16384_win200_1000-7000_yt.npy` | 737 MB | `bd54bd3ca75b9c197f296569b2b124faa6779e5b44e6f7e044136582410b88e1` |
+| `audio_win5s_from2.5s_yt.npy` | 9,4 GB | `f8e1166964551d13c3e0713f03197c9c4c2d5d89d06c84dd038300a5afa6c5f4` |
+
+Fakeprinty `_yt` są na Drive w tym samym folderze co fakeprinty z tabeli wyżej i też trafiają do `results/osoba2/`.
+Okna audio `_yt` nie są udostępniane.
 
 Wynik kodeka zależy od wersji ffmpeg (cache policzony z ffmpeg 9.0.2), więc sha256 innej maszyny może się różnić.
 
@@ -69,4 +72,4 @@ Reguła to `x5.data.split_of`: md5 z `caption_id` mod 10. Wynik 0–6 daje train
 
 Dla 5237 klipów real z `data/real_caption_ids.txt` reguła daje 3670 train, 536 val i 1031 test, czyli 70,1%, 10,2% i 19,7%.
 
-Dlaczego bez pliku: `load_meta` przełącza się na `contracts/splits.csv`, gdy ten istnieje, i wymaga wiersza dla każdego klipu. Lokalne kopie `<ytid> 2.wav` mają własny `caption_id`, więc plik musiałby je wymieniać, inaczej `load_meta` przerywa na asercji. Reguła hash daje ten sam podział bez pliku, który trzeba pilnować.
+Dlaczego bez pliku: `load_meta` przełącza się na `contracts/splits.csv`, gdy ten istnieje, i wymaga wiersza dla każdego klipu. Reguła hash daje ten sam podział bez pliku, który trzeba pilnować.

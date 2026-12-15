@@ -36,8 +36,9 @@ def cache_path(det_name):
     return CACHE / f"attr_profiles_{det_name}_n{ATTR_N}_occ{ATTR_N_OCC}.npz"
 
 
-def load_profiles(det_name):
-    """{metoda: (P [N, F], wiersze meta [N])} z cache detektora (i z cache notebooka dla D1_cnn)."""
+def load_profiles(det_name, idx, occ):
+    """{metoda: (P [N, F], wiersze meta [N])} z cache detektora (i z cache notebooka dla D1_cnn).
+    idx, occ: wiersze z attr_rows; cache policzony dla innej tabeli klipów kończy się błędem."""
     out = {}
     if det_name == "D1_cnn":
         z = np.load(CACHE / f"attr_profiles_n{ATTR_N}_occ{ATTR_N_OCC}.npz")
@@ -48,6 +49,10 @@ def load_profiles(det_name):
         z = np.load(path)
         for m in {k.split("|")[0] for k in z.files}:
             out[m] = (z[f"{m}|P"], z[f"{m}|idx"])
+    stale = [m for m, (_, rows) in out.items() if not np.array_equal(rows, occ if m == "Occlusion" else idx)]
+    if stale:
+        raise ValueError(f"Profile {det_name} ({', '.join(stale)}) policzono dla innej tabeli klipów. Usuń "
+                         f"{CACHE}/attr_profiles_*.npz i policz je od nowa (notebook i python -m x5.a1 profiles).")
     return out
 
 
@@ -63,7 +68,7 @@ def main(argv=None):
     for name in a.detectors:
         det = load(name, device=a.device)
         A = np.load(AUDIO_CACHE_YT if name.endswith("_yt") else AUDIO_CACHE, mmap_mode="r")
-        have = load_profiles(name)
+        have = load_profiles(name, idx, occ)
         new = {}
         for m in a.methods:
             if m in have:
