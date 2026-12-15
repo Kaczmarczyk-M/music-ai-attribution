@@ -18,7 +18,7 @@ from ..codec import CODEC_OF_SR, KBPS, native_sr_by_caption, youtube_like
 from ..data import load_audio
 from ..detectors import d1_window
 from ..signal.fakeprint import FP_FREQS, fakeprint
-from .common import AUDIO_CACHE, AUDIO_CACHE_YT, FP_CACHE, FP_CACHE_YT, Clips, ffmpeg_version, rel, save
+from .common import AUDIO_CACHE, AUDIO_CACHE_YT, FP_CACHE, FP_CACHE_YT, Clips, rel, require_ffmpeg, save
 
 
 def _one(i, path, native_sr):
@@ -40,6 +40,7 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=None, help="tylko pierwsze N klipów fake (test działania)")
     a = ap.parse_args(argv)
 
+    ffmpeg = require_ffmpeg()
     clips = Clips(with_real_sr=True)
     meta = clips.meta
     A0, X0 = np.load(AUDIO_CACHE, mmap_mode="r"), np.load(FP_CACHE, mmap_mode="r")
@@ -74,5 +75,5 @@ def main(argv=None):
         real_by_native_sr={int(s): int((real_srs == s).sum()) for s in CODEC_OF_SR},
         fake_with_real_caption=float(has_real.mean()),
         files={rel(p): sha256(p) for p in (AUDIO_CACHE_YT, FP_CACHE_YT)} if a.limit is None else "test run",
-    ), codec={str(k): v for k, v in CODEC_OF_SR.items()}, kbps=KBPS, ffmpeg=ffmpeg_version(),
+    ), codec={str(k): v for k, v in CODEC_OF_SR.items()}, kbps=KBPS, ffmpeg=ffmpeg,
         base_caches=[rel(AUDIO_CACHE), rel(FP_CACHE)], limit=a.limit)

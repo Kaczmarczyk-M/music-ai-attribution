@@ -62,7 +62,7 @@ pełnych danych i ffmpeg); to ten sam cache co w `results/experiments/codec_cach
 Fakeprinty `_yt` są na Drive w tym samym folderze co fakeprinty z tabeli wyżej i też trafiają do `results/osoba2/`.
 Okna audio `_yt` nie są udostępniane.
 
-Wynik kodeka zależy od wersji ffmpeg (cache policzony z ffmpeg 9.0.2), więc sha256 innej maszyny może się różnić.
+Wynik kodeka zależy od wersji ffmpeg (cache policzony z ffmpeg 9.0.2; polecenia A1 przyjmują tylko tę wersję), więc sha256 innej maszyny może się różnić.
 
 ## 4. Podział (K1)
 

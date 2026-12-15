@@ -26,7 +26,7 @@ from ..detectors import d1_window, load
 from ..signal.fakeprint import fakeprint
 from ..signal.peaks import predicted_peaks
 from ..signal.interventions import CODEC_KBPS, apply
-from .common import OUT, SEED, Clips, ffmpeg_version, rel, save
+from .common import OUT, SEED, Clips, rel, require_ffmpeg, save
 
 IV_N = 50
 NOTCH_BAND = (20, 7_980)   # notch w całym widmie: D1 i D3 widzą też piki poniżej 1 kHz
@@ -79,6 +79,7 @@ def main(argv=None):
     ap.add_argument("--n", type=int, default=IV_N)
     a = ap.parse_args(argv)
 
+    ffmpeg = require_ffmpeg()
     clips = Clips(with_real_sr=True)
     sr_of = native_sr_by_caption(clips.meta)
     dets = {d: load(d, device=a.device) for d in a.detectors}
@@ -111,4 +112,4 @@ def main(argv=None):
     iv.to_csv(RAW, index=False)
     save("interventions_v3_run", dict(rows=len(iv), minutes=round((time.time() - t0) / 60, 1)), device=a.device,
          raw=rel(RAW), thresholds=thr, IV_N=a.n, NOTCH_BAND=NOTCH_BAND, CODEC_KBPS=CODEC_KBPS, seed=SEED,
-         ffmpeg=ffmpeg_version(), detectors=DETECTORS)
+         ffmpeg=ffmpeg, detectors=DETECTORS)
