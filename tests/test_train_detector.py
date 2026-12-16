@@ -37,6 +37,19 @@ def test_spec_detectors_train_one_epoch(tiny_fmc, tmp_path, detector, model):
     assert man["inputs"]["epochs"] == 1
 
 
+@pytest.mark.parametrize("detector", ["D1", "D3"])
+@pytest.mark.parametrize("multi", [[], ["--multiclass"]])
+def test_seed_fixes_initial_weights(tiny_fmc, tmp_path, monkeypatch, detector, multi):
+    """Ziarno musi być ustawione przed utworzeniem sieci, inaczej --seed nie obejmuje wag początkowych."""
+    start = []
+    monkeypatch.setattr(train_detector, "train_spec", lambda det, *_: start.append(
+        {k: v.detach().cpu().clone() for k, v in det.net.state_dict().items()}))
+    for seed in ("0", "0", "1"):
+        run(tiny_fmc, tmp_path, "--detector", detector, *multi, "--seed", seed)
+    same = [all(bool((start[0][k] == w[k]).all()) for k in w) for w in start[1:]]
+    assert same == [True, False]
+
+
 def test_holdout_must_be_in_classes(tiny_fmc, tmp_path):
     with pytest.raises(AssertionError):
         run(tiny_fmc, tmp_path, "--detector", "D0", "--classes", "real", "TTM01_MusicGen", "--holdout", "TTM02_MusicLDM")

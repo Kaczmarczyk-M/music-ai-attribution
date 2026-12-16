@@ -223,6 +223,8 @@ def main(argv=None):
     else:
         cfg = dict(D1_CFG, EPOCHS=a.epochs, SEED=a.seed)
         A, rows = windows_D1(meta, len(full), a.audio_cache)
+        import torch
+        torch.manual_seed(a.seed)                               # przed utworzeniem sieci: obejmuje wagi początkowe
         det = SpecDetector(a.device, cfg=cfg, arch="cnn" if a.detector == "D1" else "resnet18",
                            n_out=len(labels) if a.multiclass else 1)
         t0 = time.time()
@@ -232,7 +234,6 @@ def main(argv=None):
         if a.multiclass:
             proba, p = p, 1 - p[:, labels.index("real")]
         model_path = out / f"{det.name}_{tag}.pt"
-        import torch
         torch.save(det.net.state_dict(), model_path)
 
     groups = meta.caption_id.to_numpy()
