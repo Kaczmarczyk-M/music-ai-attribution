@@ -1,59 +1,59 @@
 {
   "result": {
-    "val_auc": 0.9964058218568733,
+    "val_auc": 0.9958509690354198,
     "test": [
       {
         "gen": "TTM01_MusicGen",
         "held_out": false,
-        "auc": 0.9932750081055166,
-        "auc_lo": 0.9908991693942337,
-        "auc_hi": 0.9955007632903666,
-        "n_fake": 1092,
-        "n_real": 1062
+        "auc": 0.9979397174496525,
+        "auc_lo": 0.9967916979080136,
+        "auc_hi": 0.9988617644485546,
+        "n_fake": 1031,
+        "n_real": 1031
       },
       {
         "gen": "TTM02_MusicLDM",
         "held_out": false,
-        "auc": 0.993498340955968,
-        "auc_lo": 0.9912700958655254,
-        "auc_hi": 0.9954115200498753,
-        "n_fake": 1092,
-        "n_real": 1062
+        "auc": 0.9966000634077826,
+        "auc_lo": 0.9952970522907237,
+        "auc_hi": 0.9978339045364788,
+        "n_fake": 1031,
+        "n_real": 1031
       },
       {
         "gen": "TTM03_AudioLDM2",
         "held_out": false,
-        "auc": 0.9976321544118154,
-        "auc_lo": 0.9966007786950525,
-        "auc_hi": 0.9985662580133158,
-        "n_fake": 1092,
-        "n_real": 1062
+        "auc": 0.9985860252633917,
+        "auc_lo": 0.9978389376468186,
+        "auc_hi": 0.9991655385286948,
+        "n_fake": 1031,
+        "n_real": 1031
       },
       {
         "gen": "TTM04_StableAudio",
         "held_out": false,
-        "auc": 0.9893515931651525,
-        "auc_lo": 0.9857122589105384,
-        "auc_hi": 0.9925589352361177,
-        "n_fake": 1092,
-        "n_real": 1062
+        "auc": 0.9910062551683457,
+        "auc_lo": 0.9872472508398709,
+        "auc_hi": 0.9937788404278238,
+        "n_fake": 1031,
+        "n_real": 1031
       },
       {
         "gen": "TTM05_Mustango",
         "held_out": false,
-        "auc": 0.9955057497430378,
-        "auc_lo": 0.9939862288140582,
-        "auc_hi": 0.9969221680833832,
-        "n_fake": 1092,
-        "n_real": 1062
+        "auc": 0.9984392654104901,
+        "auc_lo": 0.9975873762066528,
+        "auc_hi": 0.9990802108449887,
+        "n_fake": 1031,
+        "n_real": 1031
       }
     ]
   },
   "run_manifest": {
     "name": "train_D3_all_yt",
-    "time": "2026-12-13 15:00",
+    "time": "2026-12-15 22:38",
     "seed": 0,
-    "commit": "d599b42",
+    "commit": "6b8d603",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
     "python": "3.14.3",
@@ -68,6 +68,7 @@
       ],
       "holdout": [],
       "model": "D3_resnet18_all_yt.pt",
+      "multiclass": false,
       "max_per_class": null,
       "epochs": 8,
       "audio_cache": "results/osoba2/audio_win5s_from2.5s_yt.npy"

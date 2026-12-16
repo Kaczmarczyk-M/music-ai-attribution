@@ -76,3 +76,12 @@ def test_cli_help(capsys):
     out = capsys.readouterr().out
     assert all(name in out for name in COMMANDS)
     assert main(["nope"]) == 2
+
+
+def test_a1_rejects_other_ffmpeg_version(monkeypatch):
+    from x5.a1 import common
+    monkeypatch.setattr(common, "ffmpeg_version", lambda: f"ffmpeg version {common.FFMPEG}")
+    assert common.require_ffmpeg().endswith(common.FFMPEG)
+    monkeypatch.setattr(common, "ffmpeg_version", lambda: "ffmpeg version 7.1.1")
+    with pytest.raises(RuntimeError, match="7.1.1"):
+        common.require_ffmpeg()

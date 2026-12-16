@@ -10,6 +10,7 @@ from ..data import CLASSES, ROOT, load_meta
 OUT = ROOT / "results" / "experiments"          # wyniki A1 (te same co w notebooks/experiments.ipynb)
 CACHE = ROOT / "results" / "osoba2"              # modele i duże cache (*.npy poza gitem, data/README.md)
 SEED = 0
+FFMPEG = "9.0.2"    # jedna wersja dla całego A1: wynik kodeków zależy od wersji ffmpeg
 
 AUDIO_CACHE = CACHE / "audio_win5s_from2.5s.npy"            # okna D1 (5 s od 2,5 s, 16 kHz), wiersze = meta
 AUDIO_CACHE_YT = CACHE / "audio_win5s_from2.5s_yt.npy"      # to samo, fake'i po kodeku YouTube (x5.codec)
@@ -36,6 +37,15 @@ def save(name, obj, device="cpu", **inputs):
 def ffmpeg_version():
     out = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True, check=True).stdout
     return out.split(" Copyright")[0]
+
+
+def require_ffmpeg():
+    """Przerywa, zanim polecenie A1 policzy albo nadpisze cokolwiek inną wersją ffmpeg niż FFMPEG."""
+    found = ffmpeg_version()
+    if found.split()[2] != FFMPEG:
+        raise RuntimeError(f"A1 liczymy z ffmpeg {FFMPEG}, a w PATH jest „{found}”. Ustaw w PATH wersję {FFMPEG} albo "
+                           "zmień FFMPEG w x5/a1/common.py i przelicz całe A1 (make a1).")
+    return found
 
 
 class Clips:

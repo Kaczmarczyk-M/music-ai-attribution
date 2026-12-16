@@ -2,9 +2,9 @@
   "result": {
     "DeepLIFT": {
       "rho": [
-        0.25140203379300397,
-        0.19210301582126635,
-        0.3073143263975725
+        0.22421282857161445,
+        0.17854232748060336,
+        0.2697109007973248
       ],
       "n": 60,
       "passes": true
@@ -12,10 +12,10 @@
   },
   "run_manifest": {
     "name": "attr_sanity_D1_cnn",
-    "time": "2026-12-13 14:07",
+    "time": "2026-12-15 23:07",
     "seed": 0,
-    "commit": "d599b42",
-    "device": "cpu",
+    "commit": "6b8d603",
+    "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
     "python": "3.14.3",
     "inputs": {

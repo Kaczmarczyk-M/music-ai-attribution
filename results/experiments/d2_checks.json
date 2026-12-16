@@ -4,41 +4,40 @@
       {
         "gen": "TTM01_MusicGen",
         "n": 50,
-        "AUC": 0.6168,
-        "TPR_at_05": 0.12,
-        "FPR_at_05": 0.04
+        "AUC": 0.5972,
+        "TPR_at_05": 0.1,
+        "FPR_at_05": 0.06
       },
       {
         "gen": "TTM02_MusicLDM",
         "n": 50,
-        "AUC": 0.654,
-        "TPR_at_05": 0.16,
-        "FPR_at_05": 0.04
+        "AUC": 0.6599999999999999,
+        "TPR_at_05": 0.2,
+        "FPR_at_05": 0.06
       },
       {
         "gen": "TTM03_AudioLDM2",
         "n": 50,
-        "AUC": 0.5316,
-        "TPR_at_05": 0.06,
-        "FPR_at_05": 0.04
+        "AUC": 0.5035999999999999,
+        "TPR_at_05": 0.04,
+        "FPR_at_05": 0.06
       },
       {
         "gen": "TTM04_StableAudio",
         "n": 50,
-        "AUC": 0.79,
-        "TPR_at_05": 0.28,
-        "FPR_at_05": 0.04
+        "AUC": 0.7776000000000001,
+        "TPR_at_05": 0.26,
+        "FPR_at_05": 0.06
       },
       {
         "gen": "TTM05_Mustango",
         "n": 50,
-        "AUC": 0.4972,
-        "TPR_at_05": 0.1,
-        "FPR_at_05": 0.04
+        "AUC": 0.49079999999999996,
+        "TPR_at_05": 0.08,
+        "FPR_at_05": 0.06
       }
     ],
     "interventions_for": [
-      "TTM01_MusicGen",
       "TTM02_MusicLDM",
       "TTM04_StableAudio"
     ],
@@ -51,12 +50,12 @@
   },
   "run_manifest": {
     "name": "d2_checks",
-    "time": "2026-12-03 13:47",
+    "time": "2026-12-15 22:42",
     "seed": 0,
-    "commit": "8d51dec",
+    "commit": "6b8d603",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
-    "python": "3.14.5",
+    "python": "3.14.3",
     "inputs": {
       "sonics": {
         "url": "https://github.com/PatrykJanSozanski/sonics",

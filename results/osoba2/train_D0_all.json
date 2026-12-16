@@ -1,0 +1,77 @@
+{
+  "result": {
+    "val_auc": 0.9966640677210961,
+    "test": [
+      {
+        "gen": "TTM01_MusicGen",
+        "held_out": false,
+        "auc": 0.9965257427130441,
+        "auc_lo": 0.9943483580300688,
+        "auc_hi": 0.9983050648142312,
+        "n_fake": 1031,
+        "n_real": 1031
+      },
+      {
+        "gen": "TTM02_MusicLDM",
+        "held_out": false,
+        "auc": 0.9974970859702285,
+        "auc_lo": 0.996154703700324,
+        "auc_hi": 0.9985212533667746,
+        "n_fake": 1031,
+        "n_real": 1031
+      },
+      {
+        "gen": "TTM03_AudioLDM2",
+        "held_out": false,
+        "auc": 0.9974627479277226,
+        "auc_lo": 0.9955371128385707,
+        "auc_hi": 0.9988026724404753,
+        "n_fake": 1031,
+        "n_real": 1031
+      },
+      {
+        "gen": "TTM04_StableAudio",
+        "held_out": false,
+        "auc": 0.99425802075523,
+        "auc_lo": 0.9917076567249409,
+        "auc_hi": 0.9963884375814352,
+        "n_fake": 1031,
+        "n_real": 1031
+      },
+      {
+        "gen": "TTM05_Mustango",
+        "held_out": false,
+        "auc": 0.9977162849812928,
+        "auc_lo": 0.9961567263521427,
+        "auc_hi": 0.998928629554612,
+        "n_fake": 1031,
+        "n_real": 1031
+      }
+    ]
+  },
+  "run_manifest": {
+    "name": "train_D0_all",
+    "time": "2026-12-15 21:03",
+    "seed": 0,
+    "commit": "6b8d603",
+    "device": "cpu",
+    "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "inputs": {
+      "classes": [
+        "real",
+        "TTM01_MusicGen",
+        "TTM02_MusicLDM",
+        "TTM03_AudioLDM2",
+        "TTM04_StableAudio",
+        "TTM05_Mustango"
+      ],
+      "holdout": [],
+      "model": "D0_logistic_all.joblib",
+      "multiclass": false,
+      "max_per_class": null,
+      "epochs": null,
+      "audio_cache": null
+    }
+  }
+}

@@ -50,24 +50,27 @@ def split_of(caption_id):
 
 
 def load_meta(data_root=DATA_ROOT, classes=CLASSES, splits_csv=CONTRACTS / "splits.csv", with_sr=False,
-              drop_copies=False):
+              clean=True):
     """Tabela klipów: cls, caption_id, path, split (+ sr_native). Kolejność wierszy jak w notebooku
     (sortowanie po cls, caption_id), więc pasuje do cache fakeprintów X i do predictions.csv.
     🟪 K1 (Osoba 3): jeśli istnieje contracts/splits.csv (kolumny caption_id, split), używany jest on.
 
-    drop_copies: pomija pliki „<id> 2.wav” (kopie macOS, bajtowo identyczne z <id>.wav; lokalnie 147 w real).
-    Domyślnie False, bo cache i wyniki w results/osoba2 policzono razem z nimi (wpływ na AUC/FPR < 0,01, data/README.md)."""
+    clean (domyślnie): pomija kopie „<id> 2.wav” (bajtowo identyczne z <id>.wav) i fake'i, których opis nie ma klipu
+    real. Zostaje 5237 klipów na klasę, 31 422 wiersze. Lista usuniętych plików: data/removed_clips.txt."""
     data_root = Path(data_root)
     rows = []
+    copies = re.compile(r"(.+) \d+")
+    real_ids = {p.stem for p in (data_root / "real").glob("*.wav")} if clean else set()
     for cls in classes:
         d = data_root / cls
         if not d.exists():
             raise FileNotFoundError(f"Brak katalogu klasy: {d}")
         paths = sorted(d.glob("*.wav"))
-        if drop_copies:
+        if clean:
             stems = {p.stem for p in paths}
-            paths = [p for p in paths if not (re.fullmatch(r"(.+) \d+", p.stem) and
-                                              re.fullmatch(r"(.+) \d+", p.stem).group(1) in stems)]
+            paths = [p for p in paths if not ((c := copies.fullmatch(p.stem)) and c.group(1) in stems)]
+            if cls != "real" and real_ids:
+                paths = [p for p in paths if p.stem in real_ids]
         rows += [dict(cls=cls, caption_id=p.stem, path=p) for p in paths]
     meta = pd.DataFrame(rows, columns=["cls", "caption_id", "path"])
     if meta.empty:

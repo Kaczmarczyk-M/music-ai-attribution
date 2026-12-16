@@ -7,11 +7,11 @@
       "methods_on_peaks": "1/1",
       "map_on_peaks": true,
       "did": [
-        16.664786891937254,
-        12.370140303611757,
-        21.166718812465668
+        15.884490146636963,
+        12.293707626819613,
+        19.723704049587248
       ],
-      "clip_scale": 12.10466194152832,
+      "clip_scale": 8.585939407348633,
       "notch_works": true,
       "speed_works": true,
       "outcome": "uses the peaks, and the map shows it"
@@ -23,11 +23,11 @@
       "methods_on_peaks": "1/1",
       "map_on_peaks": true,
       "did": [
-        10.405341835021975,
-        6.868980657100678,
-        13.912945809841155
+        8.915792732238767,
+        5.706373878955839,
+        11.973284150600431
       ],
-      "clip_scale": 10.019197463989258,
+      "clip_scale": 8.537900924682617,
       "notch_works": true,
       "speed_works": true,
       "outcome": "uses the peaks, and the map shows it"
@@ -39,11 +39,11 @@
       "methods_on_peaks": "1/1",
       "map_on_peaks": true,
       "did": [
-        17.41400634765625,
-        14.327379257678988,
-        20.54742735099793
+        14.746126918792722,
+        11.476549873828887,
+        18.234895143508908
       ],
-      "clip_scale": 8.348600387573242,
+      "clip_scale": 7.677167892456055,
       "notch_works": true,
       "speed_works": true,
       "outcome": "uses the peaks, and the map shows it"
@@ -55,11 +55,11 @@
       "methods_on_peaks": "1/1",
       "map_on_peaks": true,
       "did": [
-        4.400891647338867,
-        -2.6697472734451253,
-        11.354060061931609
+        1.8911849403381318,
+        -4.039707684516905,
+        7.990940929889679
       ],
-      "clip_scale": 16.552024841308594,
+      "clip_scale": 12.53463363647461,
       "notch_works": false,
       "speed_works": true,
       "outcome": "the map shows a correlate, not the cause"
@@ -71,11 +71,11 @@
       "methods_on_peaks": "1/1",
       "map_on_peaks": true,
       "did": [
-        11.991186141967773,
-        9.032030759334566,
-        14.97974240875244
+        9.981294841766356,
+        6.903779806137086,
+        12.990508111953737
       ],
-      "clip_scale": 8.114700317382812,
+      "clip_scale": 6.9553728103637695,
       "notch_works": true,
       "speed_works": true,
       "outcome": "uses the peaks, and the map shows it"
@@ -87,11 +87,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.33827884882688525,
-        0.14474069117009639,
-        0.5600510929077864
+        0.522491153627634,
+        0.12234494704008102,
+        0.9706748754382134
       ],
-      "clip_scale": 3.5372676849365234,
+      "clip_scale": 3.253575325012207,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -103,11 +103,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.05894089818000793,
-        -0.04355632323026657,
-        0.1649817259013652
+        0.2097466890513897,
+        0.053707467634230864,
+        0.3725018549151718
       ],
-      "clip_scale": 4.367733001708984,
+      "clip_scale": 4.980360984802246,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -119,11 +119,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.16692402720451355,
-        0.044926588654518124,
-        0.2904559849500654
+        0.22327940225601198,
+        0.09258953517675399,
+        0.3585034682750701
       ],
-      "clip_scale": 1.7377490997314453,
+      "clip_scale": 1.470332145690918,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -135,11 +135,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": null,
       "did": [
-        -0.1777410480380058,
-        -0.41483934566378594,
-        0.10858348005264959
+        0.01469006672501564,
+        -0.17350296669825913,
+        0.20566313146054732
       ],
-      "clip_scale": 2.703756332397461,
+      "clip_scale": 3.596408247947693,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature (mass test not resolvable)"
@@ -151,11 +151,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.27122161984443666,
-        0.16407965645194053,
-        0.38255548721551896
+        0.6137757095694543,
+        0.45401808409392835,
+        0.7722530281171202
       ],
-      "clip_scale": 4.4379777908325195,
+      "clip_scale": 3.6183528900146484,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -167,11 +167,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.4074731457233429,
-        -0.31410068732500074,
-        1.1696423322111364
+        1.1093005441874264,
+        0.09941020901687443,
+        2.4143453803285944
       ],
-      "clip_scale": 2.2105348110198975,
+      "clip_scale": 3.173079490661621,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -183,11 +183,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.3018474841862917,
-        0.13521606756746768,
-        0.4825917240232228
+        0.20231279335916041,
+        -0.040033589711412784,
+        0.44788826936483367
       ],
-      "clip_scale": 2.004396915435791,
+      "clip_scale": 3.050597667694092,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -199,11 +199,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.6441903061419725,
-        0.41911834828555583,
-        0.8913095892518759
+        0.4654339412599802,
+        0.26489795291982593,
+        0.6817420719861983
       ],
-      "clip_scale": 1.2806692123413086,
+      "clip_scale": 2.0759973526000977,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -215,11 +215,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": null,
       "did": [
-        -0.136880546733737,
-        -0.40211115116812285,
-        0.11857156371138991
+        0.2034909635782242,
+        -0.12742683525383472,
+        0.5126826564222573
       ],
-      "clip_scale": 1.8214378356933594,
+      "clip_scale": 2.8068909645080566,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature (mass test not resolvable)"
@@ -231,11 +231,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.9577570951730012,
-        0.7586709627974779,
-        1.1589693145137276
+        1.6942497864365578,
+        1.3968350957278162,
+        1.9832703875489532
       ],
-      "clip_scale": 1.5722159147262573,
+      "clip_scale": 2.3243942260742188,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -247,11 +247,11 @@
       "methods_on_peaks": "2/4",
       "map_on_peaks": true,
       "did": [
-        0.47752706438303005,
-        -1.637164497435093,
-        2.791493149928744
+        1.2729896330833435,
+        -1.38254671703279,
+        4.0465331643074745
       ],
-      "clip_scale": 4.031281471252441,
+      "clip_scale": 4.284442901611328,
       "notch_works": false,
       "speed_works": true,
       "outcome": "the map shows a correlate, not the cause"
@@ -263,11 +263,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.3688936683535576,
-        0.1084548224247992,
-        0.6607899589277803
+        0.35578582048416135,
+        0.04598526984453202,
+        0.6951058627367019
       ],
-      "clip_scale": 4.399472951889038,
+      "clip_scale": 3.3395309448242188,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -279,11 +279,11 @@
       "methods_on_peaks": "2/4",
       "map_on_peaks": true,
       "did": [
-        1.8755550150573252,
-        1.310298651997,
-        2.488400152102112
+        1.534754313826561,
+        1.058396046847105,
+        2.0371417829990386
       ],
-      "clip_scale": 2.8226776123046875,
+      "clip_scale": 2.8194332122802734,
       "notch_works": false,
       "speed_works": true,
       "outcome": "the map shows a correlate, not the cause"
@@ -295,11 +295,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": null,
       "did": [
-        0.11299758374691009,
-        -0.29580799005925656,
-        0.5299494473487133
+        -0.17573633193969726,
+        -0.7512586345374584,
+        0.28052933958172793
       ],
-      "clip_scale": 4.605180740356445,
+      "clip_scale": 3.8813705444335938,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature (mass test not resolvable)"
@@ -311,21 +311,21 @@
       "methods_on_peaks": "2/4",
       "map_on_peaks": true,
       "did": [
-        2.3797927300632002,
-        1.9539265893250704,
-        2.8314012917764475
+        3.0993601870536804,
+        2.49480216383934,
+        3.710712404608726
       ],
-      "clip_scale": 4.150015294551849,
-      "notch_works": false,
+      "clip_scale": 2.87093448638916,
+      "notch_works": true,
       "speed_works": true,
-      "outcome": "the map shows a correlate, not the cause"
+      "outcome": "uses the peaks, and the map shows it"
     }
   ],
   "run_manifest": {
     "name": "a1_table",
-    "time": "2026-12-13 16:09",
+    "time": "2026-12-16 01:55",
     "seed": 0,
-    "commit": "5bdeda3",
+    "commit": "9e5e11f",
     "device": "cpu",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
     "python": "3.14.3",
