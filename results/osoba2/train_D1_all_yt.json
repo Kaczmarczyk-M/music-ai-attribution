@@ -1,49 +1,49 @@
 {
   "result": {
-    "val_auc": 0.9911979282691024,
+    "val_auc": 0.9992488583203386,
     "test": [
       {
         "gen": "TTM01_MusicGen",
         "held_out": false,
-        "auc": 0.9847134560910514,
-        "auc_lo": 0.9813947313212809,
-        "auc_hi": 0.9882161716187141,
+        "auc": 0.9991796500530123,
+        "auc_lo": 0.9985433614215387,
+        "auc_hi": 0.9996552319417175,
         "n_fake": 1031,
         "n_real": 1031
       },
       {
         "gen": "TTM02_MusicLDM",
         "held_out": false,
-        "auc": 0.9967835132239095,
-        "auc_lo": 0.9954158478062695,
-        "auc_hi": 0.9978589289729349,
+        "auc": 0.9996246334531559,
+        "auc_lo": 0.9991743111929788,
+        "auc_hi": 0.9999408256746954,
         "n_fake": 1031,
         "n_real": 1031
       },
       {
         "gen": "TTM03_AudioLDM2",
         "held_out": false,
-        "auc": 0.9976151523903511,
-        "auc_lo": 0.9966345896039459,
-        "auc_hi": 0.9984672532670531,
+        "auc": 0.9998146686472975,
+        "auc_lo": 0.9996271264891187,
+        "auc_hi": 0.9999562777938231,
         "n_fake": 1031,
         "n_real": 1031
       },
       {
         "gen": "TTM04_StableAudio",
         "held_out": false,
-        "auc": 0.9727845142013677,
-        "auc_lo": 0.9665356960415293,
-        "auc_hi": 0.9779764497474508,
+        "auc": 0.9975681139759596,
+        "auc_lo": 0.9961384284089444,
+        "auc_hi": 0.9986446351277234,
         "n_fake": 1031,
         "n_real": 1031
       },
       {
         "gen": "TTM05_Mustango",
         "held_out": false,
-        "auc": 0.9982605194358025,
-        "auc_lo": 0.9972689026220153,
-        "auc_hi": 0.9988957261837452,
+        "auc": 0.9997751563792087,
+        "auc_lo": 0.9995227952859983,
+        "auc_hi": 0.9999539493923107,
         "n_fake": 1031,
         "n_real": 1031
       }
@@ -51,9 +51,9 @@
   },
   "run_manifest": {
     "name": "train_D1_all_yt",
-    "time": "2026-12-15 21:45",
+    "time": "2026-12-16 01:29",
     "seed": 0,
-    "commit": "6b8d603",
+    "commit": "9e5e11f",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
     "python": "3.14.3",
@@ -70,7 +70,7 @@
       "model": "D1_cnn_all_yt.pt",
       "multiclass": false,
       "max_per_class": null,
-      "epochs": 8,
+      "epochs": 16,
       "audio_cache": "results/osoba2/audio_win5s_from2.5s_yt.npy"
     }
   }

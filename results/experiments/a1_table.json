@@ -167,14 +167,14 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.4222222626209259,
-        -0.14350272072851655,
-        1.081640396058559
+        1.1093005441874264,
+        0.09941020901687443,
+        2.4143453803285944
       ],
-      "clip_scale": 3.071082353591919,
+      "clip_scale": 3.173079490661621,
       "notch_works": false,
-      "speed_works": false,
-      "outcome": "no sign of the peaks"
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature"
     },
     {
       "detector": "D1_cnn_yt",
@@ -183,11 +183,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.1130418622493744,
-        -0.04751430013775826,
-        0.28502750459313386
+        0.20231279335916041,
+        -0.040033589711412784,
+        0.44788826936483367
       ],
-      "clip_scale": 2.666943311691284,
+      "clip_scale": 3.050597667694092,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -199,11 +199,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        0.5848714742064476,
-        0.40502177039533854,
-        0.7701370298936964
+        0.4654339412599802,
+        0.26489795291982593,
+        0.6817420719861983
       ],
-      "clip_scale": 2.3588972091674805,
+      "clip_scale": 2.0759973526000977,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -215,14 +215,14 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": null,
       "did": [
-        0.12593332052230835,
-        -0.14567632372677328,
-        0.3721291076242923
+        0.2034909635782242,
+        -0.12742683525383472,
+        0.5126826564222573
       ],
-      "clip_scale": 2.5446068048477173,
+      "clip_scale": 2.8068909645080566,
       "notch_works": false,
-      "speed_works": false,
-      "outcome": "no sign of the peaks (mass test not resolvable)"
+      "speed_works": true,
+      "outcome": "uses another frequency-dependent feature (mass test not resolvable)"
     },
     {
       "detector": "D1_cnn_yt",
@@ -231,11 +231,11 @@
       "methods_on_peaks": "0/4",
       "map_on_peaks": false,
       "did": [
-        1.3950185722112656,
-        1.1148264248669149,
-        1.6861789212077856
+        1.6942497864365578,
+        1.3968350957278162,
+        1.9832703875489532
       ],
-      "clip_scale": 2.1167192459106445,
+      "clip_scale": 2.3243942260742188,
       "notch_works": false,
       "speed_works": true,
       "outcome": "uses another frequency-dependent feature"
@@ -323,9 +323,9 @@
   ],
   "run_manifest": {
     "name": "a1_table",
-    "time": "2026-12-16 00:11",
+    "time": "2026-12-16 01:55",
     "seed": 0,
-    "commit": "6b8d603",
+    "commit": "9e5e11f",
     "device": "cpu",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
     "python": "3.14.3",

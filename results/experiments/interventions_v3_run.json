@@ -1,13 +1,13 @@
 {
   "result": {
     "rows": 11200,
-    "minutes": 4.6
+    "minutes": 3.8
   },
   "run_manifest": {
     "name": "interventions_v3_run",
-    "time": "2026-12-16 00:11",
+    "time": "2026-12-16 01:55",
     "seed": 0,
-    "commit": "6b8d603",
+    "commit": "9e5e11f",
     "device": "mps",
     "machine": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
     "python": "3.14.3",
@@ -17,7 +17,7 @@
         "D0_logistic": 0.542955175,
         "D1_cnn": 0.090665545,
         "D2_spectttra": 0.7743573486804962,
-        "D1_cnn_yt": 0.26446033269166946,
+        "D1_cnn_yt": 0.013559549581259489,
         "D3_resnet18_yt": 0.6418187022209167
       },
       "IV_N": 50,
